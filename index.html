@@ -27,6 +27,9 @@ h2{margin:0;font-weight:900;font-style:italic;font-size:clamp(30px,7vw,52px);tex
 .vehSel button.on{background:var(--c);border-color:#fff}
 .card .rec{font-size:11px;font-weight:800;opacity:.85;font-variant-numeric:tabular-nums;min-height:14px}
 body.trial .rivalsOnly{display:none}
+body.cupmode #trackSeg,body.cupon #lapsSeg,body.pcup #pTrack,body.pcupon #pLaps{display:none}
+.cupNote{display:none;opacity:.9;font-weight:700;text-align:center;margin:0}body.cupmode #cupNote,body.pcup #pCupNote{display:block}
+.res .t small{display:block;text-align:right;color:#7bed9f;font-size:12px}
 body:not(.trial) .trialOnly,body:not(.trial) #trialRow{display:none}
 .res .sub2{display:block;font-size:11px;opacity:.7;font-weight:700}
 .card .tag{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--c);color:#fff;font-weight:900;font-size:11px;padding:3px 10px;border-radius:99px;letter-spacing:1px;white-space:nowrap}
@@ -162,7 +165,7 @@ body.padmode #hudBtns{display:none!important}
   <p class="sub">Tap a face to load a photo — every racer can be you, your friends, your cat…</p>
   <div id="racers"></div>
   <div class="opts">
-    <div class="seg" id="modeSeg"><span class="lbl">MODE</span><button data-v="trial">⏱ Time trial</button><button data-v="race">Race vs CPU</button></div>
+    <div class="seg" id="modeSeg"><span class="lbl">MODE</span><button data-v="trial">⏱ Time trial</button><button data-v="race">Race vs CPU</button><button data-v="cup">🏆 Tournament</button></div>
     <div class="seg" id="trackSeg"><span class="lbl">TRACK</span></div>
     <div class="seg" id="lapsSeg"><span class="lbl">LAPS</span><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
     <div class="seg rivalsOnly" id="diffSeg"><span class="lbl">RIVALS</span><button data-v="0.8">Chill</button><button data-v="0.87">Normal</button><button data-v="0.95">Spicy</button></div>
@@ -175,8 +178,10 @@ body.padmode #hudBtns{display:none!important}
     <div class="seg" id="sndSeg"><span class="lbl">CLICK SOUNDS</span><button data-v="1">On</button><button data-v="0">Off</button></div>
     <div class="seg"><button id="openLab">📳 Test haptics</button></div>
   </div>
+  <p class="cupNote" id="cupNote"></p>
   <button class="big" id="go">START RACE ▶</button>
   <div class="row"><button class="big" id="hostBtn" style="font-size:18px;padding:12px 22px;background:linear-gradient(#7bed9f,#2ec4b6);box-shadow:0 6px 0 #1b7f74">📺 HOST PARTY</button><button class="big" id="joinBtn" style="font-size:18px;padding:12px 22px;background:linear-gradient(#a0c4ff,#3a86ff);box-shadow:0 6px 0 #1d4fae;color:#fff">📱 JOIN PARTY</button></div>
+  <button class="ghost" id="cupReset" hidden style="font-size:14px;padding:8px 14px">↺ Start a new tournament</button>
   <div class="row" id="trialRow"><button class="ghost" id="viewTimes" style="font-size:14px;padding:8px 14px">🏆 Best times</button><button class="ghost" id="clearTimes" style="font-size:14px;padding:8px 14px">🗑 Reset all times</button></div>
   <p class="help">Keyboard: ← → steer · ↑ / W gas · ↓ / S / Space brake &amp; powerslide · P pause · M mute<br>Controller / Steam Deck: left stick steer · RT gas · LT brake · X/RB nitro · Y/LB item · Start pause · Keyboard: Shift nitro · E item<br>Touch: point the stick (left thumb) where you want to go — or pick the slider, right thumb gas / brake. Hit the yellow arrows for a boost! Presents hold stars, repairs, snowballs ❄️, oil 🛢️ and shields 🛡️.</p>
 </div></div>
@@ -210,8 +215,9 @@ body.padmode #hudBtns{display:none!important}
   </div>
   <p class="help" id="pLinks" style="opacity:.85"></p>
   <div id="pList" style="display:flex;flex-direction:column;gap:8px;width:min(460px,100%)"></div>
-  <div class="opts"><div class="seg" id="pTrack"><span class="lbl">TRACK</span></div><div class="seg" id="pLaps"><span class="lbl">LAPS</span><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
+  <div class="opts"><div class="seg" id="pMode"><span class="lbl">MODE</span><button data-v="race">Single race</button><button data-v="cup">🏆 Tournament</button></div><div class="seg" id="pTrack"><span class="lbl">TRACK</span></div><div class="seg" id="pLaps"><span class="lbl">LAPS</span><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
     <div class="seg" id="pCpu"><span class="lbl">CPU FILL</span><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+  <p class="cupNote" id="pCupNote"></p>
   <div class="row"><button class="big" id="pStart">START RACE ▶</button><button class="ghost" id="pLeave">LEAVE</button></div>
   <p class="help" id="pNote"></p>
 </div></div>
@@ -820,9 +826,9 @@ function buildCards(){
   const box=$('#racers');box.innerHTML='';
   racers.forEach((r,i)=>{
     const c=document.createElement('div');c.className='card';c.style.setProperty('--c',r.color);
-    const tr=opt.mode==='trial',rec=(ghostStore()[ghostKey(opt.laps)]||{})[i];
-    if(tr&&i===driver)c.classList.add('driver');
-    c.innerHTML=`<div class="tag">${tr?'PLAYER '+(i+1):(i===0?'PLAYER 1':'RIVAL '+i)}${(VEH[r.veh]||VEH.kart).tag}</div><div class="face"><img alt=""><div class="cam">📷 ${r.custom?'CHANGE':'ADD'}</div></div><input class="nm" maxlength="10"><div class="vehSel">${Object.keys(VEH).map(v=>`<button data-v="${v}" class="${r.veh===v?'on':''}"><b>${VEH[v].label.split(' ')[0]}</b>${VEH[v].label.split(' ')[1]}</button>`).join('')}</div>${tr?`<div class="rec">${rec?'⏱ '+fmt(rec.time):'no time yet'}</div><button class="drive">${i===driver?'✓ DRIVING':'DRIVE'}</button>`:''}<div class="mini">${r.custom?'<button class="rs">Reset face</button>':''}</div>`;
+    const tr=opt.mode==='trial',pick=tr||opt.mode==='cup',lock=opt.mode==='cup'&&cupLive(cup),rec=(ghostStore()[ghostKey(opt.laps)]||{})[i];
+    if(pick&&i===driver)c.classList.add('driver');
+    c.innerHTML=`<div class="tag">${pick?'PLAYER '+(i+1):(i===0?'PLAYER 1':'RIVAL '+i)}${(VEH[r.veh]||VEH.kart).tag}</div><div class="face"><img alt=""><div class="cam">📷 ${r.custom?'CHANGE':'ADD'}</div></div><input class="nm" maxlength="10"><div class="vehSel">${Object.keys(VEH).map(v=>`<button data-v="${v}" class="${r.veh===v?'on':''}"><b>${VEH[v].label.split(' ')[0]}</b>${VEH[v].label.split(' ')[1]}</button>`).join('')}</div>${tr?`<div class="rec">${rec?'⏱ '+fmt(rec.time):'no time yet'}</div>`:lock&&cup.pts[i]?`<div class="rec">🏆 ${cupPts(cup,i)} pts</div>`:''}${pick&&(!lock||i===driver)?`<button class="drive">${i===driver?'✓ DRIVING':'DRIVE'}</button>`:''}<div class="mini">${r.custom?'<button class="rs">Reset face</button>':''}</div>`;
     c.querySelectorAll('.vehSel button').forEach(b=>b.addEventListener('click',()=>{r.veh=b.dataset.v;persist(i,false);buildCards();newRace(true);}));
     const dv=c.querySelector('.drive');if(dv)dv.addEventListener('click',()=>{driver=i;buildCards();});
     c.querySelector('img').src=r.face.toDataURL('image/png');
@@ -833,10 +839,41 @@ function buildCards(){
   });
 }
 
+/* ---------------- TOURNAMENT ----------------
+   Every course once, in TRACKS order (new tracks join in automatically). Points per race add up to one table.
+   A race only counts once it is finished, so restarting or quitting replays the same round.
+   cup = {order, laps, round (next race to run), driver, pts:{racerIndex:[place in each race, 0 = didn't race]}} */
+const CUP_PTS=[15,12,10,9,8,7,6,5,4,3,2,1];
+let cup=null,raceCup=null;   // the solo tournament (kept in this browser), and the one the current race counts for
+const cupLive=c=>!!(c&&c.round<c.order.length);
+const newCup=()=>({order:Object.keys(TRACKS),laps:opt.laps,round:0,driver,pts:{}});
+const placePts=p=>p?(CUP_PTS[p-1]||0):0;
+const cupPts=(c,i)=>(c.pts[i]||[]).reduce((a,p)=>a+placePts(p),0);
+function saveCup(){try{if(cupLive(cup))localStorage.setItem('mkm_cup_v1',JSON.stringify(cup));else localStorage.removeItem('mkm_cup_v1');}catch(e){}}
+function loadCup(){try{const c=JSON.parse(localStorage.getItem('mkm_cup_v1')||'null');
+  // a save from before a track was added or removed can't be finished fairly, so it is dropped
+  if(c&&c.order.join()===Object.keys(TRACKS).join()&&cupLive(c)&&racers[c.driver]&&c.laps>0&&c.pts&&Object.entries(c.pts).every(([i,p])=>racers[i]&&Array.isArray(p)))cup=c;}catch(e){}}
+function cupBlurb(c){const o=cupLive(c)?c.order:Object.keys(TRACKS),names=o.map((t,i)=>(cupLive(c)&&i<c.round?'✅':TRACKS[t].icon)+' '+TRACKS[t].name).join(' → ');
+  if(!cupLive(c)||!c.round)return names+' · most points wins!';
+  const l=cupTable(c)[0];return names+` · ${racers[l.i].name} leads with ${l.p}`;}
+function cupRecord(c,st){st.forEach((k,n)=>{const a=c.pts[k.i]||(c.pts[k.i]=[]);while(a.length<c.round)a.push(0);a[c.round]=n+1;});
+  c.round++;for(const a of Object.values(c.pts))while(a.length<c.round)a.push(0);}
+// level on points: most wins, then most 2nds and so on, then whoever did better in the latest race
+function cupTable(c){return Object.keys(c.pts).map(i=>({i:+i,p:cupPts(c,i),r:c.pts[i]})).sort((a,b)=>{if(a.p!==b.p)return b.p-a.p;
+  for(let n=1;n<=racers.length;n++){const d=b.r.filter(x=>x===n).length-a.r.filter(x=>x===n).length;if(d)return d;}
+  return (a.r[c.round-1]||99)-(b.r[c.round-1]||99);});}
+function showCup(c,isMe,sub){const T=cupTable(c),over=!cupLive(c),list=$('#resList');list.innerHTML='';
+  T.forEach((o,n)=>{const r=racers[o.i],d=document.createElement('div'),got=placePts(o.r[c.round-1]);d.className='res'+(isMe(o.i)?' me':'');d.style.setProperty('--c',r.color);
+    d.innerHTML=`<div class="pl">${over&&n<3?['🥇','🥈','🥉'][n]:ord(n+1)}</div><img alt=""><div class="n"><span class="nn"></span><span class="sub2">${o.r.map((p,q)=>TRACKS[c.order[q]].icon+' '+(p?ord(p):'–')).join(' · ')}</span></div><div class="t">${o.p} pts<small>+${got}</small></div>`;
+    d.querySelector('img').src=r.face.toDataURL('image/png');d.querySelector('.nn').textContent=r.name;list.appendChild(d);});
+  $('#best').textContent=sub||'';
+  $('#again').textContent=over?'NEW TOURNAMENT':`NEXT: ${TRACKS[c.order[c.round]].icon} ${TRACKS[c.order[c.round]].name} ▶`;
+  requestAnimationFrame(()=>{$('#results').scrollTop=0;});return T;}
+
 /* ---------------- SETTINGS ---------------- */
 const isTouch=('ontouchstart' in window)||matchMedia('(pointer:coarse)').matches;
 const canVib=typeof navigator.vibrate==='function';
-const opt={track:'coffee',laps:3,diff:0.87,autoGas:isTouch,haptics:true,music:true,partyCpu:true,sens:1,assist:true,ctrl:'stick',mode:'trial',sound:isTouch&&!canVib};
+const opt={track:'coffee',laps:3,diff:0.87,autoGas:isTouch,haptics:true,music:true,partyCpu:true,sens:1,assist:true,ctrl:'stick',mode:'trial',pmode:'race',sound:isTouch&&!canVib};
 try{const t=localStorage.getItem('mkm_track');if(TRACKS[t])opt.track=t;}catch(e){}
 const segUpd=[];   // the menu and the party lobby share options, so any click refreshes every row
 function seg(id,key,parse){const el=$(id);const btns=[...el.querySelectorAll('button')];
@@ -844,8 +881,17 @@ function seg(id,key,parse){const el=$(id);const btns=[...el.querySelectorAll('bu
   btns.forEach(b=>b.addEventListener('click',()=>{opt[key]=parse(b.dataset.v);segUpd.forEach(f=>f());}));segUpd.push(upd);upd();}
 for(const id of ['#trackSeg','#pTrack']){$(id).insertAdjacentHTML('beforeend',Object.keys(TRACKS).map(t=>`<button data-v="${t}">${TRACKS[t].icon} ${TRACKS[t].name}</button>`).join(''));seg(id,'track',v=>v);
   $(id).addEventListener('click',()=>setTimeout(()=>{if(opt.track===trackId)return;try{localStorage.setItem('mkm_track',opt.track)}catch(e){}buildCards();newRace(true);}));}
-seg('#lapsSeg','laps',v=>+v);seg('#diffSeg','diff',v=>+v);seg('#gasSeg','autoGas',v=>v==='1');seg('#hapSeg','haptics',v=>v==='1');seg('#musSeg','music',v=>v==='1');seg('#pLaps','laps',v=>+v);seg('#pCpu','partyCpu',v=>v==='1');$('#musSeg').addEventListener('click',()=>setTimeout(()=>{initAudio();if(opt.music)startMusic();else stopMusic();}));seg('#sndSeg','sound',v=>v==='1');seg('#sensSeg','sens',v=>+v);seg('#ctrlSeg','ctrl',v=>v);seg('#modeSeg','mode',v=>v);
-function syncMode(){document.body.classList.toggle('trial',opt.mode==='trial');$('#go').textContent=opt.mode==='trial'?'START TIME TRIAL ▶':'START RACE ▶';buildCards();}
+seg('#lapsSeg','laps',v=>+v);seg('#diffSeg','diff',v=>+v);seg('#gasSeg','autoGas',v=>v==='1');seg('#hapSeg','haptics',v=>v==='1');seg('#musSeg','music',v=>v==='1');seg('#pLaps','laps',v=>+v);seg('#pCpu','partyCpu',v=>v==='1');$('#musSeg').addEventListener('click',()=>setTimeout(()=>{initAudio();if(opt.music)startMusic();else stopMusic();}));seg('#sndSeg','sound',v=>v==='1');seg('#sensSeg','sens',v=>+v);seg('#ctrlSeg','ctrl',v=>v);seg('#modeSeg','mode',v=>v);seg('#pMode','pmode',v=>v);
+function syncMode(){document.body.classList.toggle('trial',opt.mode==='trial');
+  document.body.classList.toggle('cupmode',opt.mode==='cup');
+  const live=opt.mode==='cup'&&cupLive(cup);if(live)driver=cup.driver;
+  document.body.classList.toggle('cupon',live);$('#cupReset').hidden=!live;$('#cupNote').textContent=cupBlurb(cup);
+  $('#go').textContent=opt.mode==='trial'?'START TIME TRIAL ▶':opt.mode==='cup'?(live?`RACE ${cup.round+1} OF ${cup.order.length} ▶`:'START TOURNAMENT ▶'):'START RACE ▶';buildCards();}
+function syncPartyCup(){const on=opt.pmode==='cup',c=party&&party.cup,live=on&&cupLive(c);
+  document.body.classList.toggle('pcup',on);document.body.classList.toggle('pcupon',!!live);$('#pCupNote').textContent=cupBlurb(c);
+  $('#pStart').textContent=live?`RACE ${c.round+1} OF ${c.order.length} ▶`:on?'START TOURNAMENT ▶':'START RACE ▶';}
+$('#pMode').addEventListener('click',()=>setTimeout(()=>{if(opt.pmode!=='cup'&&party)party.cup=null;syncPartyCup();}));
+$('#cupReset').addEventListener('click',()=>{cup=null;saveCup();syncMode();});
 $('#modeSeg').addEventListener('click',()=>setTimeout(syncMode));$('#lapsSeg').addEventListener('click',()=>setTimeout(buildCards));seg('#assistSeg','assist',v=>v==='1');
 
 /* ---------------- AUDIO ---------------- */
@@ -976,9 +1022,9 @@ function makeKart(r,i,slot,ai){
     skill:[1,.93,.96,.985,.95][i]||(.91+((i*37)%8)/100),nitro:1,dmg:0,nos:false,veh:r.veh,rad:(VEH[r.veh]||VEH.kart).rad*CS,m:(VEH[r.veh]||VEH.kart).m,roll:0,rb:1,off:false,wrong:0,lsk:null,bob:Math.random()*6,stuck:0,rev:0,lapStart:0,best:Infinity,fs:0};
 }
 let trial=false;
-function resetRace(){setTrack(opt.track);LAPS=opt.laps;skids=[];parts=[];debris=[];presents=[];presentT=4;shots=[];slicks=[];raceTime=0;finishOrder=[];endT=0;msg=null;lastCd=-1;cdT=0;ghosts=[];}
+function resetRace(c){raceCup=c||null;setTrack(c?c.order[c.round]:opt.track);LAPS=c?c.laps:opt.laps;skids=[];parts=[];debris=[];presents=[];presentT=4;shots=[];slicks=[];raceTime=0;finishOrder=[];endT=0;msg=null;lastCd=-1;cdT=0;ghosts=[];}
 function newRace(attract){
-  resetRace();setItemBtn('');rec=null;trialInfo=null;
+  resetRace(!attract&&opt.mode==='cup'?cup:null);setItemBtn('');rec=null;trialInfo=null;
   trial=!attract&&opt.mode==='trial';
   if(trial){
     // the selected driver starts on pole; every saved best run comes along as a ghost
@@ -1623,7 +1669,8 @@ function hud(time){
   ctx.restore();
   // countdown
   if(state==='countdown'){const n=3-Math.floor(cdT),f=cdT%1;const sz=120+f*60;ctx.globalAlpha=1-f*.6;txt(String(n),CW/2,CH*.42+sz*.35,sz,['#7bed9f','#ffd23f','#ff9f1c','#ff4757'][n]||'#fff','center');ctx.globalAlpha=1;
-    txt(TRACKS[trackId].icon+' '+TRACKS[trackId].name,CW/2,CH*.74,Math.min(34,CW/14),'#fff','center');}
+    txt(TRACKS[trackId].icon+' '+TRACKS[trackId].name,CW/2,CH*.74,Math.min(34,CW/14),'#fff','center');
+    if(raceCup)txt(`🏆 RACE ${raceCup.round+1} OF ${raceCup.order.length}`,CW/2,CH*.74-Math.min(40,CW/12),Math.min(22,CW/20),'#ffd23f','center');}
   if(msg){const a=Math.min(1,msg.t*3),pop=1+Math.max(0,(msg.max-msg.t)<.2?(.2-(msg.max-msg.t))*2:0);ctx.globalAlpha=a;txt(msg.text,CW/2,CH*.36,Math.min(72,CW/9)*pop,msg.col,'center');ctx.globalAlpha=1;}
   if(!partyRace()&&P.wrong>1&&Math.floor(time*3)%2===0)txt('WRONG WAY!',CW/2,CH*.5,Math.min(56,CW/9),'#ff4757','center');
   ctx.restore();
@@ -1798,9 +1845,9 @@ function drawJoinQR(){const cv2=$('#pQR');let u=joinUrl();if(!u){cv2.style.displ
 function editJoinUrl(){const cur=joinUrl();const v=prompt('Short link players type to open the game (e.g. tinyurl.com/kartparty):',cur||'');if(v===null)return;
   const clean=String(v).trim().replace(/^https?:\/\//i,'').replace(/\/$/,'').slice(0,80);try{localStorage.setItem('mkm_joinurl',clean)}catch(e){}showJoinUrl();}
 async function hostParty(){showJoinUrl();
-  initAudio();show('party');$('#pCode').textContent='····';$('#pNote').textContent='Opening a room…';$('#pLinks').textContent='';$('#pList').innerHTML='';
+  initAudio();show('party');syncPartyCup();$('#pCode').textContent='····';$('#pNote').textContent='Opening a room…';$('#pLinks').textContent='';$('#pList').innerHTML='';
   const code=newCode();
-  party={role:'host',code,r:null,peer:null,conns:new Map(),pads:new Map(),phase:'lobby',slots:new Map(),order:new Map(),seen:0,autoT:0,unsub:[]};
+  party={role:'host',code,r:null,peer:null,conns:new Map(),pads:new Map(),phase:'lobby',slots:new Map(),order:new Map(),seen:0,autoT:0,unsub:[],cup:null};syncPartyCup();
   $('#pCode').textContent=code;drawJoinQR();
   const [p2pOk,roomOk]=await Promise.all([hostP2P(code).catch(()=>false),hostRoom(code).catch(()=>false)]);
   if(!isHost()||party.code!==code)return;
@@ -1876,7 +1923,8 @@ function partyStart(){
 }
 function partyStartInner(pads,asg){
   for(const p of pads)remoteIn.set(p.peer,p.presence);
-  resetRace();trial=false;
+  if(opt.pmode==='cup'&&!cupLive(party.cup))party.cup=newCup();
+  resetRace(opt.pmode==='cup'?party.cup:null);trial=false;
   const field=pads.map(p=>({p,s:asg[p.peer]})).filter(o=>o.s!=null).sort((a,b)=>a.s-b.s);
   karts=field.map((o,n)=>{const base=racers[o.s],veh=VEH[o.p.presence.veh]?o.p.presence.veh:base.veh;
     const r={...base,name:cleanName(o.p.presence.nm)||base.name,veh};const k=makeKart(r,o.s,n,false);k.remote=o.p.peer;return k;});
@@ -1887,6 +1935,9 @@ function partyStartInner(pads,asg){
 }
 function partyResults(){
   state='done';party.phase='done';setPlaying(false);karts.forEach(k=>{k.ai=true;});
+  if(raceCup){const c=raceCup;raceCup=null;cupRecord(c,standings());const mine=new Set(karts.filter(k=>k.remote).map(k=>k.i)),T=showCup(c,i=>mine.has(i),'Points: 1st '+CUP_PTS[0]+' · 2nd '+CUP_PTS[1]+' · 3rd '+CUP_PTS[2]+' · 4th '+CUP_PTS[3]);
+    $('#resT').textContent=cupLive(c)?`🏆 AFTER RACE ${c.round} OF ${c.order.length}`:'🏆 CHAMPION: '+racers[T[0].i].name.toUpperCase();
+    $('#toMenu').textContent='BACK TO LOBBY';show('results');hostBroadcast();return;}
   const st=standings();$('#resT').textContent='🏁 '+st[0].r.name.toUpperCase()+' WINS!';
   const list=$('#resList');list.innerHTML='';
   st.forEach((k,i)=>{const d=document.createElement('div');d.className='res';d.style.setProperty('--c',k.r.color);
@@ -1895,7 +1946,7 @@ function partyResults(){
   $('#best').textContent='';$('#again').textContent='RACE AGAIN';$('#toMenu').textContent='BACK TO LOBBY';
   show('results');hostBroadcast();
 }
-function partyLobby(){if(!isHost())return;party.phase='lobby';party.autoT=0;state='menu';newRace(true);setPlaying(false);show('party');hostRefresh();hostBroadcast();}
+function partyLobby(){if(!isHost())return;party.phase='lobby';party.autoT=0;state='menu';newRace(true);setPlaying(false);show('party');syncPartyCup();hostRefresh();hostBroadcast();}
 function leaveParty(){if(party){clearInterval(hostTimer);(party.unsub||[]).forEach(u=>{try{u()}catch(e){}});
     try{party.r&&party.r.leave()}catch(e){}try{party.conn&&party.conn.close()}catch(e){}try{party.peer&&party.peer.destroy()}catch(e){}}
   party=null;remoteIn.clear();lastHostPh=null;document.body.classList.remove('padmode');$('#padHud').hidden=true;setPlaying(false);toMenu();}
@@ -1979,8 +2030,10 @@ function padFrame(){padSend();if(!padFrame.t||performance.now()-padFrame.t>250){
 
 /* ---------------- SCREENS ---------------- */
 function setPlaying(on){playing=on;if(isPad()){opt.ctrl='stick';}refreshTouchUI();setPadFocus(null);$('#hudBtns').classList.toggle('on',on);$('#tG').classList.toggle('hide',opt.autoGas);touchEl.classList.toggle('auto',opt.autoGas);touchEl.classList.toggle('manual',!opt.autoGas);requestAnimationFrame(layoutTouch);tp.clear();tpUpdate();releaseSteer();stickUp();}
-function startRace(){initAudio();$('#menu').classList.add('hidden');$('#results').classList.add('hidden');$('#pause').classList.add('hidden');paused=false;newRace(false);setPlaying(true);}
-function toMenu(){trialInfo=null;$('#results').classList.add('hidden');$('#pause').classList.add('hidden');paused=false;buildCards();$('#menu').classList.remove('hidden');newRace(true);setPlaying(false);}
+function startRace(){initAudio();$('#menu').classList.add('hidden');$('#results').classList.add('hidden');$('#pause').classList.add('hidden');paused=false;
+  if(opt.mode==='cup'){if(!cupLive(cup))cup=newCup();driver=cup.driver;saveCup();}
+  newRace(false);setPlaying(true);}
+function toMenu(){trialInfo=null;$('#results').classList.add('hidden');$('#pause').classList.add('hidden');paused=false;syncMode();$('#menu').classList.remove('hidden');newRace(true);setPlaying(false);}
 function finishTrial(){
   const P=karts[0],gk=ghostKey(LAPS),st=ghostStore();st[gk]=st[gk]||{};const prev=st[gk][driver];
   rec.f.push(Math.round(P.x),Math.round(P.y),Math.round(angN(P.a)*1000));
@@ -2008,6 +2061,9 @@ function showResults(){
   $('#again').textContent='RACE AGAIN';$('#toMenu').textContent='MENU';
   state='done';setPlaying(false);
   const st=standings(),P=karts[0],pos=st.indexOf(P)+1;
+  if(raceCup){const c=raceCup;raceCup=null;cupRecord(c,st);saveCup();const T=showCup(c,i=>i===P.i),me=T.findIndex(o=>o.i===P.i)+1;
+    $('#resT').textContent=cupLive(c)?`RACE ${c.round}/${c.order.length}: ${ord(pos).toUpperCase()} PLACE`:me===1?'🏆 TOURNAMENT CHAMPION! 🏆':'YOU CAME '+ord(me).toUpperCase()+' OVERALL';
+    $('#best').textContent=isFinite(P.best)?'Your best lap: '+fmt(P.best):'';$('#results').classList.remove('hidden');karts.forEach(k=>k.ai=true);return;}
   $('#resT').textContent=pos===1?'🏆 YOU WIN! 🏆':'YOU FINISHED '+ord(pos).toUpperCase();
   const list=$('#resList');list.innerHTML='';
   st.forEach((k,i)=>{const d=document.createElement('div');d.className='res'+(k===P?' me':'');d.style.setProperty('--c',k.r.color);
@@ -2047,7 +2103,7 @@ $('#bMute').addEventListener('click',toggleMute);
 $('#bMus').addEventListener('click',()=>{opt.music=!opt.music;$('#bMus').style.opacity=opt.music?1:.4;document.querySelectorAll('#musSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===opt.music));if(opt.music)startMusic();else stopMusic();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='race'&&!paused)togglePause();});
 
-setTrack(opt.track);syncMode();loadSaved();newRace(true);requestAnimationFrame(frame);
+loadCup();setTrack(opt.track);syncMode();loadSaved();newRace(true);requestAnimationFrame(frame);
 (()=>{let c='';try{const q=new URLSearchParams(location.search);c=(q.get('code')||q.get('join')||location.hash.slice(1)||'').toUpperCase().replace(/[^A-Z]/g,'');}catch(e){}
   if(c.length===4){show('join');$('#jStep1').hidden=false;$('#jStep2').hidden=true;$('#jCode').value=c;$('#jStatus').textContent='Tap JOIN to connect to the TV.';}})();
 })();
