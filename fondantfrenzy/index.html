@@ -51,6 +51,7 @@ button:disabled{opacity:.5}
   <div class="limT" style="color:#fff;font-weight:900">Difficulty</div><div class="seg lims" role="group" aria-label="Difficulty"></div><p class="limP"></p>
   <div class="row"><div class="seg" id="spd" role="group" aria-label="Computer cook speed"><button data-v="1.35">Calm crew</button><button data-v="1">Normal</button><button data-v=".75">Fast</button></div><div class="seg" id="hnd" role="group" aria-label="Which hand holds the knife"><button data-v="1">Right-handed</button><button data-v="-1">Left-handed</button></div></div>
   <div class="row"><button class="plain" id="hostB">Host on this big screen</button><button class="plain" id="joinB">Join with this phone</button></div>
+  <div class="row"><button class="plain" id="vsB">Team vs team</button></div>
   <button class="big" id="go">Start cooking</button>
   <claude-share></claude-share>
 </div></div>
@@ -84,6 +85,7 @@ button:disabled{opacity:.5}
 <div id="game">
   <div id="top"><canvas id="scene"></canvas><div id="hud" class="lil"><span id="clock">3:00</span><span id="pts">0 pts</span><button id="pauseB">Pause</button></div></div>
   <div id="padbar" class="lil"><button id="padX">Leave</button><span id="padT"></span><small id="padS" role="status"></small><button id="padH" aria-label="Call for help">Help!</button></div>
+  <div id="rival" hidden aria-label="The other team's kitchen"><i></i><div class="set"><div class="scr"><canvas></canvas><em class="lil">LIVE</em><b class="lil" hidden></b></div><div class="bar lil"><strong></strong><span></span></div></div></div>
   <div id="shout" role="alert" hidden><canvas width="200" height="200"></canvas><div><strong></strong><span></span></div></div>
   <div id="tabs" role="group" aria-label="Switch station"></div>
   <div id="bot"><canvas id="work"></canvas><div id="say" class="lil"></div><div id="pop" class="lil"></div><div id="mark" role="status"></div><div id="hold" class="lil" hidden></div></div>
@@ -108,12 +110,33 @@ button:disabled{opacity:.5}
 #shout canvas{border-radius:16px;flex:none;width:72px;height:72px}#shout div{min-width:0}#shout strong{display:block;font:700 17px/1.15 Nunito,sans-serif}#shout span{display:block;font:400 25px/1.08 "Lilita One",system-ui}#shout.you{background:#e0344f;color:#fff}
 #game.pad #shout{left:8px;right:8px;min-height:96px}#game.tv #shout{left:50%;bottom:3vh;transform:translateX(-50%);max-width:86vw;gap:2vw;padding:1.2vh 2.4vw 1.2vh 1.2vh}#game.tv #shout canvas{width:17vh;height:17vh}#game.tv #shout strong{font-size:3.4vh}#game.tv #shout span{font-size:clamp(28px,7vh,90px)}
 #shout.on{animation:shout .42s ease-out}@keyframes shout{0%{scale:.6}60%{scale:1.07}100%{scale:1}}#tabs .look{box-shadow:0 0 0 4px #ffd766,0 0 0 8px #e0344f;z-index:1}
+body[data-team=red]{--main:#b72a41;--deep:#6b1426;--pink:#f6cfc9}
+.team{width:100%;max-width:440px;background:#1f5fc4;color:#fff;border:5px solid #fff;border-radius:24px;padding:14px 18px;box-shadow:0 7px 0 rgba(14,31,69,.35);display:block}.team strong{display:block;font-size:34px;font-weight:400}.team span{font:700 18px/1.25 Nunito,sans-serif}.team.red{background:#c4304a}
+#vCodeB{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:12px}#vCodeB[hidden]{display:none}#vCode{width:230px;font:400 48px/1.2 "Lilita One",system-ui;text-align:center;text-transform:uppercase;letter-spacing:.14em;border:0;border-radius:18px;padding:8px;background:var(--cream);color:var(--ink)}
+#vsBox{background:var(--cream);color:var(--ink);border-radius:20px;padding:12px 20px;text-align:center;max-width:560px}#vsBox[hidden]{display:none}#vsBox strong{display:block;font-size:25px;font-weight:400}#vsBox span{font:700 17px/1.3 Nunito,sans-serif}#vsBox.on{background:var(--butter)}
+body[data-team=red] #party .seg{pointer-events:none;opacity:.75}
+#rival{position:absolute;z-index:2;top:0;left:50%;transform:translateX(-50%);width:min(33vw,43vh);pointer-events:none}#rival[hidden]{display:none}#rival i{position:absolute;left:50%;top:-10px;width:14px;height:26px;margin-left:-7px;background:#4d5b70}
+#rival .set{position:relative;margin-top:7px;background:#19222e;border:3px solid #0e1219;border-radius:15px;padding:7px 7px 4px;box-shadow:0 5px 0 rgba(14,31,69,.28)}#rival .scr{position:relative;overflow:hidden;border-radius:8px;aspect-ratio:1.72;background:#0e1219}#rival canvas{width:100%;height:100%;display:block}
+#rival em{position:absolute;left:6px;top:6px;font-style:normal;font-size:13px;background:#e0344f;color:#fff;border-radius:7px;padding:2px 8px}#rival .off em{background:#5b6b80}#rival .scr b{position:absolute;inset:auto 0 0;font-weight:400;font-size:clamp(15px,2.7vh,26px);line-height:1.1;text-align:center;color:#0e1f45;background:#ffd766;padding:5px}#rival .scr b[hidden]{display:none}
+#rival .bar{display:flex;justify-content:space-between;gap:8px;color:#fff;font-size:clamp(14px,2.5vh,23px);padding:4px 4px 1px;white-space:nowrap}#rival .bar strong{font-weight:400;color:#9cc4ff}body[data-team=blue] #rival .bar strong{color:#ff9aa8}
+#rival.pop .set{animation:tvpop .5s ease-out}@keyframes tvpop{30%{transform:scale(1.1) rotate(-1.5deg)}65%{transform:scale(.98) rotate(1deg)}}#rival.shake .set{animation:tvshake .16s linear 5}@keyframes tvshake{25%{transform:translate(-5px,2px) rotate(-1deg)}75%{transform:translate(5px,-2px) rotate(1deg)}}
+body[data-team] #game.tv #pts{margin-right:auto}body[data-team] #party #pGo{position:sticky;bottom:10px;z-index:2}body[data-team] #party #pGo:disabled{opacity:1;background:#cfd8e6;color:#4a5a75}body[data-team] #party #pNote{display:none}
+#vsEnd{width:100%;max-width:520px;color:#fff;text-align:center}#vsEnd[hidden]{display:none}#vsEnd strong{display:block;font-size:clamp(40px,11vw,62px);line-height:1;font-weight:400;text-shadow:0 4px 0 var(--deep);margin-bottom:12px}#vsEnd div{display:grid;grid-template-columns:1fr 1fr;gap:12px}#vsEnd div span{border:4px solid rgba(255,255,255,.55);border-radius:20px;padding:10px 6px;font-size:23px;line-height:1.15;white-space:pre-line}#vsEnd .b{background:#1f5fc4}#vsEnd .r{background:#c4304a}#vsEnd .win{border-color:#ffd766;box-shadow:0 0 0 4px #ffd766}#vsEnd small{font:700 15px/1.3 Nunito,sans-serif;display:block;margin-top:8px;min-height:1.3em}
 #game.pad{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}#game.pad #top{display:none}#game.pad #padbar{display:flex}#game.pad #tabs{grid-area:auto}#game.pad #bot{grid-area:auto}
 #game.tv{grid-template:minmax(0,1fr)/minmax(0,1fr)}#game.tv #top{grid-area:1/1}#game.tv #tabs,#game.tv #bot{display:none}#game.tv #hud{font-size:28px}#game.tv #hud>*{font-size:28px;padding:4px 18px}
 #hold{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:26px;color:#fff;background:rgba(18,48,107,.86)}
 </style>
+<div id="versus" class="screen" hidden><div class="in">
+  <h1>Team vs team</h1>
+  <p style="font-size:20px;font-weight:900">Two kitchens race to bake the most.</p>
+  <p>Each team needs its own iPad, tablet, computer or TV. Players join their team with their phones. Which team is this screen for?</p>
+  <button class="team" id="vBlue"><strong class="lil">Blue team</strong><span>Start here. You will get a code.</span></button>
+  <button class="team red" id="vRed"><strong class="lil">Red team</strong><span>Join with the Blue team's code.</span></button>
+  <div id="vCodeB" hidden><p>Type the four letters on the Blue team's screen</p><input id="vCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Blue team's code"><button class="big" id="vGo">Join the match</button></div>
+  <p id="vNote" role="status"></p><button class="plain" id="vBack">Back to menu</button>
+</div></div>
 <div id="party" class="screen" hidden><div class="in">
-  <h1>Cook together</h1>
+  <h1 id="pT">Cook together</h1><div id="vsBox" hidden><strong class="lil"></strong><span></span></div>
   <div id="how"><div><canvas id="pQR" width="10" height="10"></canvas><span>Scan, or open on each phone</span><strong id="pUrl"></strong></div><div><span>Tap Join with this phone and enter</span><span id="pCode" class="lil">····</span></div></div>
   <p id="pNote" role="status">Opening a room…</p>
   <div id="seats"></div>
@@ -132,8 +155,8 @@ button:disabled{opacity:.5}
 </div></div>
 <div id="red" style="position:fixed;inset:0;z-index:4;pointer-events:none;background:#e0142b;opacity:0"></div>
 <canvas id="splat" hidden style="position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none"></canvas>
-<div id="pause" class="screen" hidden><div class="in" style="padding-top:18vh"><h1>Paused</h1><button class="big" id="resume">Keep cooking</button><button class="plain" id="mute">Sound: on</button><button class="plain" id="quit">Back to menu</button></div></div>
-<div id="end" class="screen" hidden><div class="in"><h1 id="endT"></h1><canvas id="stars" width="480" height="150" style="width:240px;height:75px"></canvas><p id="endP" style="font-size:19px"></p><p id="star" class="lil" style="font-size:22px;color:var(--butter)"></p><div id="rep"></div><button class="big" id="again">Cook again</button><button class="plain" id="back">Change stations</button></div></div>
+<div id="pause" class="screen" hidden><div class="in" style="padding-top:18vh"><h1 id="pauseT">Paused</h1><button class="big" id="resume">Keep cooking</button><button class="plain" id="mute">Sound: on</button><button class="plain" id="quit">Back to menu</button></div></div>
+<div id="end" class="screen" hidden><div class="in"><div id="vsEnd" hidden><strong class="lil"></strong><div><span class="b lil"></span><span class="r lil"></span></div><small></small></div><h1 id="endT"></h1><canvas id="stars" width="480" height="150" style="width:240px;height:75px"></canvas><p id="endP" style="font-size:19px"></p><p id="star" class="lil" style="font-size:22px;color:var(--butter)"></p><div id="rep"></div><button class="big" id="again">Cook again</button><button class="plain" id="back">Change stations</button></div></div>
 <div id="crop" class="screen" hidden><div class="in"><h1 style="font-size:34px">Fit the face</h1><p id="fitMsg" role="status" style="min-height:3em"></p><canvas id="cropC" width="560" height="560" style="width:280px;height:280px;border-radius:50%;border:6px solid var(--butter);background:#fff"></canvas><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:280px"><button class="plain" id="zO">Smaller</button><button class="plain" id="zI">Bigger</button><button class="plain" id="rL">Turn left</button><button class="plain" id="rR">Turn right</button></div><button class="plain" id="cropFit" hidden>Fit again</button><div class="row"><button class="big" id="cropOK">Use it</button><button class="plain" id="cropNo">Cancel</button></div></div></div>
 <input type="file" id="file" accept="image/*" hidden>
 
@@ -182,7 +205,7 @@ const give=(p,k,n)=>{crew[p].k=k;crew[p].name=n||PARTY[k].name;if(chefs)chefs.we
 /* put baker k in place p; whoever was there swaps over */
 function cast(p,k,n){const o=crew.findIndex(c=>c.k===k);if(o>=0&&o!==p)give(o,crew[p].k);give(p,k,n)}
 /* computer cooks: a fresh draw from everyone nobody has picked */
-function shuffleCrew(keep){const used=new Set(keep.map(p=>crew[p].k)),free=PARTY.map((_,k)=>k).filter(k=>!used.has(k));for(let i=free.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[free[i],free[j]]=[free[j],free[i]]}crew.forEach((c,p)=>{if(!keep.includes(p))give(p,free.pop())})}
+function shuffleCrew(keep){const used=new Set(keep.map(p=>crew[p].k)),v=vs&&vs.d&&vs.d.v,them=new Set(v?(vs.team?v.ks:v.pk)||[]:[]),all=PARTY.map((_,k)=>k).filter(k=>!used.has(k)),fair=all.filter(k=>!them.has(k)),free=fair.length>=crew.length-keep.length?fair:all;/* nobody bakes for both teams */for(let i=free.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[free[i],free[j]]=[free[j],free[i]]}crew.forEach((c,p)=>{if(!keep.includes(p))give(p,free.pop())})}
 /* the wall of faces: tap yours */
 function whoGrid(b,now,off,pick){b.textContent='';PARTY.forEach((c,k)=>{const x=document.createElement('button'),f=mk(FS);chefs.portraitK(k,f);x.append(f,c.name);const no=off.includes(k);x.disabled=no;if(no){const t=document.createElement('small');t.textContent='Taken';x.append(t)}x.className=k===now?'on':'';x.setAttribute('aria-pressed',k===now);x.onclick=()=>pick(k);b.append(x)})}
 const setFace=(i,c)=>{crew[i].custom=!!c;crew[i].face=c||cartoon(i);if(chefs)chefs.setFace(i,c)};
@@ -261,7 +284,7 @@ function poly(g,p,x,y,s,c,line){g.beginPath();p.forEach((q,i)=>i?g.lineTo(x+q[0]
 const DRYC='#a08c6e',IVORY='#f5e9d0',GOLD='#f2a516',TIERS=4;
 
 /* ---------- game state ---------- */
-let S=null;const LEN=180;
+let S=null,tvOn=null;const LEN=180;/* tvOn: the other team's kitchen, while it is being drawn on the little TV */
 /* seconds that finished work may wait for somebody to reach the next station. The clock runs only while the item is
    waiting and that station could be working on it; small crews get longer because they have further to run */
 const LIMITS={relaxed:22,normal:15,tight:10},FEW=[1.6,1.35,1.15,1,1,1];
@@ -282,7 +305,7 @@ function find(r,cpu){{const w=junkAt(r);if(w)return w}const o=S.orders[S.cur],li
  return T.find(t=>t.base==='stacked'&&t.fond==='piece'&&t.o===S.cur)}
 /* people and stations are separate: anyone can stand at any free station */
 const nameAt=r=>{if(mode==='pad')return stn[r]||'';if(mode==='tv'&&!S){for(const x of seats.values())if(x.r===r&&x.p>=0)return crew[x.p].name;return''}const p=at.indexOf(r);return p<0?'':crew[p].name};
-const needs=r=>mode==='pad'?!!(last1&&Array.isArray(last1.need)&&last1.need.includes(r)):!!S&&S.ready<=0&&!at.includes(r)&&!!(S.jobs[r]||find(r));
+const needs=r=>tvOn?false:mode==='pad'?!!(last1&&Array.isArray(last1.need)&&last1.need.includes(r)):!!S&&S.ready<=0&&!at.includes(r)&&!!(S.jobs[r]||find(r));
 function people(){const H=new Map();if(mode==='solo'){if(me>=0)H.set(myP,me)}else if(mode==='tv')for(const x of seats.values())if(x.r>=0&&x.p>=0&&manned(x.r))H.set(x.p,x.r);return H}
 const HELP=[0,4,5,1,3,2],FIRST=[2,1,3,5,4,0];
 /* a computer cook goes to the work closest to a finished cake that nobody else is doing */
@@ -328,7 +351,7 @@ function left(r){{const t=junkAt(r);if(t)return t.jk===4?-3:-2}const j=S.jobs[r]
 function rush(r){if(!needs(r)||junkAt(r))return 0;const j=S.jobs[r],t=j?j.t:find(r);if(!t)return 0;return r===5||r===1?clamp(t.age/limit(),0,1):r===3||r===2?clamp(1-t.fresh,0,1):0}
 /* the last six seconds of the most urgent station: dive alarm */
 const ALARM=()=>Math.min(6,Math.ceil(limit()*.4));
-function crisis(){if(!S||S.over||S.ready>0||mode==='pad')return null;let b=null;for(let i=0;i<ROLES.length;i++){const u=rush(i);if(u>.5&&left(i)<=ALARM()&&(!b||u>b.u))b={r:i,u,L:left(i)}}return b}
+function crisis(){if(tvOn||!S||S.over||S.ready>0||mode==='pad')return null;let b=null;for(let i=0;i<ROLES.length;i++){const u=rush(i);if(u>.5&&left(i)<=ALARM()&&(!b||u>b.u))b={r:i,u,L:left(i)}}return b}
 const leftAt=r=>mode==='pad'?(last1&&Array.isArray(last1.lf)?num(last1.lf[r],-3,999,-1):-1):left(r);
 function fx(s,x,y,c){S.fx.push({s,x,y,c,t:0})}
 let saidT;function said(m){const e=$('#mark');e.textContent=m;e.classList.add('on');clearTimeout(saidT);saidT=setTimeout(()=>e.classList.remove('on'),2200)}
@@ -352,7 +375,7 @@ let G=null,ptr={d:false,x:0,y:0,px:0,py:0};
 /* true while this player's finger is really working, with a short tail so strokes join up */
 let actT=-1e9,actX=0,actY=0,actWas=false;const doing=()=>performance.now()-actT<320;
 /* is station r being worked right now? Players: only while they touch. Computer cooks: whenever they have a job */
-function working(r){if(!S||!S.jobs[r]||S.ready>0)return false;if(mode==='tv'){const p=phoneOf(r);if(p&&p.quiet<AWAY){const s=seats.get(p.id);return !!s.act&&p.quiet<1300}return true}return r===me?doing():true}
+function working(r){if(tvOn)return!!(tvOn.bz>>r&1);if(!S||!S.jobs[r]||S.ready>0)return false;if(mode==='tv'){const p=phoneOf(r);if(p&&p.quiet<AWAY){const s=seats.get(p.id);return !!s.act&&p.quiet<1300}return true}return r===me?doing():true}
 function grade(q){return q>=.9?'Perfect!':q>=.72?'Nice!':q>=.5?'It\'ll do':'Yikes'}
 let popT;function pop(s){const e=$('#pop');e.textContent=s;e.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>e.classList.remove('on'),650)}
 function win(j,q){pop(grade(q));q>=.72?happy():beep(330,.2);finish(j,q);G.end=.55}
@@ -581,12 +604,12 @@ function drawTier(g,w,h,t){t.fond==='done'?finTier(g,w,h,t):tierArt(g,w*BARE,h,t
 const CW=[92,80,69,58];
 function cake(g,oi,want){const o=S.orders[oi];if(!o)return;ell(g,0,4,58,9,'#0d6470');ell(g,0,0,58,9,'#2b98a6');let y=0;for(let i=0;i<o.n;i++){const t=S.T[o.i0+i];if(!want&&t.base!=='stacked')break;y-=15;if(want){g.save();g.translate(0,y);drawTier(g,CW[i],30,{pts:outline(t.shape),fond:'done'});g.restore()}else seat(g,t,t.x*31,y,30,()=>drawTier(g,CW[i],30,t));y-=14}
  if(want||o.done)sprays(g,want?0:S.T[o.i0+1].x*31,want?0:S.T[o.i0+3].x*31)}
-let bg=null;
-function wall(w,h){if(bg&&bg.w===w&&bg.h===h)return bg.c;const c=mk(w*2,h*2),g=c.getContext('2d');g.scale(2,2);g.fillStyle='#b9d8f6';g.fillRect(0,0,w,h);
- const s=Math.max(22,h/11);for(let y=0,r=0;y<h*.62;y+=s,r++)for(let x=-(r%2)*s;x<w;x+=s*2){box(g,x+1.5,y+1.5,s*2-3,s-3,4,(r*7+Math.round(x/s))%9===0?'#a3caf0':'#cbe3fa')}
+const walls=new Map(),PAINT=[['#b9d8f6','#a3caf0','#cbe3fa','#1f5fc4','#17489a'],['#f3d2cb','#efc0b7','#fbe4de','#c4304a','#8f1d33']];let paint=0;
+function wall(w,h){const key=w+'/'+h+'/'+paint,PT=PAINT[paint];if(walls.has(key))return walls.get(key);if(walls.size>5)walls.delete(walls.keys().next().value);const c=mk(w*2,h*2),g=c.getContext('2d');g.scale(2,2);g.fillStyle=PT[0];g.fillRect(0,0,w,h);
+ const s=Math.max(tvOn?1:22,h/11);for(let y=0,r=0;y<h*.62;y+=s,r++)for(let x=-(r%2)*s;x<w;x+=s*2){box(g,x+1.5,y+1.5,s*2-3,s-3,4,(r*7+Math.round(x/s))%9===0?PT[1]:PT[2])}
  const wx=w*.5,ww=Math.min(170,w*.38),wh=h*.27;box(g,wx-ww/2-7,h*.13-7,ww+14,wh+14,10,'#fff6e6');const sk=g.createLinearGradient(0,h*.13,0,h*.13+wh);sk.addColorStop(0,'#5db7d3');sk.addColorStop(1,'#d8f1ee');g.fillStyle=sk;g.fillRect(wx-ww/2,h*.13,ww,wh);g.save();g.beginPath();g.rect(wx-ww/2,h*.13,ww,wh);g.clip();ell(g,wx-ww*.3,h*.13+wh*1.08,ww*.42,wh*.42,'#8cc58a');ell(g,wx+ww*.28,h*.13+wh*1.12,ww*.48,wh*.5,'#6aad70');ell(g,wx+ww*.2,h*.13+wh*.25,18,7,'#fff');ell(g,wx+ww*.28,h*.13+wh*.2,14,8,'#fff');g.restore();g.fillStyle='#fff6e6';g.fillRect(wx-2.5,h*.13,5,wh);
  for(const d of[-1,1]){const x=wx+d*w*.36,y=h*.3;box(g,x-w*.11,y,w*.22,6,3,'#8b5327');for(let i=0;i<3;i++){const jx=x-w*.075+i*w*.075;box(g,jx-9,y-25,18,25,5,['#fff6e6','#ffd766','#2b98a6'][i]);box(g,jx-7,y-29,14,6,2,'#12306b')}}
- const cy=h*.6;g.fillStyle='#fff6e6';g.fillRect(0,cy,w,h);g.fillStyle='#f0d9bf';g.fillRect(0,cy+h*.055,w,4);const fg=g.createLinearGradient(0,cy+h*.06,0,h);fg.addColorStop(0,'#1f5fc4');fg.addColorStop(1,'#17489a');g.fillStyle=fg;g.fillRect(0,cy+h*.07,w,h);g.fillStyle='#fff6e6';g.fillRect(0,h*.93,w,h*.07);g.fillStyle='#e9c9ae';g.fillRect(0,h*.93,w,3);bg={w,h,c};return c}
+ const cy=h*.6;g.fillStyle='#fff6e6';g.fillRect(0,cy,w,h);g.fillStyle='#f0d9bf';g.fillRect(0,cy+h*.055,w,4);const fg=g.createLinearGradient(0,cy+h*.06,0,h);fg.addColorStop(0,PT[3]);fg.addColorStop(1,PT[4]);g.fillStyle=fg;g.fillRect(0,cy+h*.07,w,h);g.fillStyle='#fff6e6';g.fillRect(0,h*.93,w,h*.07);g.fillStyle='#e9c9ae';g.fillRect(0,h*.93,w,3);walls.set(key,c);return c}
 function chef(g,i,x,y,r,tm,busy,on){const c=ROLES[i].c,b=busy?Math.sin(tm*9+i*2)*2:Math.sin(tm*2+i)*1;y+=b;
  box(g,x-r*1.05,y+r*.75,r*2.1,r*2,r*.7,'#fff');box(g,x-r*.62,y+r*1.05,r*1.24,r*1.8,r*.25,c);
  const a=busy?Math.sin(tm*9+i)*r*.35:0;for(const s of[-1,1]){g.strokeStyle='#fff';g.lineWidth=r*.45;g.lineCap='round';g.beginPath();g.moveTo(x+s*r*.95,y+r*1.2);g.lineTo(x+s*r*.75,y+r*1.95+s*a*.5);g.stroke();disc(g,x+s*r*.7,y+r*2.1+s*a*.5,r*.24,mix(c,'#ffffff',.35))}
@@ -603,7 +626,7 @@ function scene(g,w,h,tm,demo){g.drawImage(wall(w,h),0,0,w,h);const r=Math.min(w/
  const top=()=>{g.fillStyle='#fff6e6';g.fillRect(0,h*.6,w,h*.055);g.fillStyle='#f0d9bf';g.fillRect(0,h*.655,w,4)},busy=ROLES.map((_,i)=>!!demo||working(i));
  if(chefs){top();const d=Math.min(2,devicePixelRatio||1)*lod;g.drawImage(chefs.draw(w,h,d,tm,{busy,me,pos:POS,at:demo?ROLES.map((_,i)=>i):at,cheer:!!(S&&S.out>0)}),0,0,w,h)}
  else{(demo?ROLES.map((_,i)=>i):at).forEach((q,p)=>{if(q>=0)chef(g,p,w*AT(q),h*.35,r,tm,busy[q],q===me)});top();for(let i=0;i<ROLES.length;i++)prop(g,i,w*AT(i),h*.625,r/22)}
- if(!demo&&S)for(let i=0;i<ROLES.length;i++){const x=w*AT(i),j=S.jobs[i],y=h*.668;if(i===me){box(g,x-19,y-2,38,17,8.5,'#ffd766');text(g,'You',x,y+7,13,'#0e1f45')}else if(j&&mode!=='tv'){const p=Math.min(1,j.at/j.dur);box(g,x-r,y,r*2,8,4,'#0e1f45');box(g,x-r+1,y+1,Math.max(6,(r*2-2)*p),6,3,'#ffd766')}}
+ if(!demo&&S)for(let i=0;i<ROLES.length;i++){const x=w*AT(i),j=S.jobs[i],y=h*.668;if(tvOn){}else if(i===me){box(g,x-19,y-2,38,17,8.5,'#ffd766');text(g,'You',x,y+7,13,'#0e1f45')}else if(j&&mode!=='tv'){const p=Math.min(1,j.at/j.dur);box(g,x-r,y,r*2,8,4,'#0e1f45');box(g,x-r+1,y+1,Math.max(6,(r*2-2)*p),6,3,'#ffd766')}}
  if(!demo&&S)for(let i=0;i<ROLES.length;i++)if(needs(i)){const x=w*AT(i),z=Math.min(w*.045,h*.075),y=h*.43+Math.sin(tm*5+i)*z*.25;const L=left(i);if(L===-2){disc(g,x,y,z*1.15+3,'#fff');g.save();g.translate(x,y-z*.12);binArt(g,z/72,.6);g.restore()}
   else if(L<0){disc(g,x,y,z+3,'#fff');disc(g,x,y,z,'#1f5fc4');text(g,'!',x,y+1,z*1.5,'#fff')}
   else{/* grows, reddens, beats faster and starts to shake as time runs out */const u=rush(i),f=1-u,bt=Math.pow(.5+.5*Math.cos(S.ph[i]*TAU),3),last=L<=5,Z=z*(1+.55*u*u+bt*(.06+.22*u)),sh=u>.6?(u-.6)*z*.5:0,X=x+Math.sin(tm*71+i)*sh,Y=h*.43+Math.cos(tm*83)*sh,c=u<.5?mix('#2f9e57','#e08a12',u*2):mix('#e08a12','#e01f33',(u-.5)*2);
@@ -612,7 +635,7 @@ function scene(g,w,h,tm,demo){g.drawImage(wall(w,h),0,0,w,h);const r=Math.min(w/
  if(!demo&&S){const bx=w*.69,by=h*.875,bs=h*.00078;g.save();g.translate(bx,by);binArt(g,bs,S.fly.length?1:0);g.restore();
   for(let i=0;i<ROLES.length;i++){const t=junkAt(i);if(t){g.save();g.translate(w*AT(i),h*.6);const z=Math.min(w/1500,h/900),f=t.jk===4;if(f){g.translate(0,-h*.012);const gl=g.createRadialGradient(0,-40*z,5,0,-40*z,190*z);gl.addColorStop(0,'rgba(255,130,40,.5)');gl.addColorStop(1,'rgba(255,130,40,0)');g.fillStyle=gl;g.fillRect(-200*z,-240*z,400*z,400*z)}junkArt(g,t.jk,z*(f?1.6:1.05),tm);if(f&&working(i))for(let q=0;q<9;q++){const a=(tm*1.8+q/9)%1;disc(g,Math.sin(q*2.4+tm*3)*62*z,(10-a*95)*z,(10+a*17)*z,`rgba(255,255,255,${.85*(1-a)})`)}g.restore()}}
   for(const f of S.fly){const e=Math.min(1,f.t/.45),x0=w*AT(f.r);g.save();g.translate(lerp(x0,bx,e),lerp(h*.58,by-h*.04,e)-Math.sin(e*Math.PI)*h*.2);g.rotate(e*5);g.globalAlpha=f.t>.45?0:1;junkArt(g,f.k,Math.min(w/1500,h/900)*(1-.35*e),tm);g.restore()}}
- if(!demo&&S&&mode==='tv')for(let i=0;i<ROLES.length;i++)tag(g,i,w*AT(i),h*.668,w,r);
+ if(!demo&&S&&mode==='tv'&&!tvOn)for(let i=0;i<ROLES.length;i++)tag(g,i,w*AT(i),h*.668,w,r);
  if(!S)return;const cs=h/330;let out=S.out>0?(2.6-S.out)/2.6:0;g.save();g.translate(w*.5+(out>.4?(out-.4)*w*1.3:0),h*.945);g.scale(cs*1.04,cs*1.04);cake(g,S.cur,false);g.restore();
  /* order ticket */
  const tw=w*.2,tx=w*.025,ty=h*.72;box(g,tx,ty,tw,h*.2,6,'#fff');text(g,'Order '+(S.cur+1),tx+tw/2,ty+h*.026,Math.max(11,h*.036),'#12306b');g.save();g.translate(tx+tw/2,ty+h*.188);const ks=Math.min(tw/122,h/900);g.scale(ks,ks);cake(g,S.cur,true);g.restore();
@@ -640,7 +663,7 @@ function quake(tm){const c=mode==='pad'?null:crisis(),e=$('#scene');if(!c||calmQ
 /* ---------- drawing loop ---------- */
 function fit(c){const w=c.clientWidth,h=c.clientHeight,d=Math.min(2,devicePixelRatio||1);if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);return[g,w,h]}
 const wk=$('#work');let view={s:1,x:0,y:0},paused=true,last=0,sayK='';
-function render(tm){let g,w,h;if(mode!=='pad'){[g,w,h]=fit($('#scene'));scene(g,w,h,tm);quake(tm)}if(mode!=='tv'){[g,w,h]=fit(wk);
+function render(tm){let g,w,h;if(mode!=='pad'){[g,w,h]=fit($('#scene'));if(vs&&mode==='tv'){/* two extra rows of bricks make room for the TV */const p=h*2/13,k=h-p,W=wall(w,k);g.drawImage(W,0,0,W.width,p*2,0,0,w,p);g.save();g.translate(0,p);scene(g,w,k,tm);g.restore();rivalTV(tm)}else scene(g,w,h,tm);quake(tm)}if(mode!=='tv'){[g,w,h]=fit(wk);
  g.fillStyle='#fff6e6';g.fillRect(0,0,w,h);g.fillStyle='#f9e6cf';for(let i=0;i<9;i++){g.beginPath();g.ellipse(w*((i*.37)%1),h*((i*.23+.1)%1),w*.16,5,-.5,0,TAU);g.fill()}
  const low=me===2||me===3?46:0;/* room for the drying bar */view.s=Math.min(w/360,(h-80-low)/345);view.x=w/2;view.y=80+(h-80-low)/2-5*view.s;
  if(G){g.save();g.translate(view.x,view.y);g.scale(view.s,view.s);G.draw(g,tm);coach(g,tm);const t=S.jobs[me]&&S.jobs[me].t;g.restore();
@@ -680,10 +703,10 @@ function tabsUI(){const b=$('#tabs');b.textContent='';inOrder((r,i)=>{const x=do
 /* a ! on every station with work and nobody there */
 function flagUI(){document.querySelectorAll('#tabs button').forEach((b,i)=>{const r=ORDER[i],on=r!==me&&needs(r),L=on?leftAt(r):-1;b.classList.toggle('need',on);b.classList.toggle('look',r===lookR);b.dataset.n=L===-3?'FIRE':L===-2?'Trash':L<0?'!':L;const f=L/(mode==='pad'?num(last1&&last1.lm,1,999,30):limit());b.classList.toggle('t1',L>5&&f>.5);b.classList.toggle('t2',L>5&&f>.25&&f<=.5);b.classList.toggle('t3',L<-1||L>5&&f<=.25);b.classList.toggle('t4',L>=0&&L<=5)})}
 function hudUI(){$('#pts').textContent=S.score+' pts'}
-function start(){audio();if(mode==='solo'){me=myP;cast(myP,myK);shuffleCrew([myP])}else shuffleCrew([...seats.values()].filter(x=>x.p>=0).map(x=>x.p));save();phase='play';newGame();for(const s of['menu','end','pause','party'])$('#'+s).hidden=true;paused=false;sayK=''}
+function start(){audio();if(mode==='solo'){me=myP;cast(myP,myK);shuffleCrew([myP])}else shuffleCrew([...seats.values()].filter(x=>x.p>=0).map(x=>x.p));if(vs){if(vs.team===0)vs.n++;vs.K=null;vs.told=false;vs.mine=vs.theirs=false;$('#vsEnd').hidden=true}save();phase='play';newGame();for(const s of['menu','end','pause','party'])$('#'+s).hidden=true;paused=false;sayK='';if(vs)news()}
 function toMenu(){if(mode==='tv')return tvLobby();me=myP;paused=true;for(const s of['end','pause'])$('#'+s).hidden=true;cooksUI();$('#menu').hidden=false}
 /* targets for a crew of 1 to 6 */const STARS=[[80,200,420],[200,450,700],[300,700,1050],[350,800,1200],[350,850,1250],[350,850,1300]];let STAR=STARS[5];
-function endGame(){S.over=true;paused=true;news();$('#scene').style.transform='';STAR=STARS[clamp(S.n,1,6)-1];const n=STAR.filter(v=>S.score>=v).length;$('#endT').textContent=n===3?'Best kitchen in town!':n?'Service over!':'The wedding is late!';
+function endGame(){S.over=true;paused=true;if(vs)vs.over=performance.now();news();$('#scene').style.transform='';STAR=STARS[clamp(S.n,1,6)-1];const n=STAR.filter(v=>S.score>=v).length;$('#endT').textContent=n===3?'Best kitchen in town!':n?'Service over!':'The wedding is late!';
  $('#endP').textContent=`${S.cakes} ${S.cakes===1?'cake':'cakes'} delivered, ${S.score} points. ${S.tossed?S.tossed+(S.tossed===1?' batch':' batches')+' thrown out.':'Nothing wasted!'}`+(n<3?` Next star at ${STAR[n]}.`:'');
  const g=$('#stars').getContext('2d');g.clearRect(0,0,480,150);for(let i=0;i<3;i++)poly(g,outline('star'),80+i*160,80,68,i<n?'#ffd766':'#17489a');
  const b=$('#rep'),av=(a,k)=>a.reduce((x,y)=>x+y[k],0)/(a.length||1),R=ROLES.map((r,i)=>{const a=S.grades[i],q=av(a,'q'),s=av(a,'s'),mine=a.filter(x=>x.mine).length;return{i,n:a.length,q,s,sec:av(a,'sec'),o:a.length?overall(q,s):0,who:mine&&mode==='solo'?' (you)':'',at:ORDER.filter(k=>a.some(x=>x.r===k)).map(k=>ROLES[k].tab).join(', ')}}),best=R.filter(x=>x.n>1).sort((x,y)=>y.o-x.o)[0];
@@ -691,8 +714,8 @@ function endGame(){S.over=true;paused=true;news();$('#scene').style.transform=''
  for(const x of ORDER.map(i=>R[i]).filter(x=>x.n||at[x.i]>=0)){const r=ROLES[x.i],d=document.createElement('div'),L=x.n?letter(x.o):'-',m=(k,v)=>`<div class="mt"><span>${k}</span><i><b style="width:${Math.round(v*100)}%;background:${r.c}"></b></i><span>${x.n?Math.round(v*100):'-'}</span></div>`;d.className='wk';
   d.innerHTML=`<div class="av" style="border-color:${r.c}"></div><div><strong></strong>${m('Quality',x.q)}${m('Speed',x.s)}<small>${x.n?`${x.n} ${x.n===1?'task':'tasks'}: ${x.at}`:'No tasks finished'}</small></div><div class="gr lil" style="background:${GC[L]||'#8fa3c4'}">${L}</div>`;
   d.querySelector('strong').textContent=crew[x.i].name+x.who;const f=mk(FS);chefs?chefs.portrait(x.i,f):f.getContext('2d').drawImage(crew[x.i].face,0,0);d.querySelector('.av').append(f);b.append(d)}
- $('#end').hidden=false;n?happy():sad()}
-$('#go').onclick=start;$('#again').onclick=start;$('#back').onclick=toMenu;$('#quit').onclick=toMenu;$('#pauseB').onclick=()=>{paused=true;$('#pause').hidden=false;news()};$('#resume').onclick=()=>{paused=false;$('#pause').hidden=true;news()};
+ $('#end').hidden=false;$('#rival').hidden=true;vsEnd();if(!vs)n?happy():sad()}
+$('#go').onclick=start;$('#again').onclick=start;$('#back').onclick=toMenu;$('#quit').onclick=toMenu;$('#pauseB').onclick=()=>{if(vs){vs.mine=true;return holdUI()}paused=true;$('#pause').hidden=false;news()};$('#resume').onclick=()=>{if(vs){vs.mine=false;return holdUI()}paused=false;$('#pause').hidden=true;news()};
 $('#mute').onclick=()=>{muted=!muted;$('#mute').textContent='Sound: '+(muted?'off':'on')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&!paused&&mode!=='pad')$('#pauseB').click()});
 /* face photos */
@@ -755,7 +778,61 @@ const unpack=s=>{if(typeof s!=='string'||s.length!==NP*2||/[^\w-]/.test(s))retur
 const num=(v,a,b,d=a)=>Number.isFinite(+v)?clamp(+v,a,b):d,tidy=s=>String(s||'').replace(/[^\p{L}\p{N} ._'-]/gu,'').trim().slice(0,10);
 let net=null,home=null,visit=0;
 const enter=m=>{if(!home)home={me,staff,lim,ok:1};mode=m;$('#game').className=m};
-function leave(){visit++;if(net)net.close();net=null;clearInterval(tick);seats.clear();mode='solo';$('#game').className='';$('#hold').hidden=true;if(home){me=home.me;staff=home.staff;lim=home.lim;crew.forEach((c,i)=>c.name=base(i));home=null}S=null;G=null;paused=true;for(const s of['party','join','end','pause'])$('#'+s).hidden=true;cooksUI();$('#menu').hidden=false}
+function leave(){visit++;vsDrop();delete document.body.dataset.team;if(net)net.close();net=null;clearInterval(tick);seats.clear();mode='solo';$('#game').className='';$('#hold').hidden=true;if(home){me=home.me;staff=home.staff;lim=home.lim;crew.forEach((c,i)=>c.name=base(i));home=null}S=null;G=null;paused=true;for(const s of['party','join','end','pause'])$('#'+s).hidden=true;cooksUI();$('#menu').hidden=false}
+
+/* ---------- team against team ----------
+ Each team's screen runs its own kitchen exactly as before. The two screens swap the same short description that phones already get,
+ and each draws the other kitchen from it a few times a second: no video, very little work, and if the link drops both keep playing. */
+const TEAM=['Blue team','Red team'],GONE=6000;
+let vs=null; /* {team, link, rid, d: last word from the other team, at: when, n: match number, K: their kitchen, mine: we paused, theirs: they paused} */
+const rivalUp=()=>!!vs&&!!vs.d&&performance.now()-vs.at<GONE,picks=()=>[...seats.values()].filter(x=>x.k>=0).map(x=>x.k),players=()=>net&&net.phones?net.phones().filter(p=>seats.has(p.id)&&p.quiet<AWAY).length:0;
+const theirName=()=>TEAM[1-vs.team];
+function vsWord(){const t=S&&S.T||[];return{n:vs.n,lim,staff,at:at.slice(),ks:crew.map(c=>c.k),pk:picks(),np:players(),pz:vs.mine?1:0,rid:vs.rid||'',bz:S?ROLES.reduce((a,_,i)=>a|(working(i)?1<<i:0),0):0,jk:t.filter(x=>x.base==='junk'||x.fond==='junk').map(x=>[x.k,x.js??-1,x.fs??-1,x.jk??0])}}
+function rivalHeard(d,id){if(!vs||!d||!d.v||typeof d.v!=='object')return;const v=d.v;
+ if(vs.team===0){if(vs.rid&&vs.rid!==id&&rivalUp())return;vs.rid=id}
+ else if(v.rid&&v.rid!==PhoneLink.me){if(phase==='lobby')$('#pNote').textContent='Another screen is already playing as the Red team.';return}
+ const first=!vs.d;vs.d=d;vs.at=performance.now();const n=num(v.n,0,1e6,0)|0;
+ if(vs.team===1){if(LIMITS[v.lim]&&phase==='lobby'&&(lim!==v.lim||staff!==v.staff)){lim=v.lim;staff=num(v.staff,1,6,6)|0;staffUI()}
+  if(first)vs.n=n;/* a match already under way is not joined halfway */else if(n>vs.n){vs.n=n;if(LIMITS[v.lim])lim=v.lim;staff=num(v.staff,1,6,6)|0;start()}
+  else if(d.ph==='lobby'&&S&&S.over)tvLobby()}
+ theirPause(!!v.pz&&d.ph!=='lobby'&&d.ph!=='end');
+ if(Array.isArray(d.T)&&d.ph!=='lobby'&&n===vs.n)rivalKitchen(d);
+ vsUI();if(S&&S.over)vsEnd()}
+function theirPause(on){if(!vs||on===vs.theirs||!S||S.over)return;vs.theirs=on;holdUI()}
+function holdUI(){const p=!!(vs&&(vs.mine||vs.theirs));if(!S||S.over)return;paused=p;$('#pause').hidden=!p;$('#pauseT').textContent=vs&&!vs.mine&&vs.theirs?theirName()+' paused':'Paused';$('#resume').hidden=!!vs&&!vs.mine;if(!p)last=performance.now();news()}
+/* their kitchen, rebuilt from the last message */
+function rivalKitchen(d){const v=d.v;let k=vs.K;if(!k||k.no!==vs.n){k=vs.K={no:vs.n,T:[],orders:[],jobs:ROLES.map(()=>null),fx:[],fly:[],ph:ROLES.map(()=>0),bots:[],H:new Map(),n:6,ready:0,over:false,cakes:0,score:0,at:[],fire:false,t:LEN,cur:0,out:0}}
+ k.t=num(d.t,0,LEN);k.score=d.sc|0;k.out=num(d.out,0,9);k.cur=num(d.cur,0,999)|0;for(let o=0;o<k.cur+2;o++)k.orders[o]=k.orders[o]||{i0:o*TIERS,n:TIERS,done:false};putT(k.T,d.T);
+ const J=new Map((Array.isArray(v.jk)?v.jk:[]).map(a=>[a[0],a]));k.T.forEach(t=>{const a=J.get(t.k);t.js=a?a[1]:-1;t.fs=a?a[2]:-1;if(a)t.jk=num(a[3],0,5)|0});
+ const q=k.T.slice(k.cur*TIERS,k.cur*TIERS+TIERS);k.orders[k.cur].done=q.length===TIERS&&q.every(t=>t&&t.fond==='done');
+ k.jobs=ROLES.map((_,r)=>{const j=Array.isArray(d.j)&&d.j[r];return j&&k.T[j[1]]?{r,id:j[0],t:k.T[j[1]],trash:j[2]===2,at:0,dur:1}:null});
+ k.at=ROLES.map((_,i)=>num((v.at||[])[i],-1,5,-1)|0);k.ks=ROLES.map((_,i)=>num((v.ks||[])[i],0,PARTY.length-1,i)|0);k.bz=v.bz|0;
+ const c=d.ck|0,f=k.T.some(t=>t.base==='junk'&&t.js===5&&t.jk===4),live=S&&!S.over&&!paused;if(live&&c>k.cakes){tvSay(`${theirName()} delivered a cake!`,'pop');tone(0,.13,392,.2,'triangle',370);tone(0,.13,311,.35,'triangle',280,.2)}else if(live&&f&&!k.fire)tvSay('Their oven is on fire!','shake');k.cakes=c;k.fire=f}
+let tvT=0,tvG=null,tvS;
+function tvSay(m,c){const e=$('#rival'),b=e.querySelector('.scr b');b.textContent=m;b.hidden=false;e.classList.remove('pop','shake');void e.offsetWidth;e.classList.add(c);clearTimeout(tvS);tvS=setTimeout(()=>{b.hidden=true;e.classList.remove('pop','shake')},3200)}
+/* a few pictures a second are plenty, and fewer still on a device that is struggling */
+function rivalTV(tm){const e=$('#rival'),up=rivalUp(),k=vs.K;if(e.hidden){e.hidden=false;tvT=0}if(tm-tvT<(lod<1?1:.4))return;tvT=tm;
+ e.querySelector('.set').classList.toggle('off',!up);e.querySelector('em').textContent=up?'LIVE':'NO SIGNAL';e.querySelector('.bar strong').textContent=theirName();const ck=k?k.cakes:0;e.querySelector('.bar span').textContent=`${ck} ${ck===1?'cake':'cakes'}, ${k?k.score:0} pts`;if(!k||!k.at.length)return;
+ const c=e.querySelector('canvas'),d=Math.min(1.5,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(!w)return;if(c.width!==Math.round(w*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+ if(!tvG){tvG=makeChefs(ROLES)}k.ks.forEach((x,i)=>tvG.wear(i,x));const g=c.getContext('2d'),was=[S,at,chefs,lookR,me,paint];
+ try{S=k;at=k.at;chefs=tvG;lookR=-1;me=-1;paint=1-vs.team;tvOn=k;g.setTransform(d,0,0,d,0,0);scene(g,w,h,tm)}finally{[S,at,chefs,lookR,me,paint]=was;tvOn=null}}
+function vsUI(){const b=$('#vsBox');b.hidden=!vs;if(!vs){$('#pT').textContent='Cook together';return}$('#pT').textContent=TEAM[vs.team];if(mode!=='tv'||phase!=='lobby')return;const up=rivalUp(),n=up?num(vs.d.v.np,0,6,0)|0:0,N=n===1?'1 player':n+' players',here=players();b.classList.toggle('on',up);
+ b.querySelector('strong').textContent=up?`${theirName()} is connected`:vs.team?'Looking for the Blue team…':`Red team's code: ${code}`;
+ b.querySelector('span').textContent=up?(vs.d.ph==='play'||vs.d.ph==='pause'?'They are in the middle of a game. You are in the next one.':`${N} ready over there.`):vs.team?'Check that their screen is on and showing its code.':'On the Red team\'s screen, tap Team vs team, then Red team, and type this code.';
+ const go=$('#pGo');go.textContent=vs.team?'Blue team starts the match':!up?'Waiting for the Red team':!n?'Waiting for Red team players':!here?'Waiting for your players':'Start the match';go.disabled=!!vs.team||!up||!n||!here}
+function vsWin(){if(!vs||!S||!S.over||!vs.K)return'';const a=S.score,b=vs.K.score;return a===b?'It\'s a tie!':TEAM[a>b?vs.team:1-vs.team]+' wins!'}
+function vsEnd(){const e=$('#vsEnd');e.hidden=!vs;$('#again').hidden=!!vs&&vs.team===1;$('#back').textContent=vs?'Back to the lobby':'Change stations';$('#back').hidden=!!vs&&vs.team===1;if(!vs)return;
+ const done=vs.d&&vs.d.ph==='end'&&num(vs.d.v.n,0,1e6,0)===vs.n,late=performance.now()-vs.over>60000,sure=done||late||!rivalUp()&&performance.now()-vs.over>3000,k=vs.K,A=[S.score,S.cakes],B=k?[k.score,k.cakes]:[0,0],P=vs.team?[B,A]:[A,B],f=x=>`${x[0]} points\n${x[1]} ${x[1]===1?'cake':'cakes'}`;
+ e.querySelector('strong').textContent=!k?'Time\'s up!':sure?vsWin():theirName()+' is still cooking…';['.b','.r'].forEach((q,i)=>{const x=e.querySelector(q);x.textContent=TEAM[i]+'\n'+f(P[i]);x.classList.toggle('win',!!k&&sure&&P[i][0]>P[1-i][0])});
+ e.querySelector('small').textContent=k&&!done&&sure?'The other screen lost its connection. This is its last known score.':vs.team?'The Blue team starts the next match.':'';if(sure&&!vs.told){vs.told=true;(S.score>=B[0]?happy:sad)();news()}}
+function vsScreen(){$('#menu').hidden=true;$('#versus').hidden=false;$('#vCodeB').hidden=true;$('#vNote').textContent='';$('#vGo').disabled=false}
+function vsMake(team,link){vs={team,link:link||null,rid:'',d:null,at:-1e9,n:0,K:null,mine:false,theirs:false,told:false,over:0};paint=team;document.body.dataset.team=team?'red':'blue';$('#versus').hidden=true}
+function vsDrop(){if(vs&&vs.link)vs.link.close();vs=null;paint=0;tvG=null;delete document.body.dataset.team;$('#rival').hidden=true;$('#versus').hidden=true;$('#vsEnd').hidden=true;$('#pauseT').textContent='Paused';for(const x of['#again','#back','#resume'])$(x).hidden=false;$('#back').textContent='Change stations';$('#pGo').textContent='Start cooking';vsUI()}
+async function vsJoin(){const c=$('#vCode').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){$('#vNote').textContent='The code is four letters, shown on the Blue team\'s screen.';return}audio();const v=++visit;$('#vGo').disabled=true;$('#vNote').textContent='Connecting…';let early=null;
+ const n=await PhoneLink.join({...LINK,code:c,onState:d=>{if(vs&&vs.link)rivalHeard(d);else early=d},onLink:()=>vsUI()}).catch(()=>null);if(v!==visit){if(n)n.close();return}$('#vGo').disabled=false;
+ if(!n){$('#vNote').textContent='Could not reach the Blue team. Check the code, and that both screens are on the same Wi-Fi.';return}
+ if(!early||!early.v){n.close();$('#vNote').textContent='That screen is not in a team match. On it, tap Team vs team, then Blue team.';return}
+ vsMake(1,n);rivalHeard(early);tvHost()}
 
 /* the big screen */
 const seats=new Map();let tick=0,phase='lobby',code='';   /* phone id -> {r,name,done,mist} */
@@ -769,7 +846,8 @@ function news(){if(mode!=='tv'||!net)return;const m={role:'host',ph:!S||phase===
  if(S&&m.ph!=='lobby'){const r2=v=>Math.round(v*100)/100,o=S.orders[S.cur],i0=o?o.i0:0;Object.assign(m,{t:r2(S.t),sc:S.score,ck:S.cakes,rd:r2(Math.max(0,S.ready)),out:r2(S.out),cur:S.cur,j:S.jobs.map(j=>j&&[j.id,j.t.k,j.trash?2:j.redo?1:0,j.trash?j.t.jk:0]),lf:ROLES.map((_,i)=>needs(i)?left(i):-1),lm:Math.round(limit()),lv:LEVELS.indexOf(lim),
   T:S.T.slice(i0,i0+TIERS*2).map(t=>[t.k,BASE.indexOf(t.base),FOND.indexOf(t.fond),r2(t.fresh),t.clock?1:0,r2(t.x),t.fond!=='none'&&t.pts!==outline(t.shape)?pack(t.pts):0,t.fond==='done'&&t.crook?t.crook.map(v=>Math.round((v||0)*100)):0,r2(t.bk||0)])})}
  if(shoutM&&performance.now()-shoutAt<4000)m.hp=shoutM;
- net.send(m)}
+ if(vs){if(S&&S.over&&vs.told)m.win=vsWin();if(vs.d&&rivalUp())m.xk=(vs.d.v.pk||[]).slice(0,6);m.tm=vs.team;m.v=vsWord()}
+ net.send(m);if(vs&&vs.link)vs.link.send({...m,role:'rival'})}
 /* somebody pressed Help: find what needs people most and tell everyone */
 let shoutN=0,shoutAt=-1e9,shoutM=null;
 function worst(mine){let b=null;ROLES.forEach((R,r)=>{const J=junkAt(r),j=S.jobs[r],t=j?j.t:find(r);let v=0,say='';
@@ -786,7 +864,7 @@ function shoutUI(m){const[,id,,k,who,r,say,to,name]=m,e=$('#shout'),pad=mode==='
  chefs&&chefs.portraitK(k,e.querySelector('canvas'));e.querySelector('strong').textContent=`${who} ${you?'is calling you!':'is calling!'}`;e.querySelector('span').textContent=r<0?say:`${ROLES[r].tab}! ${!pad&&name?name+', ':''}${!pad&&name?say[0].toLowerCase()+say.slice(1):say}`;
  e.className=you?'you':'';if(pad)e.style.top=$('#say').getBoundingClientRect().top-$('#game').getBoundingClientRect().top+4+'px';else e.style.top='';e.hidden=false;void e.offsetWidth;e.classList.add('on');lookR=r;if(pad){K.help(0);feel('help')}
  clearTimeout(shoutT);shoutT=setTimeout(()=>{e.hidden=true;lookR=-1},4200)}
-function heard(id,d){if(mode!=='tv'||d.role!=='pad')return;let s=seats.get(id),turn=false;if(!s){s={r:-1,p:-1,k:-1,act:0,name:'',done:0,mist:{},spl:num(d.spl,0,1e6,0),cue:Object.fromEntries(CUES.map(k=>[k,num((d.sfx||{})[k],0,1e6,0)]))};seats.set(id,s);turn=true}
+function heard(id,d){if(mode==='tv'&&d.role==='rival'&&vs&&vs.team===0)return rivalHeard(d,id);if(mode!=='tv'||d.role!=='pad')return;let s=seats.get(id),turn=false;if(!s){s={r:-1,p:-1,k:-1,act:0,name:'',done:0,mist:{},spl:num(d.spl,0,1e6,0),cue:Object.fromEntries(CUES.map(k=>[k,num((d.sfx||{})[k],0,1e6,0)]))};seats.set(id,s);turn=true}
  s.act=d.act===1?1:0;if(S&&d.ext){const j=S.jobs.find(j=>j&&j.trash&&j.id===d.ext);if(j&&j.t.jk===4){j.t.jk=5;turn=true}}
  const nm=tidy(d.nm),w=Number.isInteger(d.want)&&d.want>=0&&d.want<6?d.want:-1,held=r=>{const p=phoneOf(r);return p&&p.id!==id&&p.quiet<AWAY};
  let to=w>=0&&w!==s.r&&!held(w)?w:s.r;if(to<0)to=[3,0,5,4,2,1].find(r=>!held(r)&&![...seats.values()].some(x=>x.r===r))??-1;
@@ -802,15 +880,15 @@ function heard(id,d){if(mode!=='tv'||d.role!=='pad')return;let s=seats.get(id),t
   /* found by its number, since the phone may already be moving on */const e=d.done,j=e&&s.p>=0&&S.jobs.find(j=>j&&j.id===e.id);if(j&&!j.trash&&e.burn&&j.r===5){j.p=s.p;ignite(j.t);turn=true}else if(j&&j.trash){toss(j);turn=true}else if(j){const t=j.t,q=num(e.q,.1,1);j.at=0;j.hum=num(e.sec,.5,180);const p=j.r===3&&unpack(e.pts);if(p)t.pts=p;if(j.r===2&&Array.isArray(e.crook)&&e.crook.length===13)t.crook=e.crook.map(v=>num(v,-50,50,0)/100);if(j.r===4){t.fresh=num(e.fr,.05,1,1);t.clock=true}
    const r=j.r;j.p=s.p;j.far=true;if(r===5)t.bk=num(e.bk,-1,1,0);finish(j,q);if(r===1)t.x=num(e.x,-2.4,2.4,0);turn=true}}
  if(turn){news();seatsUI()}}
-function seatsUI(){if(mode!=='tv'||phase!=='lobby')return;const b=$('#seats');b.textContent='';let n=0;inOrder((r,i)=>{const p=phoneOf(i),d=document.createElement('div'),a=document.createElement('strong'),c=document.createElement('small');d.style.setProperty('--c',r.c);d.className=p?'on':'';a.textContent=p?nameAt(i):r.job;c.textContent=p?`${r.job}. ${p.quiet>AWAY?'Reconnecting…':(p.direct?'Direct':'Through Claude')+(p.rtt!=null?`, ${p.rtt} ms`:'')}`:'Open';if(p)n++;if(p){const s=seats.get(p.id),f=mk(FS);f.className='sf';if(s&&s.p>=0){chefs.portraitK(crew[s.p].k,f);d.append(f)}}const z=document.createElement('div');z.append(a,c);d.append(z);b.append(d)});$('#pGo').disabled=!n}
+function seatsUI(){if(mode!=='tv'||phase!=='lobby')return;const b=$('#seats');b.textContent='';let n=0;inOrder((r,i)=>{const p=phoneOf(i),d=document.createElement('div'),a=document.createElement('strong'),c=document.createElement('small');d.style.setProperty('--c',r.c);d.className=p?'on':'';a.textContent=p?nameAt(i):r.job;c.textContent=p?`${r.job}. ${p.quiet>AWAY?'Reconnecting…':(p.direct?'Direct':'Through Claude')+(p.rtt!=null?`, ${p.rtt} ms`:'')}`:'Open';if(p)n++;if(p){const s=seats.get(p.id),f=mk(FS);f.className='sf';if(s&&s.p>=0){chefs.portraitK(crew[s.p].k,f);d.append(f)}}const z=document.createElement('div');z.append(a,c);d.append(z);b.append(d)});$('#pGo').disabled=!n;vsUI()}
 async function tvHost(){audio();enter('tv');try{staff=clamp(+localStorage.getItem('mkitchen_staff')||6,1,6);const l=localStorage.getItem('mkitchen_lim');if(LIMITS[l])lim=l}catch(e){}staffUI();me=-1;S=null;phase='lobby';const v=++visit;code=Array.from({length:4},()=>'BCDFGHJKLMNPQRSTVWXZ'[Math.random()*20|0]).join('');
  const own=/^https?:$/.test(location.protocol)&&window.top===window.self&&!/claude/.test(location.hostname),u=own?location.host+location.pathname.replace(/index\.html$/,''):HOME;
  $('#menu').hidden=true;$('#party').hidden=false;$('#pCode').textContent=code;$('#pUrl').textContent=u.replace(/\/$/,'');$('#pNote').textContent='Opening a room…';seatsUI();try{QR.draw($('#pQR'),(own?location.protocol:'https:')+'//'+u+(own?'?code='+code:''),6)}catch(e){}
  const n=await PhoneLink.host({...LINK,code,onInput:heard,onChange(){if(net&&mode==='tv'){const live=new Set(net.ids());for(const[id,s]of seats)if(!live.has(id)){if(s.p>=0)crew[s.p].name=base(s.p);seats.delete(id)}news();seatsUI()}}});
  if(v!==visit)return n.close();net=n;$('#pNote').textContent=n.routes.direct?'Any phone can join. It is quickest on the same Wi-Fi as this screen.':n.routes.relay?'This copy reaches phones through Claude, so everyone must be signed in and invited to this page.':'Could not open a room. Check that this screen is online, then go back and try again.';
- tick=setInterval(()=>{news();seatsUI()},250);seatsUI()}
-function tvLobby(){phase='lobby';paused=true;S=null;for(const s of['end','pause'])$('#'+s).hidden=true;$('#party').hidden=false;news();seatsUI()}
-$('#hostB').onclick=tvHost;$('#pBack').onclick=leave;$('#pGo').onclick=start;
+ tick=setInterval(()=>{news();seatsUI();if(vs){if(vs.theirs&&!rivalUp())theirPause(false);if(S&&S.over)vsEnd()}},250);seatsUI()}
+function tvLobby(){phase='lobby';if(vs){vs.K=null;vs.told=false;vs.theirs=vs.mine=false;$('#rival').hidden=true;$('#vsEnd').hidden=true}paused=true;S=null;for(const s of['end','pause'])$('#'+s).hidden=true;$('#party').hidden=false;news();seatsUI()}
+$('#hostB').onclick=()=>tvHost();$('#vsB').onclick=vsScreen;$('#vBack').onclick=()=>{visit++;$('#versus').hidden=true;$('#menu').hidden=false};$('#vBlue').onclick=()=>{vsMake(0);tvHost()};$('#vRed').onclick=()=>{$('#vCodeB').hidden=false;$('#vCode').focus()};$('#vGo').onclick=vsJoin;$('#vCode').oninput=()=>$('#vNote').textContent='';$('#vCode').onkeydown=e=>{if(e.key==='Enter')vsJoin()};$('#pBack').onclick=leave;$('#pGo').onclick=start;
 
 /* a phone */
 let hpN=0,extId=0,pickK=-1,stn=[],want=-1,rep=null,mist={},last1=null,cur=0,doneId=0;
@@ -819,17 +897,20 @@ function padMist(t){mist[t.k]=(mist[t.k]||0)+1;tell()}
 function padWant(i){if(i===me)return;if(G&&G.leave){G.leave();G=null}want=i;beep(500,.06);tell();padUI()}
 function padDone(j,q){if(j.trash){doneId=j.id;S.jobs[j.r]=null;rep={id:j.id,q:1,sec:1};tell();return}taught[j.r]++;q=clamp(q,.1,1);const sec=j.hum||0,sp=speedOf(j.r,sec),t=j.t;doneId=j.id;S.jobs[j.r]=null;said(`${sec.toFixed(1)} s. Quality ${Math.round(q*100)}, speed ${Math.round(sp*100)}`);
  rep={id:j.id,q:Math.round(q*1000)/1000,sec:Math.round(sec*10)/10,x:Math.round(t.x*100)/100,fr:Math.round(t.fresh*100)/100,bk:Math.round((t.bk||0)*100)/100};if(j.r===3)rep.pts=pack(t.pts);if(j.r===2&&t.crook)rep.crook=t.crook.map(v=>Math.round((v||0)*100));tell()}
-function padHear(d){if(mode!=='pad'||d.role!=='host')return;last1=d;if(Array.isArray(d.hp)&&d.hp[0]!==hpN){const h=d.hp;hpN=h[0];if(d.ph==='play')shoutUI([h[0],String(h[1]),0,num(h[3],0,PARTY.length-1,0)|0,tidy(h[4]),num(h[5],-1,5,-1)|0,String(h[6]).slice(0,40),String(h[7]),tidy(h[8])])}const mine=d.who&&d.who[PhoneLink.me],r=Number.isInteger(mine)?mine:-1;
+/* tiers and fondant as they arrive from a big screen */
+function putT(T,L,own){
+  for(const a of L){if(!Array.isArray(a))continue;const k=num(a[0],0,9999)|0,i=k%TIERS;let t=T[k];if(!t)t=T[k]={k,o:k/TIERS|0,i,shape:'fin'+i,hue:IVORY,coat:IVORY,base:'none',fond:'none',fresh:1,clock:false,pts:outline('fin'+i),x:0,q:{}};
+   t.base=BASE[a[1]]||'none';t.fond=FOND[a[2]]||'none';if(t===own&&me===4)continue;   /* our own dough: this phone knows best until it is sent on */
+   t.fresh=num(a[3],.02,1);t.clock=!!a[4];if(!(t===own&&me===1))t.x=num(a[5],-3,3);t.bk=num(a[8],-1,1,0);
+   const key=a[6]||'';if(key!==t.pk){t.pk=key;t.pts=unpack(key)||outline(t.shape)}if(Array.isArray(a[7])&&!t.crook)t.crook=a[7].slice(0,13).map(v=>num(v,-99,99,0)/100);else if(t.fond==='none')t.crook=null}}
+function padHear(d){if(mode!=='pad'||d.role!=='host')return;last1=d;if(d.tm===0||d.tm===1)document.body.dataset.team=d.tm?'red':'blue';else delete document.body.dataset.team;if(Array.isArray(d.hp)&&d.hp[0]!==hpN){const h=d.hp;hpN=h[0];if(d.ph==='play')shoutUI([h[0],String(h[1]),0,num(h[3],0,PARTY.length-1,0)|0,tidy(h[4]),num(h[5],-1,5,-1)|0,String(h[6]).slice(0,40),String(h[7]),tidy(h[8])])}const mine=d.who&&d.who[PhoneLink.me],r=Number.isInteger(mine)?mine:-1;
  if(r!==me){me=r;G=null;cur=0;sayK='';if(r>=0)want=r}
  if(Array.isArray(d.nm))stn=d.nm.slice(0,6).map(tidy);
  if(d.ph==='lobby'||!Array.isArray(d.T)){S=null;G=null;rep=null;mist={};doneId=0}
  else{if(!S||d.t>S.t+5){S={T:[],orders:[],jobs:ROLES.map(()=>null),fx:[],t:d.t,ready:0};G=null;cur=0;sayK='';rep=null;mist={}}
   S.t=num(d.t,0,LEN);S.score=d.sc|0;S.cakes=d.ck|0;S.ready=num(d.rd,0,9);S.out=num(d.out,0,9);S.cur=num(d.cur,0,999)|0;for(let o=0;o<S.cur+2;o++)S.orders[o]=S.orders[o]||{i0:o*TIERS,n:TIERS,done:false};
   const own=me>=0&&S.jobs[me]&&S.jobs[me].t;
-  for(const a of d.T){if(!Array.isArray(a))continue;const k=num(a[0],0,9999)|0,i=k%TIERS;let t=S.T[k];if(!t)t=S.T[k]={k,o:k/TIERS|0,i,shape:'fin'+i,hue:IVORY,coat:IVORY,base:'none',fond:'none',fresh:1,clock:false,pts:outline('fin'+i),x:0,q:{}};
-   t.base=BASE[a[1]]||'none';t.fond=FOND[a[2]]||'none';if(t===own&&me===4)continue;   /* our own dough: this phone knows best until it is sent on */
-   t.fresh=num(a[3],.02,1);t.clock=!!a[4];if(!(t===own&&me===1))t.x=num(a[5],-3,3);t.bk=num(a[8],-1,1,0);
-   const key=a[6]||'';if(key!==t.pk){t.pk=key;t.pts=unpack(key)||outline(t.shape)}if(Array.isArray(a[7])&&!t.crook)t.crook=a[7].slice(0,13).map(v=>num(v,-99,99,0)/100);else if(t.fond==='none')t.crook=null}
+  putT(S.T,d.T,own);
   const q=S.T.slice(S.cur*TIERS,S.cur*TIERS+TIERS);S.orders[S.cur].done=q.length===TIERS&&q.every(t=>t&&t.fond==='done');
   const j=me>=0&&Array.isArray(d.j)&&d.j[me];
   if(!j||j[0]!==cur){const had=me>=0&&S.jobs[me];if(me>=0)S.jobs[me]=null;if(had&&G&&!G.idle&&!(G.end>0)){G=null;if(!j||j[2]===2){feel('bad');pop(me===2||me===3?'It dried out!':'Too late!');sad()}}cur=0}
@@ -843,11 +924,11 @@ function padStep(dt){if(S.ready>0){const b=Math.ceil(S.ready);S.ready-=dt;if(Mat
 let uiK='';
 function padUI(){if(mode!=='pad'||!net)return;const d=last1||{},ok=net.ok,play=d.ph==='play'||d.ph==='pause',sig=!ok?'Reconnecting…':(net.direct?'Direct':'Through Claude')+(net.rtt!=null?`, ${Math.round(net.rtt)} ms`:''),taken=Object.entries(d.who||{}).filter(x=>x[0]!==PhoneLink.me).map(x=>x[1]);
  if(taken.includes(want))want=me;
- $('#join').hidden=play&&me>=0;$('#jT').textContent=d.ph==='end'?'Time\'s up!':'You\'re in!';
- $('#jNote').textContent=!ok?'Lost the big screen. Reconnecting…':d.ph==='end'?`${d.ck|0} ${d.ck===1?'cake':'cakes'} delivered, ${d.sc|0} points. The grades are on the big screen.`:me<0?'All six stations are taken. You can pick one when it opens up.':`Tap your face, then a station. Look up when it starts.  ${sig}.`;
+ $('#join').hidden=play&&me>=0;const tm=d.tm===0||d.tm===1?TEAM[d.tm]:'';$('#jT').textContent=d.ph==='end'?(typeof d.win==='string'&&d.win?d.win.slice(0,20):'Time\'s up!'):tm||'You\'re in!';
+ $('#jNote').textContent=!ok?'Lost the big screen. Reconnecting…':d.ph==='end'?`${d.ck|0} ${d.ck===1?'cake':'cakes'} delivered, ${d.sc|0} points${tm?' for the '+tm:''}. The grades are on the big screen.`:me<0?'All six stations are taken. You can pick one when it opens up.':`Tap your face, then a station. Look up when it starts.  ${sig}.`;
  $('#padT').textContent=me>=0&&S?`${ROLES[me].job}  ${Math.ceil(S.t)/60|0}:${String(Math.ceil(S.t)%60).padStart(2,'0')}`:'';$('#padS').textContent=!ok?sig:S?S.score+' pts':sig;
  $('#hold').hidden=!(d.ph==='pause'||!ok);$('#hold').textContent=!ok?'Reconnecting…':'Paused on the big screen';
- const ck=d.ck&&typeof d.ck==='object'?d.ck:{},offK=Object.entries(ck).filter(x=>x[0]!==PhoneLink.me).map(x=>+x[1]),mineK=Number.isInteger(ck[PhoneLink.me])?ck[PhoneLink.me]:-1;if(offK.includes(pickK))pickK=mineK;
+ const ck=d.ck&&typeof d.ck==='object'?d.ck:{},offK=Object.entries(ck).filter(x=>x[0]!==PhoneLink.me).map(x=>+x[1]).concat(Array.isArray(d.xk)?d.xk.map(Number):[]),mineK=Number.isInteger(ck[PhoneLink.me])?ck[PhoneLink.me]:-1;if(offK.includes(pickK))pickK=mineK;
  const k=me+'|'+taken+'|'+hand+'|'+offK+'|'+pickK;if(k===uiK&&$('#jSt').children.length)return;uiK=k;tabsUI();document.querySelectorAll('#tabs button').forEach((b,i)=>b.disabled=taken.includes(ORDER[i]));
  whoGrid($('#jWho .who'),pickK,offK,k=>{pickK=k;try{sessionStorage.setItem('mkitchen_who',k)}catch(e){}beep(500,.06);tell();padUI()});
  const b=$('#jSt');b.textContent='';inOrder((r,i)=>{const x=document.createElement('button'),a=document.createElement('strong'),c=document.createElement('small');x.style.setProperty('--c',r.c);x.className=i===me?'on':'';x.disabled=taken.includes(i);a.textContent=r.job;c.textContent=taken.includes(i)?'Taken by '+nameAt(i):r.how;x.append(a,c);x.onclick=()=>padWant(i);b.append(x)});
@@ -866,6 +947,6 @@ $('#padH').onclick=()=>{const b=$('#padH');if(!S||paused||me<0||S.ready>0||b.dis
 
 newGame();S.orders.length=1;demoS=S;S=null;cooksUI();if(chefs.is3D)chefs.ready.then(()=>{if(mode==='solo'&&!$('#menu').hidden)cooksUI();uiK='';if(mode==='tv')seatsUI()});requestAnimationFrame(loop);
 {let c='';try{c=(new URLSearchParams(location.search).get('code')||'').toUpperCase().replace(/[^A-Z]/g,'')}catch(e){}if(c.length===4)joinScreen(c)}
-window.__k={working,doing,crew,seats,get chefs(){return chefs},K,crisis,cues,beat,limit,left,rush,find,needs,get S(){return S},get at(){return at},get G(){return G},get me(){return me},get mode(){return mode},get net(){return net},get doneId(){return doneId},finish,set me(v){me=v},step,newGame,view,setPaused(v){paused=v}};
+window.__k={get vs(){return vs},rivalUp,get lod(){return lod},working,doing,crew,seats,get chefs(){return chefs},K,crisis,cues,beat,limit,left,rush,find,needs,get S(){return S},get at(){return at},get G(){return G},get me(){return me},get mode(){return mode},get net(){return net},get doneId(){return doneId},finish,set me(v){me=v},step,newGame,view,setPaused(v){paused=v}};
 }
 </script></body></html>
