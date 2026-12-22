@@ -124,6 +124,7 @@ button:disabled{opacity:.5}
   <div id="jWho" hidden><h2 class="q lil">Who are you?</h2><div class="who"></div></div><h2 class="q lil" id="jQ" hidden>Pick a station</h2><div id="jSt" hidden></div>
   <button class="plain" id="jBack">Leave</button>
 </div></div>
+<div id="red" style="position:fixed;inset:0;z-index:4;pointer-events:none;background:#e0142b;opacity:0"></div>
 <canvas id="splat" hidden style="position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none"></canvas>
 <div id="pause" class="screen" hidden><div class="in" style="padding-top:18vh"><h1>Paused</h1><button class="big" id="resume">Keep cooking</button><button class="plain" id="mute">Sound: on</button><button class="plain" id="quit">Back to menu</button></div></div>
 <div id="end" class="screen" hidden><div class="in"><h1 id="endT"></h1><canvas id="stars" width="480" height="150" style="width:240px;height:75px"></canvas><p id="endP" style="font-size:19px"></p><p id="star" class="lil" style="font-size:22px;color:var(--butter)"></p><div id="rep"></div><button class="big" id="again">Cook again</button><button class="plain" id="back">Change stations</button></div></div>
@@ -201,6 +202,9 @@ const K={
  clink:p=>{tone(p,.13,2700,.2);tone(p,.07,4100,.12)},
  tick:(p,k)=>tone(p,.14,k?1900:1500,.035,'square'),
  door:p=>{hiss(p,.18,300,.28,'bandpass',6,620,0,.1);tone(p,.5,105,.2,'sine',52,.24);hiss(p,.35,1500,.08,'bandpass',1.5,0,.25)},
+ buzz:p=>[0,.34].forEach(a=>{tone(p,.26,150,.24,'sawtooth',138,a);tone(p,.12,75,.24,'square',70,a)}),
+ fire:p=>{const o=out(p,.5);if(!o)return;const t=ac.currentTime,n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*1.1,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(Math.random()<.004?3:1);n.buffer=b;const f=ac.createBiquadFilter(),g=ac.createGain();f.type='bandpass';f.Q.value=.7;f.frequency.setValueAtTime(240,t);f.frequency.exponentialRampToValueAtTime(1100,t+.35);f.frequency.exponentialRampToValueAtTime(350,t+1.1);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(1,t+.22);g.gain.exponentialRampToValueAtTime(.001,t+1.1);n.connect(f).connect(g).connect(o);n.start(t)},
+ spray:p=>{const o=out(p,.22);if(!o)return;const t=ac.currentTime,n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*.42,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buffer=b;const f=ac.createBiquadFilter(),g=ac.createGain();f.type='highpass';f.frequency.value=2200;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(1,t+.05);g.gain.setValueAtTime(1,t+.3);g.gain.linearRampToValueAtTime(.001,t+.42);n.connect(f).connect(g).connect(o);n.start(t)},
  ding:p=>{bell(p,.24,1568);bell(p,.24,1568,.32)},
  burn:p=>[0,.22,.44].forEach(a=>tone(p,.12,2950,.13,'square',0,a)),
  plop:p=>tone(p,.35,240,.16,'sine',520),
@@ -220,7 +224,7 @@ const K={
  cutlery:p=>[0,.07,.19].forEach(a=>tone(p,.045,rnd(2300,4300),.18,'sine',0,a))};
 const PAN=r=>(AT(r)-.5)*1.5,DOING=[['whisk',.24,.36],['clink',1.1,2.2],['squish',.5,.85],['chop',.3,.5],['knead',.55,.75],null],DONE=['plop','thud','chime','plop','plop','door'];
 /* a cue made on a phone is also heard on the big screen, at that player's station */
-const cues={},CUES=['door','ding','burn','slip'];
+const cues={},CUES=['door','ding','burn','slip','buzz','spray'];
 function cue(k){K[k](0);if(mode==='pad'){cues[k]=(cues[k]||0)+1;tell()}}
 const beat={t:ROLES.map(()=>0),k:0,job:0,step:[],near:4,at:null};
 function kitchenSound(dt){if(!ac||muted)return;
@@ -228,6 +232,7 @@ function kitchenSound(dt){if(!ac||muted)return;
   if(r===5){if(beat.job!==j.id){beat.job=j.id;if(!(mode==='tv'&&manned(5)))K.door(PAN(5))}K.tick(PAN(5),beat.k^=1);beat.t[r]=.5;return}
   const d=DOING[r];K[d[0]](PAN(r));beat.t[r]=rnd(d[1],d[2])});
  at.forEach((r,p)=>{if(r<0)return;const moving=chefs?chefs.walk[p]:beat.at&&beat.at[p]!==r;const w=beat.step[p]||(beat.step[p]={t:0,k:0});w.t-=dt;if(moving&&w.t<=0){w.t=.19;w.k^=1;K.step(chefs?(chefs.spot[p]-.5)*1.5:PAN(r),w.k)}});beat.at=at.slice();
+ if(burning()){if((beat.smoke=(beat.smoke||0)-dt)<=0){K.burn(PAN(5));beat.smoke=1.7}}else beat.smoke=.6;
  let hot=-1,u=0;ORDER.forEach(r=>{const v=rush(r);if(v>u){u=v;hot=r}});
  if(u>.3){beat.al=Math.min(beat.al||0,1.1)-dt;if(beat.al<=0){beat.al=lerp(1,.15,Math.pow((u-.3)/.7,.8));K.tock(PAN(hot),u)}}else beat.al=0;
  const cr=crisis();if(cr){if((beat.dive=(beat.dive||0)-dt)<=0){K.dive(PAN(cr.r)*.4);beat.dive=2.05}}else beat.dive=0;
@@ -278,7 +283,7 @@ function roster(){const H=S.H=people(),B=S.bots,want=clamp(staff-H.size,0,ROLES.
  at=ROLES.map(()=>-1);H.forEach((r,p)=>at[p]=r);for(const b of B)at[b.p]=b.r}
 let jobN=0;
 function begin(r,t){const j={r,t,id:++jobN,at:0,dur:ROLES[r].dur*speed*rnd(.85,1.2),redo:false};
- if(isJunk(t,r)){j.trash=true;j.dur=3;S.jobs[r]=j;return j}
+ if(isJunk(t,r)){j.trash=true;j.dur=t.jk===4?6:3;S.jobs[r]=j;return j}
  if(r===5||r===1)t.age=0;
  if(r===0)t.base='mixing';if(r===5)t.base='baking';if(r===1)t.base='stacking';if(r===4){j.redo=t.fond==='sheet';if(j.redo)j.dur*=.55;t.fond='kneading';t.clock=false}
  if(r===3)t.fond='cutting';if(r===2)t.fond='gluing';S.jobs[r]=j;return j}
@@ -295,6 +300,9 @@ function cpuQ(r,t){let q=rnd(.68,.96);if((r===2||r===3)&&t.fresh<.4)q-=.18;retur
 function spoil(t,r){const j=S.jobs[r];if(j&&j.t===t){S.jobs[r]=null;if(r===me)G=null}
  if(r===5||r===1){t.jk=t.base==='batter'||t.base==='baking'?0:1;t.base='junk';t.js=r}else{t.jk=t.fond==='piece'||t.fond==='gluing'?3:2;t.fond='junk';t.fs=r;t.clock=false}
  fx('Too late!',AT(r),.5,'#d8213f');K.spoil(PAN(r));news()}
+/* a cake left in too long: it burns until somebody sprays it, and is only fit for the bin. jk 4: on fire, 5: put out */
+function ignite(t){const j=S.jobs[5];if(j&&j.t===t){S.jobs[5]=null;if(me===5)G=null}t.base='junk';t.js=5;t.jk=4;t.age=0;fx('FIRE!',AT(5),.42,'#e0341f');K.fire(PAN(5));news()}
+const burning=()=>S&&S.T.find(t=>t&&t.base==='junk'&&t.js===5&&t.jk===4);
 function toss(j){const{r,t}=j;S.jobs[r]=null;S.tossed++;S.fly.push({r,k:t.jk,t:0});if(r===5||r===1){t.base='none';t.age=0;t.bk=0;t.x=0}else{t.fond='none';t.fresh=1;t.clock=false;t.pts=outline(t.shape);t.crook=null}
  fx('In the trash',AT(r),.5,'#6b4a26');setTimeout(()=>K.trash(.3),350)}
 function clocks(dt){const L=limit(),here=r=>at.includes(r);ROLES.forEach((_,r)=>{const u=rush(r);S.ph[r]=(S.ph[r]+dt*(1+u*u*8))%1000});
@@ -302,7 +310,7 @@ function clocks(dt){const L=limit(),here=r=>at.includes(r);ROLES.forEach((_,r)=>
  /* rolled fondant dries out: fast when it is the next thing somebody should be doing, slowly while it is in hand or queued */
  for(const t of S.T)if(t.clock){const r=t.fond==='kneading'?4:t.fond==='sheet'||t.fond==='cutting'?3:2,j=S.jobs[r],w=j&&j.t===t?!here(r):!j&&find(r)===t;t.fresh-=dt/L*(w?1:.35);if(t.fresh<=0)spoil(t,r)}}
 /* seconds left at a station: -1 no limit, -2 something there needs throwing out */
-function left(r){if(junkAt(r))return-2;const j=S.jobs[r],t=j?j.t:find(r);if(!t)return-1;if(r===5||r===1)return Math.max(0,Math.ceil(limit()-t.age));if(r===3||r===2)return Math.max(0,Math.ceil(t.fresh*limit()));return-1}
+function left(r){{const t=junkAt(r);if(t)return t.jk===4?-3:-2}const j=S.jobs[r],t=j?j.t:find(r);if(!t)return-1;if(r===5||r===1)return Math.max(0,Math.ceil(limit()-t.age));if(r===3||r===2)return Math.max(0,Math.ceil(t.fresh*limit()));return-1}
 /* how urgent a waiting station is: 0 when the food has just arrived, 1 when it is about to spoil */
 function rush(r){if(!needs(r)||junkAt(r))return 0;const j=S.jobs[r],t=j?j.t:find(r);if(!t)return 0;return r===5||r===1?clamp(t.age/limit(),0,1):r===3||r===2?clamp(1-t.fresh,0,1):0}
 /* the last six seconds of the most urgent station: dive alarm */
@@ -319,7 +327,7 @@ function step(dt){
  roster();
  if(mode==='tv')for(let r=0;r<ROLES.length;r++)if(manned(r)){const j=S.jobs[r];if(!j){const t=find(r);if(t){begin(r,t);news()}}else if(working(r))j.at=Math.min(j.at+dt,j.dur*.95)}
  for(const b of S.bots){if(b.wait>0){b.wait-=dt;continue}let j=S.jobs[b.r];if(!j){const go=post(b);if(go<0)continue;if(go!==b.r){b.r=go;at[b.p]=go;b.wait=.8;continue}j=begin(go,find(go,true))}
-  j.p=b.p;j.at+=dt;if(j.at>=j.dur)finish(j,cpuQ(b.r,j.t))}
+  j.p=b.p;j.at+=dt;if(j.trash&&j.t.jk===4&&j.at>j.dur*.6){j.t.jk=5;news()}if(j.at>=j.dur)finish(j,cpuQ(b.r,j.t))}
  if(me<0){S.fx=S.fx.filter(f=>(f.t+=dt)<1.6);return}
  if(!G||(G.idle&&(G.chk-=dt)<=0)){const j=S.jobs[me],t=j?j.t:find(me);if(j||t){const k=j||begin(me,t);G=k.trash?trashG(k):GAMES[me](k)}else if(!G)G=waiting();else G.chk=.2}
  if(G.end>0){G.end-=dt;if(G.end<=0){G=null;return}}
@@ -392,17 +400,17 @@ function drawMess(dt){if(mess.t>=3)return;mess.t+=dt;const c=$('#splat');if(mess
    g.save();g.translate(l.x,y);g.rotate(l.a);g.scale(q,q*(1+Math.min(.22,len/h)));if(pass<2){g.lineWidth=[18,9][pass]*z/110;g.strokeText(l.c,0,0)}else g.fillText(l.c,0,0);g.restore()});
  g.globalAlpha=1}
 /* the oven: pan in, wait for the green, cake out */
-function ovenG(j){const t=j.t,TY=126;let inn=false,x=0,y=TY,held=false,p=0,dr=0,burnt=0,shut=0;const spd=rnd(.165,.19),A=.52,Z=.82;let ding=false,early=0;
+function ovenG(j){const t=j.t,TY=126;let inn=false,x=0,y=TY,held=false,p=0,dr=0,shut=0;const spd=rnd(.165,.19),A=.52,Z=.82;let ding=false,early=0;
  /* any time after the first moments: early is gooey, late is overbaked, the middle of the green is best */
  const take=()=>{if(p<.16){early=1.2;pop('It just went in!');return}const raw=p<A,over=p>Z,q=raw?.3+.42*(p/A)**2:over?.78-.45*(p-Z)/(1-Z):1-.3*Math.max(0,Math.abs(p-(A+Z)/2)/((Z-A)/2)-.5);
-  t.bk=raw?-clamp((A-p)/.25+.25,.3,1):over?clamp((p-Z)/.14+.3,.35,1):0;cue('door');send(j,clamp(q-burnt*.2,.2,1),1,g=>tierArt(g,170,74,t,true));if(raw)pop('Too gooey!');else if(over)pop('Overbaked!')};
+  t.bk=raw?-clamp((A-p)/.25+.25,.3,1):over?clamp((p-Z)/.14+.3,.35,1):0;cue('door');send(j,clamp(q,.2,1),1,g=>tierArt(g,170,74,t,true));if(raw)pop('Too gooey!');else if(over)pop('Overbaked!')};
  return{get msg(){return!inn?(held&&y<48?'Now let go':'Slide the pan up into the oven'):p<A?'Watch the arrow':p<=Z?'Now! Take it out':'Hurry! It\'s burning'},
   get sub(){return!inn?(held?'Let go when it\'s inside':'Put your finger on the pan and push it up'):p<A?'Tap when it reaches green. It speeds up there!':'Tap the oven, or slide the cake down'},
   demo:k=>!inn?[0,TY-10-95*k]:p>=A?[0,k<.5?26:18]:null,
   press(){if(ptr.cont)return;held=!inn},move(){if(inn)dr=clamp(ptr.y-ptr.sy,0,120);else if(held){x=clamp(ptr.x,-140,140);y=clamp(ptr.y-14,-60,TY)}},
   drop(){if(!inn){if(held&&y<48&&Math.abs(x)<115){inn=true;dr=0;still=0;cue('door')}held=false;return}
    if(ptr.g===G&&!ptr.cont)take();dr=0},
-  up(dt){if(!inn){if(!held){x=lerp(x,0,1-Math.exp(-dt*12));y=lerp(y,TY,1-Math.exp(-dt*12))}return}shut=Math.min(1,shut+dt*5);early=Math.max(0,early-dt);/* steady while it bakes, then faster and faster through the green, so waiting is risky */p+=dt*spd*(p<A?1:p<=Z?1.35+.95*(p-A)/(Z-A):1.5);if(p>=A&&!ding){ding=true;still=1;cue('ding')}if(p>=1){cue('burn');pop('Burnt!');burnt++;inn=false;held=false;ding=false;p=0;dr=0;shut=0;x=0;y=TY}},
+  up(dt){if(!inn){if(!held){x=lerp(x,0,1-Math.exp(-dt*12));y=lerp(y,TY,1-Math.exp(-dt*12))}return}shut=Math.min(1,shut+dt*5);early=Math.max(0,early-dt);/* steady while it bakes, then three times as fast from the moment it is perfect */p+=dt*spd*(p<A?1:3);if(p>=A&&!ding){ding=true;still=1;cue('ding')}if(p>=1){cue('burn');pop('FIRE!');if(mode==='pad'){K.fire(0);doneId=j.id;S.jobs[j.r]=null;rep={id:j.id,burn:1};G=ablaze();tell()}else ignite(t)}},
   draw(g,tm){box(g,-150,-125,300,210,22,'#0d6470');box(g,-150,-125,300,42,22,'#0a4d57');g.fillStyle='#0a4d57';g.fillRect(-150,-100,300,17);for(let i=0;i<4;i++)disc(g,-105+i*32,-104,8,'#ffd766');box(g,62,-114,66,20,6,'#0e1f45');text(g,inn?Math.round(120+p*110)+'°':'180°',95,-103,14,'#ffd766');
    box(g,-124,-74,248,144,12,'#2b0d12');g.save();g.beginPath();g.roundRect(-124,-74,248,144,12);g.clip();ell(g,0,84,170,64,`rgba(255,120,40,${.5+.1*Math.sin(tm*7)})`);for(let i=0;i<3;i++){g.fillStyle='rgba(190,198,204,.5)';g.fillRect(-124,44+i*4-(i?0:0),248,1.5)}
    if(inn){const h=16+p*52,c=p<A?mix('#fbe6b0','#e7b36a',p/A):p<Z?'#e0a254':mix('#e0a254','#3a1c10',(p-Z)/(1-Z));g.translate(0,16);if(p>.1){g.fillStyle=c;g.beginPath();g.ellipse(0,-14-h*.45,68,Math.max(4,h*.32),0,Math.PI,TAU);g.lineTo(68,-10);g.lineTo(-68,-10);g.fill()}pan(g,p>.1?0:1);if(p>.1){g.fillStyle=c;g.fillRect(-68,-22,136,12)}
@@ -411,11 +419,13 @@ function ovenG(j){const t=j.t,TY=126;let inn=false,x=0,y=TY,held=false,p=0,dr=0,
     const px=xx(clamp(p,0,1)),bob=ok?Math.sin(tm*14)*3:0;g.fillStyle='#fff';g.strokeStyle='#0e1f45';g.lineWidth=5;g.lineJoin='round';g.beginPath();g.moveTo(px,gy+6+bob);g.lineTo(px-17,gy-22+bob);g.lineTo(px+17,gy-22+bob);g.closePath();g.stroke();g.fill()}
    else{box(g,-134,76,268,16,6,'#0a4d57');if(!held&&y>TY-3){g.strokeStyle='#1f5fc4';g.lineWidth=8;g.lineCap='round';g.globalAlpha=.5+.5*Math.sin(tm*6);for(let i=0;i<2;i++){g.beginPath();g.moveTo(-18,66-i*16);g.lineTo(0,52-i*16);g.lineTo(18,66-i*16);g.stroke()}g.globalAlpha=1}g.save();g.translate(x,y);if(held)g.scale(1.06,1.06);pan(g,1);g.restore()}}}}
 
-function kneadG(j){const t=j.t;let soft=j.redo?.5:0,dir=0,sq=0,n=0,good=0;
+/* one red flash that fades; never a strobe */
+function redFlash(){const e=$('#red');e.style.transition='none';e.style.opacity=.62;void e.offsetWidth;e.style.transition='opacity .65s ease-out';e.style.opacity=0}
+function kneadG(j){const t=j.t;let soft=j.redo?.5:0,dir=0,sq=0,n=0,good=0,bad=0;
  const next=()=>{dir=(dir+2+(Math.random()*3|0))%8};next();
- return{demo:k=>[Math.cos(dir*TAU/8)*95*k,20+Math.sin(dir*TAU/8)*95*k],msg:j.redo?'Rescue! Push the stiff fondant soft again':'Push the way the arrow points',sub:'Slide your finger along the arrow, then lift',
-  drop(){const dx=ptr.x-ptr.sx,dy=ptr.y-ptr.sy,l=Math.hypot(dx,dy);if(l<40)return;const c=Math.cos(Math.atan2(dy,dx)-dir*TAU/8);n++;const ok=c>.75;if(ok)good++;soft+=ok?.125:.05;sq=1;beep(ok?260+soft*200:150,.12,'sine',.15,ok?200:90);next();if(soft>=1)G=roll(clamp(.4+good/n*.6,0,1))},
-  up(dt){sq=Math.max(0,sq-dt*4)},
+ return{demo:k=>[Math.cos(dir*TAU/8)*95*k,20+Math.sin(dir*TAU/8)*95*k],get msg(){return bad>0?'Wrong way!':j.redo?'Rescue! Push the stiff fondant soft again':'Push the way the arrow points'},get sub(){return bad>0?'That sets you back 3 pushes':'Slide your finger along the arrow, then lift'},
+  drop(){const dx=ptr.x-ptr.sx,dy=ptr.y-ptr.sy,l=Math.hypot(dx,dy);if(l<40)return;const c=Math.cos(Math.atan2(dy,dx)-dir*TAU/8);n++;if(c<.6){bad=1.5;soft=Math.max(0,soft-.375);sq=0;cue('buzz');redFlash();return}const ok=c>.75;if(ok)good++;soft+=ok?.125:.05;sq=1;beep(ok?260+soft*200:150,.12,'sine',.15,ok?200:90);next();if(soft>=1)G=roll(clamp(.4+good/n*.6,0,1))},
+  up(dt){sq=Math.max(0,sq-dt*4);bad=Math.max(0,bad-dt)},
   draw(g,tm){box(g,-165,-105,330,250,26,'#d99a5b');for(let i=0;i<5;i++)box(g,-155,-88+i*48,310,3,1,'#c4823f');const a=dir*TAU/8;g.save();g.translate(0,20);ell(g,7,12,108,86,'rgba(80,30,10,.25)');g.rotate(a);g.scale(1+sq*.14,1-sq*.12);const c=mix(mix(t.hue,'#a3917a',.6),t.hue,clamp(soft,0,1));
     g.fillStyle=c;g.beginPath();for(let i=0;i<=40;i++){const b=i/40*TAU,r=92+Math.sin(b*3+1)*7*(1-soft)+Math.sin(b*7)*6*(1-soft);g.lineTo(Math.cos(b)*r*1.08,Math.sin(b)*r*.9)}g.fill();ell(g,-26,-28,40,18,mix(c,'#ffffff',.35));
     g.strokeStyle=mix(c,'#0e1f45',.25);g.lineWidth=5;g.lineCap='round';for(let i=0;i<4*(1-soft);i++){g.beginPath();g.moveTo(-50+i*30,20);g.lineTo(-38+i*28,44);g.stroke()}g.restore();
@@ -512,11 +522,28 @@ function orchid(g,x,y,s,a){g.save();g.translate(x,y);g.rotate(a);g.scale(s,s);co
  for(const r of[0,2.25,-2.25])pet(r,1,.42,'#e8bcc8');pet(1.25,1.08,.78,'#efc9d2');pet(-1.25,1.08,.78,'#efc9d2');g.fillStyle='#8f1d55';g.beginPath();g.moveTo(0,-.12);g.bezierCurveTo(-.42,.0,-.3,.5,0,.52);g.bezierCurveTo(.3,.5,.42,0,0,-.12);g.fill();disc(g,0,.02,.13,'#f3c24a');g.restore()}
 function sprays(g,lo=0,hi=0){g.save();g.translate(lo,0);g.strokeStyle='#4f6b3a';g.lineWidth=1.6;g.lineCap='round';g.beginPath();g.moveTo(13,-30);g.quadraticCurveTo(14,-44,29,-48);g.stroke();orchid(g,15,-29,9,.25);orchid(g,29,-46,9.5,-.35);orchid(g,14,-54,9,.1);g.restore();g.save();g.translate(hi,0);orchid(g,20,-121,8,.3);orchid(g,12,-128,7,-.4);g.restore()}
 /* spoiled food: what it looks like, the bin, and the job of throwing it away */
-function junkArt(g,k,s,tm=0){g.save();g.scale(s,s);ell(g,0,26,60,12,'rgba(60,45,20,.25)');if(k===0){pan(g,1,'#a9a878');for(let i=0;i<4;i++)disc(g,-38+i*25,-12+(i%2)*4,4,'#7f8352')}else if(k===1){tierArt(g,112,52,{bk:.75},true);for(let i=0;i<5;i++)disc(g,-40+i*20,-18+(i%3)*14,5,'#8fa06a')}else{if(k===2)box(g,-44,-42,88,76,8,'#a49a86');else finPiece(g,outline('fin0'),0,-6,42,'#a49a86');g.strokeStyle='#5f5646';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(-26,-36);g.lineTo(-10,-14);g.lineTo(-22,2);g.lineTo(-4,24);g.moveTo(-10,-14);g.lineTo(14,-22);g.moveTo(8,30);g.lineTo(20,4);g.stroke()}
+function flame(g,x,y,s,tm,ph=0){if(s<.03)return;g.save();g.translate(x,y);g.rotate(.1*Math.sin(tm*7+ph));for(const[c,k,dy]of[['#e0341f',1,0],['#ff8a1f',.72,-2],['#ffd84a',.42,-3]]){const w=20*s*k*(1+.08*Math.sin(tm*13+ph)),h=58*s*k*(1+.14*Math.sin(tm*11+ph*2)),b=5*s*Math.sin(tm*9+ph*1.7);g.fillStyle=c;g.beginPath();g.moveTo(0,dy);g.bezierCurveTo(-w*1.35,dy-2,-w*1.1,dy-h*.5,b-w*.15,dy-h);g.bezierCurveTo(b+w*.1,dy-h*.7,w*1.2,dy-h*.55,w*.95,dy-h*.22);g.bezierCurveTo(w*.85,dy,w*.4,dy+1,0,dy);g.fill()}g.restore()}
+function smoke(g,tm,n=4,w=70){for(let i=0;i<n;i++){const q=(tm*.45+i/n)%1;disc(g,(i-(n-1)/2)*w/n+Math.sin(tm*2+i*2)*8,-26-q*92,9+q*15,`rgba(70,66,72,${.42*(1-q)})`)}}
+/* a cake burnt black, with or without the fire */
+function charred(g,tm,fire){box(g,-54,-22,108,38,9,'#2a1c18');box(g,-54,-26,108,15,7,'#463029');for(let i=0;i<5;i++)ell(g,-40+i*20,-18+(i%2)*13,6,3,i%2?'#171010':'#6a4636');smoke(g,tm,fire?4:3);if(fire)for(const[x,s,p]of[[-40,.8,0],[38,.85,2],[-16,1.15,4],[16,1.05,1],[0,.8,5]])flame(g,x,-4+(s<.9?8:0),s,tm,p)}
+function junkArt(g,k,s,tm=0){if(k>=4){g.save();g.scale(s,s);ell(g,0,22,62,11,'rgba(40,25,15,.3)');charred(g,tm,k===4);g.restore();return}g.save();g.scale(s,s);ell(g,0,26,60,12,'rgba(60,45,20,.25)');if(k===0){pan(g,1,'#a9a878');for(let i=0;i<4;i++)disc(g,-38+i*25,-12+(i%2)*4,4,'#7f8352')}else if(k===1){tierArt(g,112,52,{bk:.75},true);for(let i=0;i<5;i++)disc(g,-40+i*20,-18+(i%3)*14,5,'#8fa06a')}else{if(k===2)box(g,-44,-42,88,76,8,'#a49a86');else finPiece(g,outline('fin0'),0,-6,42,'#a49a86');g.strokeStyle='#5f5646';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(-26,-36);g.lineTo(-10,-14);g.lineTo(-22,2);g.lineTo(-4,24);g.moveTo(-10,-14);g.lineTo(14,-22);g.moveTo(8,30);g.lineTo(20,4);g.stroke()}
  g.strokeStyle='rgba(110,130,60,.75)';g.lineWidth=4;g.lineCap='round';for(let i=0;i<3;i++){const x=-30+i*30;g.beginPath();for(let y=0;y<=5;y++)g.lineTo(x+Math.sin(y*1.4+tm*5+i)*5,-50-y*7);g.stroke()}g.restore()}
 function binArt(g,s,open){g.save();g.scale(s,s);ell(g,0,62,46,9,'rgba(14,31,69,.25)');const q=g.createLinearGradient(-44,0,44,0);q.addColorStop(0,'#5f6f86');q.addColorStop(.35,'#a9b8cc');q.addColorStop(1,'#4d5b70');g.fillStyle=q;g.beginPath();g.moveTo(-44,-36);g.lineTo(44,-36);g.lineTo(35,60);g.lineTo(-35,60);g.closePath();g.fill();g.strokeStyle='rgba(14,31,69,.35)';g.lineWidth=4;for(const x of[-20,0,20]){g.beginPath();g.moveTo(x,-24);g.lineTo(x*.82,50);g.stroke()}ell(g,0,-36,46,9,'#2c3648');g.save();g.translate(-46,-40);g.rotate(-open*1.1);box(g,-4,-10,100,13,6,'#8fa0b8');box(g,36,-18,20,10,4,'#5f6f86');g.restore();g.restore()}
-function trashG(j){const t=j.t,k=t.jk??[0,1,3,2,2,0][me];let x=0,y=100,held=false,gone=0;const BY=-52;
- return{get msg(){return'Too late! It spoiled'},get sub(){return held&&y<20?'Let go to drop it in':'Drag it up into the trash can'},demo:q=>[0,92-130*q],
+const ovenBox=g=>{box(g,-150,-138,300,206,22,'#0d6470');box(g,-150,-138,300,42,22,'#0a4d57');g.fillStyle='#0a4d57';g.fillRect(-150,-113,300,17);for(let i=0;i<4;i++)disc(g,-105+i*32,-117,8,'#ffd766');box(g,-128,-88,256,142,12,'#2b0d12')};
+/* the moment between the cake catching fire and the big screen handing the job back */
+const ablaze=()=>({idle:true,chk:.1,msg:'FIRE!',sub:'Grab the extinguisher',draw(g,tm){ovenBox(g);g.save();g.translate(0,26);g.scale(1.3,1.3);charred(g,tm,true);g.restore()}});
+function fireG(j){const t=j.t,F=[[-78,36,1],[-40,30,1.35],[0,34,1.5],[40,30,1.35],[78,36,1]].map(([x,y,s],i)=>({x,y,s,h:1,i})),foam=[];let on=false,snd=0,lit=0,fade=0;
+ return{get msg(){return'FIRE! Put it out'},get sub(){return on?'Keep spraying, side to side':'Hold your finger on the flames'},demo:k=>[Math.sin(k*TAU*1.2)*75,5],
+  press(){on=true},drop(){on=false},
+  up(dt){lit+=dt;if(on){const y=Math.min(ptr.y,60);if((snd-=dt)<=0){snd=.34;cue('spray')}for(let i=0;i<2;i++)foam.push({x:ptr.x+rnd(-22,22),y:y+rnd(-20,16),r:rnd(8,18),t:1});actT=performance.now();for(const f of F){const d=Math.hypot(ptr.x-f.x,(y-(f.y-24*f.s))*.7);if(d<46)f.h=Math.max(0,f.h-dt*2.1*(1-d/70))}}
+   /* a flame left alone creeps back, unless it is fully out */for(const f of F)if(f.h>0&&f.h<1)f.h=Math.min(1,f.h+dt*.16);for(const f of foam)f.t-=dt*1.1;while(foam.length&&foam[0].t<=0)foam.shift();
+   if(F.every(f=>f.h<=0)){t.jk=5;if(mode==='pad'){extId=j.id;tell()}pop('Fire out!');beep(520,.2,'sine',.14,900);G=trashG(j)}},
+  draw(g,tm){ovenBox(g);g.fillStyle=`rgba(255,110,30,${.2+.08*Math.sin(tm*9)})`;g.fillRect(-128,-88,256,142);g.save();g.translate(0,34);g.scale(1.35,1.35);charred(g,tm,false);g.restore();for(const f of F)if(f.h>0)flame(g,f.x,f.y+8,f.s*1.5*(.3+.7*f.h),tm,f.i*1.7);
+   for(const f of foam)disc(g,f.x,f.y+(1-f.t)*16,f.r*(1.2-.3*f.t),`rgba(255,255,255,${.85*clamp(f.t*1.6,0,1)})`);
+   /* red extinguisher with its hose reaching for the finger */const tx=on?clamp(ptr.x,-150,150):60,ty=on?clamp(ptr.y+58,40,118):84,a=on?Math.atan2(ptr.y-ty,ptr.x-tx):-2.3;g.strokeStyle='#19110c';g.lineCap='round';g.lineWidth=13;g.beginPath();g.moveTo(112,88);g.quadraticCurveTo(70,150,tx,ty);g.stroke();g.strokeStyle='#4a5263';g.lineWidth=6;g.stroke();g.save();g.translate(tx,ty);g.rotate(a);g.fillStyle='#19110c';g.beginPath();g.moveTo(-10,-9);g.lineTo(22,-16);g.lineTo(22,16);g.lineTo(-10,9);g.closePath();g.fill();g.restore();
+   box(g,90,90,52,86,17,'#19110c');box(g,94,94,44,78,14,'#e0322a');box(g,100,100,8,60,4,'#ff7a6b');box(g,96,122,40,22,3,'#fff6e6');text(g,'FOAM',116,134,12,'#a92a20');box(g,103,78,26,16,5,'#19110c');box(g,98,70,38,9,4,'#4a5263')}}}
+function trashG(j){if(j.t.jk===4)return fireG(j);const t=j.t,k=t.jk??[0,1,3,2,2,0][me];let x=0,y=100,held=false,gone=0;const BY=-52;
+ return{get msg(){return k>=4?'Burnt to a crisp!':'Too late! It spoiled'},get sub(){return held&&y<20?'Let go to drop it in':'Drag it up into the trash can'},demo:q=>[0,92-130*q],
   press(){if(!ptr.cont)held=true},move(){if(held){x=clamp(ptr.x,-150,150);y=clamp(ptr.y-10,-90,120)}},
   drop(){if(!held)return;held=false;if(y<20&&Math.abs(x)<95||Math.hypot(ptr.x,ptr.y-BY)<70){gone=.001;K.trash(0);pop('All clean!');finish(j,1);G.end=.6}},
   up(dt){if(!held){x=lerp(x,0,1-Math.exp(-dt*10));y=lerp(y,100,1-Math.exp(-dt*10))}},
@@ -526,7 +553,7 @@ const GAMES=[mixG,stackG,glueG,cutG,kneadG,ovenG];
 function waiting(){let mist=[];const from=(r,what)=>`Waiting for ${what}${nameAt(r)?' from '+nameAt(r):''}`,why=()=>S.out>0?'Delivering the cake':me===0?'There is plenty of batter':me===5?(S.T.some(t=>t&&t.base==='batter')?'The shelf is full of tiers':from(0,'batter')):me===1?from(5,'the next tier'):me===2?'Waiting for a tier and a cut fin':me===3?from(4,'fondant'):'Enough fondant rolled for now';
  const list=()=>S.T.filter(t=>t.fond==='sheet'||t.fond==='piece').slice(0,3);
  const spray=()=>{const L=list();if(!L.length)return;const t=L.length>1?L[clamp(Math.floor((ptr.x+165)/330*L.length),0,L.length-1)]:L[0];t.fresh=Math.min(.98,t.fresh+.035);if(mode==='pad')padMist(t);for(let i=0;i<5;i++)mist.push({x:ptr.x+rnd(-26,26),y:ptr.y+rnd(-26,26),t:.5});beep(1800,.05,'sawtooth',.015)};
- return{idle:true,chk:0,get msg(){return why()},get sub(){return list().length?'Tap the fondant to mist it and keep it soft':ORDER.some(needs)?(()=>{const w=ORDER.filter(needs).map(r=>[r,leftAt(r)]).sort((a,b)=>(a[1]===-1?999:a[1])-(b[1]===-1?999:b[1]))[0];return w[1]===-2?`${ROLES[w[0]].tab} has spoiled food to throw out`:w[1]<0?`Help out! Nobody is at ${ROLES[w[0]].tab}`:`Go to ${ROLES[w[0]].tab}! ${w[1]} seconds left`})():'Catch your breath'},press:spray,up(dt){mist=mist.filter(m=>(m.t-=dt)>0)},
+ return{idle:true,chk:0,get msg(){return why()},get sub(){return list().length?'Tap the fondant to mist it and keep it soft':ORDER.some(needs)?(()=>{const w=ORDER.filter(needs).map(r=>[r,leftAt(r)]).sort((a,b)=>(a[1]===-1?999:a[1])-(b[1]===-1?999:b[1]))[0];return w[1]===-3?'The oven is on fire! Go to Oven':w[1]===-2?`${ROLES[w[0]].tab} has spoiled food to throw out`:w[1]<0?`Help out! Nobody is at ${ROLES[w[0]].tab}`:`Go to ${ROLES[w[0]].tab}! ${w[1]} seconds left`})():'Catch your breath'},press:spray,up(dt){mist=mist.filter(m=>(m.t-=dt)>0)},
  draw(g){const L=list();if(!L.length){g.save();g.translate(0,155);g.scale(1.75,1.75);cake(g,S.cur,false);g.restore()}L.forEach((t,i)=>{const x=(i-(L.length-1)/2)*112;if(t.fond==='sheet'){box(g,x-46,-24,92,92,14,mix(t.hue,'#7a5a2c',.38));box(g,x-46,-30,92,92,14,hardC(t))}else finPiece(g,t.pts,x,16,46,hardC(t));ring(g,x,102,17,t.fresh)});mist.forEach(m=>disc(g,m.x,m.y,5+m.t*8,'rgba(47,143,184,.35)'))}}}
 function ring(g,x,y,r,f){disc(g,x,y,r+3,'#fff');g.fillStyle=f>.5?'#6fbf73':f>.28?'#f2a516':'#d8213f';g.beginPath();g.moveTo(x,y);g.arc(x,y,r,-Math.PI/2,-Math.PI/2+TAU*Math.max(.02,f));g.fill()}
 
@@ -564,7 +591,7 @@ function scene(g,w,h,tm,demo){g.drawImage(wall(w,h),0,0,w,h);const r=Math.min(w/
    if(u>.6){g.globalAlpha=(u-.6)*1.6*(.45+.55*bt);g.strokeStyle='#e01f33';g.lineWidth=Z*.14;g.lineCap='round';for(let q=0;q<12;q++){const a=q/12*TAU+tm*.6;g.beginPath();g.moveTo(X+Math.cos(a)*Z*1.25,Y+Math.sin(a)*Z*1.25);g.lineTo(X+Math.cos(a)*Z*(1.45+bt*.25),Y+Math.sin(a)*Z*(1.45+bt*.25));g.stroke()}g.globalAlpha=1}
    disc(g,X,Y,Z+4,'#fff');if(last)disc(g,X,Y,Z,c);g.strokeStyle=last?'rgba(255,255,255,.9)':c;g.lineWidth=Z*.24;g.lineCap='butt';g.beginPath();g.arc(X,Y,Z*.86,-Math.PI/2,-Math.PI/2+TAU*Math.max(.02,f));g.stroke();text(g,L+'',X,Y+1,Z*(last?1.25:.95),last?'#fff':c)}}
  if(!demo&&S){const bx=w*.735,by=h*.875,bs=h*.00078;g.save();g.translate(bx,by);binArt(g,bs,S.fly.length?1:0);g.restore();
-  for(let i=0;i<ROLES.length;i++){const t=junkAt(i);if(t){g.save();g.translate(w*AT(i),h*.6);junkArt(g,t.jk,Math.min(w/1500,h/900)*1.05,tm);g.restore()}}
+  for(let i=0;i<ROLES.length;i++){const t=junkAt(i);if(t){g.save();g.translate(w*AT(i),h*.6);const z=Math.min(w/1500,h/900),f=t.jk===4;if(f){g.translate(0,-h*.012);const gl=g.createRadialGradient(0,-40*z,5,0,-40*z,190*z);gl.addColorStop(0,'rgba(255,130,40,.5)');gl.addColorStop(1,'rgba(255,130,40,0)');g.fillStyle=gl;g.fillRect(-200*z,-240*z,400*z,400*z)}junkArt(g,t.jk,z*(f?1.6:1.05),tm);if(f&&working(i))for(let q=0;q<9;q++){const a=(tm*1.8+q/9)%1;disc(g,Math.sin(q*2.4+tm*3)*62*z,(10-a*95)*z,(10+a*17)*z,`rgba(255,255,255,${.85*(1-a)})`)}g.restore()}}
   for(const f of S.fly){const e=Math.min(1,f.t/.45),x0=w*AT(f.r);g.save();g.translate(lerp(x0,bx,e),lerp(h*.58,by-h*.04,e)-Math.sin(e*Math.PI)*h*.2);g.rotate(e*5);g.globalAlpha=f.t>.45?0:1;junkArt(g,f.k,Math.min(w/1500,h/900)*(1-.35*e),tm);g.restore()}}
  if(!demo&&S&&mode==='tv')for(let i=0;i<ROLES.length;i++)tag(g,i,w*AT(i),h*.668,w,r);
  if(!S)return;const cs=h/330;let out=S.out>0?(2.6-S.out)/2.6:0;g.save();g.translate(w*.5+(out>.4?(out-.4)*w*1.3:0),h*.945);g.scale(cs*1.04,cs*1.04);cake(g,S.cur,false);g.restore();
@@ -627,7 +654,7 @@ function cooksUI(){staffUI();cast(myP,myK);whoGrid($('#who'),myK,[],k=>{myK=k;sa
  document.querySelectorAll('#hnd button').forEach(x=>{x.classList.toggle('on',+x.dataset.v===hand);x.onclick=()=>{hand=+x.dataset.v;save();cooksUI()}})}
 function tabsUI(){const b=$('#tabs');b.textContent='';inOrder((r,i)=>{const x=document.createElement('button');x.textContent=r.tab;x.className=i===me?'on':'';x.setAttribute('aria-pressed',i===me);x.onclick=()=>{if(mode==='pad')return padWant(i);if(i===me||!S||S.over)return;if(G&&G.leave)G.leave();const j=S.jobs[me];if(j&&!j.trash){j.at=j.dur*.3;j.hum=0;if(me===4)j.t.clock=false}me=i;G=null;sayK='';beep(500,.06);const k=S.jobs[i];if(k&&!k.trash){k.at=0;if(i===4)k.t.clock=false}tabsUI()};b.append(x)})}
 /* a ! on every station with work and nobody there */
-function flagUI(){document.querySelectorAll('#tabs button').forEach((b,i)=>{const r=ORDER[i],on=r!==me&&needs(r),L=on?leftAt(r):-1;b.classList.toggle('need',on);b.dataset.n=L===-2?'Trash':L<0?'!':L;const f=L/(mode==='pad'?num(last1&&last1.lm,1,999,30):limit());b.classList.toggle('t1',L>5&&f>.5);b.classList.toggle('t2',L>5&&f>.25&&f<=.5);b.classList.toggle('t3',L===-2||L>5&&f<=.25);b.classList.toggle('t4',L>=0&&L<=5)})}
+function flagUI(){document.querySelectorAll('#tabs button').forEach((b,i)=>{const r=ORDER[i],on=r!==me&&needs(r),L=on?leftAt(r):-1;b.classList.toggle('need',on);b.dataset.n=L===-3?'FIRE':L===-2?'Trash':L<0?'!':L;const f=L/(mode==='pad'?num(last1&&last1.lm,1,999,30):limit());b.classList.toggle('t1',L>5&&f>.5);b.classList.toggle('t2',L>5&&f>.25&&f<=.5);b.classList.toggle('t3',L<-1||L>5&&f<=.25);b.classList.toggle('t4',L>=0&&L<=5)})}
 function hudUI(){$('#pts').textContent=S.score+' pts'}
 function start(){audio();if(mode==='solo'){me=myP;cast(myP,myK);shuffleCrew([myP])}else shuffleCrew([...seats.values()].filter(x=>x.p>=0).map(x=>x.p));save();phase='play';newGame();for(const s of['menu','end','pause','party'])$('#'+s).hidden=true;paused=false;sayK=''}
 function toMenu(){if(mode==='tv')return tvLobby();me=myP;paused=true;for(const s of['end','pause'])$('#'+s).hidden=true;cooksUI();$('#menu').hidden=false}
@@ -719,7 +746,7 @@ function news(){if(mode!=='tv'||!net)return;const m={role:'host',ph:!S||phase===
   T:S.T.slice(i0,i0+TIERS*2).map(t=>[t.k,BASE.indexOf(t.base),FOND.indexOf(t.fond),r2(t.fresh),t.clock?1:0,r2(t.x),t.fond!=='none'&&t.pts!==outline(t.shape)?pack(t.pts):0,t.fond==='done'&&t.crook?t.crook.map(v=>Math.round((v||0)*100)):0,r2(t.bk||0)])})}
  net.send(m)}
 function heard(id,d){if(mode!=='tv'||d.role!=='pad')return;let s=seats.get(id),turn=false;if(!s){s={r:-1,p:-1,k:-1,act:0,name:'',done:0,mist:{},spl:num(d.spl,0,1e6,0),cue:Object.fromEntries(CUES.map(k=>[k,num((d.sfx||{})[k],0,1e6,0)]))};seats.set(id,s);turn=true}
- s.act=d.act===1?1:0;
+ s.act=d.act===1?1:0;if(S&&d.ext){const j=S.jobs.find(j=>j&&j.trash&&j.id===d.ext);if(j&&j.t.jk===4){j.t.jk=5;turn=true}}
  const nm=tidy(d.nm),w=Number.isInteger(d.want)&&d.want>=0&&d.want<6?d.want:-1,held=r=>{const p=phoneOf(r);return p&&p.id!==id&&p.quiet<AWAY};
  let to=w>=0&&w!==s.r&&!held(w)?w:s.r;if(to<0)to=[3,0,5,4,2,1].find(r=>!held(r)&&![...seats.values()].some(x=>x.r===r))??-1;
   if(to!==s.r||nm!==s.name){if(to!==s.r){for(const x of seats.values())if(x!==s&&x.r===to)x.r=-1;const j=S&&S.jobs[to];if(j&&!j.trash){j.at=0;if(to===4)j.t.clock=false}}
@@ -731,7 +758,7 @@ function heard(id,d){if(mode!=='tv'||d.role!=='pad')return;let s=seats.get(id),t
  for(const k of CUES){const n=num((d.sfx||{})[k],0,1e6,0);if(n>s.cue[k]&&s.r>=0&&S&&!S.over)K[k](PAN(s.r));s.cue[k]=Math.max(n,s.cue[k])}
  const sn=num(d.spl,0,1e6,0),more=Math.min(5,sn-s.spl);s.spl=Math.max(s.spl,sn);if(S&&!S.over&&s.r===0&&more>0)for(let i=0;i<more;i++){spill(0);if(!i)splat()}
   if(S&&!S.over){if(d.mist&&typeof d.mist==='object')for(const k in d.mist){const n=num(d.mist[k],0,1e6,0),was=s.mist[k]||0,t=S.T[k|0];if(n>was&&t&&t.clock)t.fresh=Math.min(.98,t.fresh+.035*Math.min(6,n-was));s.mist[k]=Math.max(n,was)}
-  /* found by its number, since the phone may already be moving on */const e=d.done,j=e&&s.p>=0&&S.jobs.find(j=>j&&j.id===e.id);if(j&&j.trash){toss(j);turn=true}else if(j){const t=j.t,q=num(e.q,.1,1);j.at=0;j.hum=num(e.sec,.5,180);const p=j.r===3&&unpack(e.pts);if(p)t.pts=p;if(j.r===2&&Array.isArray(e.crook)&&e.crook.length===13)t.crook=e.crook.map(v=>num(v,-50,50,0)/100);if(j.r===4){t.fresh=num(e.fr,.05,1,1);t.clock=true}
+  /* found by its number, since the phone may already be moving on */const e=d.done,j=e&&s.p>=0&&S.jobs.find(j=>j&&j.id===e.id);if(j&&!j.trash&&e.burn&&j.r===5){j.p=s.p;ignite(j.t);turn=true}else if(j&&j.trash){toss(j);turn=true}else if(j){const t=j.t,q=num(e.q,.1,1);j.at=0;j.hum=num(e.sec,.5,180);const p=j.r===3&&unpack(e.pts);if(p)t.pts=p;if(j.r===2&&Array.isArray(e.crook)&&e.crook.length===13)t.crook=e.crook.map(v=>num(v,-50,50,0)/100);if(j.r===4){t.fresh=num(e.fr,.05,1,1);t.clock=true}
    const r=j.r;j.p=s.p;j.far=true;if(r===5)t.bk=num(e.bk,-1,1,0);finish(j,q);if(r===1)t.x=num(e.x,-2.4,2.4,0);turn=true}}
  if(turn){news();seatsUI()}}
 function seatsUI(){if(mode!=='tv'||phase!=='lobby')return;const b=$('#seats');b.textContent='';let n=0;inOrder((r,i)=>{const p=phoneOf(i),d=document.createElement('div'),a=document.createElement('strong'),c=document.createElement('small');d.style.setProperty('--c',r.c);d.className=p?'on':'';a.textContent=p?nameAt(i):r.job;c.textContent=p?`${r.job}. ${p.quiet>AWAY?'Reconnecting…':(p.direct?'Direct':'Through Claude')+(p.rtt!=null?`, ${p.rtt} ms`:'')}`:'Open';if(p)n++;if(p){const s=seats.get(p.id),f=mk(FS);f.className='sf';if(s&&s.p>=0){chefs.portraitK(crew[s.p].k,f);d.append(f)}}const z=document.createElement('div');z.append(a,c);d.append(z);b.append(d)});$('#pGo').disabled=!n}
@@ -745,8 +772,8 @@ function tvLobby(){phase='lobby';paused=true;S=null;for(const s of['end','pause'
 $('#hostB').onclick=tvHost;$('#pBack').onclick=leave;$('#pGo').onclick=start;
 
 /* a phone */
-let pickK=-1,stn=[],want=-1,rep=null,mist={},last1=null,cur=0,doneId=0;
-const tell=()=>{if(mode==='pad'&&net)net.send({role:'pad',nm:$('#jName').value,want,ck:pickK,act:doing()?1:0,done:rep,mist,spl:spills,sfx:cues})};
+let extId=0,pickK=-1,stn=[],want=-1,rep=null,mist={},last1=null,cur=0,doneId=0;
+const tell=()=>{if(mode==='pad'&&net)net.send({role:'pad',nm:$('#jName').value,want,ck:pickK,act:doing()?1:0,ext:extId,done:rep,mist,spl:spills,sfx:cues})};
 function padMist(t){mist[t.k]=(mist[t.k]||0)+1;tell()}
 function padWant(i){if(i===me)return;if(G&&G.leave){G.leave();G=null}want=i;beep(500,.06);tell();padUI()}
 function padDone(j,q){if(j.trash){doneId=j.id;S.jobs[j.r]=null;rep={id:j.id,q:1,sec:1};tell();return}taught[j.r]++;q=clamp(q,.1,1);const sec=j.hum||0,sp=speedOf(j.r,sec),t=j.t;doneId=j.id;S.jobs[j.r]=null;said(`${sec.toFixed(1)} s. Quality ${Math.round(q*100)}, speed ${Math.round(sp*100)}`);
@@ -765,7 +792,7 @@ function padHear(d){if(mode!=='pad'||d.role!=='host')return;last1=d;const mine=d
   const q=S.T.slice(S.cur*TIERS,S.cur*TIERS+TIERS);S.orders[S.cur].done=q.length===TIERS&&q.every(t=>t&&t.fond==='done');
   const j=me>=0&&Array.isArray(d.j)&&d.j[me];
   if(!j||j[0]!==cur){const had=me>=0&&S.jobs[me];if(me>=0)S.jobs[me]=null;if(had&&G&&!G.idle&&!(G.end>0)){G=null;if(!j||j[2]===2){pop('Too late!');sad()}}cur=0}
-  if(j&&j[0]!==cur&&j[0]!==doneId&&S.T[j[1]]){cur=j[0];rep=null;S.jobs[me]={r:me,t:S.T[j[1]],id:j[0],at:0,dur:1,redo:j[2]===1,trash:j[2]===2,hum:0};if(j[2]===2)S.T[j[1]].jk=num(j[3],0,3)|0;else if(me===4)S.T[j[1]].clock=false}}
+  if(j&&j[0]!==cur&&j[0]!==doneId&&S.T[j[1]]){cur=j[0];rep=null;S.jobs[me]={r:me,t:S.T[j[1]],id:j[0],at:0,dur:1,redo:j[2]===1,trash:j[2]===2,hum:0};if(j[2]===2)S.T[j[1]].jk=num(j[3],0,5)|0;else if(me===4)S.T[j[1]].clock=false}}
  const pz=paused;paused=d.ph!=='play';if(pz&&!paused)last=performance.now();padUI()}
 function padStep(dt){if(S.ready>0){const b=Math.ceil(S.ready);S.ready-=dt;if(Math.ceil(S.ready)!==b)beep(S.ready>0?440:880,.15);return}S.t=Math.max(0,S.t-dt);
  for(const t of S.T)if(t&&t.clock)t.fresh=Math.max(.02,t.fresh-dt/200);
