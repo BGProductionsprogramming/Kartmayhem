@@ -401,6 +401,8 @@ function drawMess(dt){if(mess.t>=3)return;mess.t+=dt;const c=$('#splat');if(mess
  g.globalAlpha=1}
 /* the oven: pan in, wait for the green, cake out */
 function ovenG(j){const t=j.t,TY=126;let inn=false,x=0,y=TY,held=false,p=0,dr=0,shut=0;const spd=rnd(.165,.19),A=.52,Z=.82;let ding=false,early=0;
+ /* an uneven oven: on Frantic it drifts a little hotter and cooler, differently for every cake */
+ const h1=rnd(0,TAU),h2=rnd(0,TAU),w1=rnd(1.7,2.5),w2=rnd(3.2,4.4);let clock=0,heat=0;
  /* any time after the first moments: early is gooey, late is overbaked, the middle of the green is best */
  const take=()=>{if(p<.16){early=1.2;pop('It just went in!');return}const raw=p<A,over=p>Z,q=raw?.3+.42*(p/A)**2:over?.78-.45*(p-Z)/(1-Z):1-.3*Math.max(0,Math.abs(p-(A+Z)/2)/((Z-A)/2)-.5);
   t.bk=raw?-clamp((A-p)/.25+.25,.3,1):over?clamp((p-Z)/.14+.3,.35,1):0;cue('door');send(j,clamp(q,.2,1),1,g=>tierArt(g,170,74,t,true));if(raw)pop('Too gooey!');else if(over)pop('Overbaked!')};
@@ -410,9 +412,9 @@ function ovenG(j){const t=j.t,TY=126;let inn=false,x=0,y=TY,held=false,p=0,dr=0,
   press(){if(ptr.cont)return;held=!inn},move(){if(inn)dr=clamp(ptr.y-ptr.sy,0,120);else if(held){x=clamp(ptr.x,-140,140);y=clamp(ptr.y-14,-60,TY)}},
   drop(){if(!inn){if(held&&y<48&&Math.abs(x)<115){inn=true;dr=0;still=0;cue('door')}held=false;return}
    if(ptr.g===G&&!ptr.cont)take();dr=0},
-  up(dt){if(!inn){if(!held){x=lerp(x,0,1-Math.exp(-dt*12));y=lerp(y,TY,1-Math.exp(-dt*12))}return}shut=Math.min(1,shut+dt*5);early=Math.max(0,early-dt);/* steady while it bakes, then faster from the moment it is perfect (see HARD) */p+=dt*spd*(p<A?1:hard().oven);if(p>=A&&!ding){ding=true;still=1;cue('ding')}if(p>=1){cue('burn');pop('FIRE!');if(mode==='pad'){K.fire(0);doneId=j.id;S.jobs[j.r]=null;rep={id:j.id,burn:1};G=ablaze();tell()}else ignite(t)}},
-  draw(g,tm){box(g,-150,-125,300,210,22,'#0d6470');box(g,-150,-125,300,42,22,'#0a4d57');g.fillStyle='#0a4d57';g.fillRect(-150,-100,300,17);for(let i=0;i<4;i++)disc(g,-105+i*32,-104,8,'#ffd766');box(g,62,-114,66,20,6,'#0e1f45');text(g,inn?Math.round(120+p*110)+'°':'180°',95,-103,14,'#ffd766');
-   box(g,-124,-74,248,144,12,'#2b0d12');g.save();g.beginPath();g.roundRect(-124,-74,248,144,12);g.clip();ell(g,0,84,170,64,`rgba(255,120,40,${.5+.1*Math.sin(tm*7)})`);for(let i=0;i<3;i++){g.fillStyle='rgba(190,198,204,.5)';g.fillRect(-124,44+i*4-(i?0:0),248,1.5)}
+  up(dt){if(!inn){if(!held){x=lerp(x,0,1-Math.exp(-dt*12));y=lerp(y,TY,1-Math.exp(-dt*12))}return}shut=Math.min(1,shut+dt*5);early=Math.max(0,early-dt);/* steady while it bakes, then faster from the moment it is perfect (see HARD) */clock+=dt;heat=(Math.sin(clock*w1+h1)*.65+Math.sin(clock*w2+h2)*.35)*(hard().heat||0);p+=dt*spd*(p<A?1+heat:hard().oven);if(p>=A&&!ding){ding=true;still=1;cue('ding')}if(p>=1){cue('burn');pop('FIRE!');if(mode==='pad'){K.fire(0);doneId=j.id;S.jobs[j.r]=null;rep={id:j.id,burn:1};G=ablaze();tell()}else ignite(t)}},
+  draw(g,tm){box(g,-150,-125,300,210,22,'#0d6470');box(g,-150,-125,300,42,22,'#0a4d57');g.fillStyle='#0a4d57';g.fillRect(-150,-100,300,17);for(let i=0;i<4;i++)disc(g,-105+i*32,-104,8,'#ffd766');box(g,62,-114,66,20,6,'#0e1f45');text(g,inn?Math.round(120+p*110+heat*50)+'°':'180°',95,-103,14,'#ffd766');
+   box(g,-124,-74,248,144,12,'#2b0d12');g.save();g.beginPath();g.roundRect(-124,-74,248,144,12);g.clip();ell(g,0,84,170,64,`rgba(255,120,40,${.5+.1*Math.sin(tm*7)+heat*1.2})`);for(let i=0;i<3;i++){g.fillStyle='rgba(190,198,204,.5)';g.fillRect(-124,44+i*4-(i?0:0),248,1.5)}
    if(inn){const h=16+p*52,c=p<A?mix('#fbe6b0','#e7b36a',p/A):p<Z?'#e0a254':mix('#e0a254','#3a1c10',(p-Z)/(1-Z));g.translate(0,16);if(p>.1){g.fillStyle=c;g.beginPath();g.ellipse(0,-14-h*.45,68,Math.max(4,h*.32),0,Math.PI,TAU);g.lineTo(68,-10);g.lineTo(-68,-10);g.fill()}pan(g,p>.1?0:1);if(p>.1){g.fillStyle=c;g.fillRect(-68,-22,136,12)}
      if(p>Z)for(let i=0;i<4;i++)disc(g,-45+i*30,-60-((tm*50+i*17)%50),10,'rgba(60,50,50,.5)')}g.restore();
    if(inn){const o=Math.min(1,dr/60)+(1-shut);g.fillStyle=`rgba(160,220,235,${.16*(1-Math.min(1,o))})`;g.beginPath();g.roundRect(-124,-74+Math.min(1,o)*144,248,144*(1-Math.min(1,o))+1,12);g.fill();box(g,-76,76+dr,152,15,7,'#ffd766');const GX=-136,GW=272,gy=122,xx=v=>GX+GW*v,ok=p>=A&&p<=Z;box(g,GX-5,gy-5,GW+10,50,14,'#0e1f45');g.save();g.beginPath();g.roundRect(GX,gy,GW,40,10);g.clip();g.fillStyle='#f3d99a';g.fillRect(GX,gy,GW,40);g.fillStyle=ok?'#38c268':'#2f9e57';g.fillRect(xx(A),gy,GW*(Z-A),40);g.fillStyle='#b3402a';g.fillRect(xx(Z),gy,GW,40);g.restore();text(g,'GOOEY',xx(A/2),gy+21,21,'#7a5a1c');text(g,'PERFECT',xx((A+Z)/2),gy+21,17,'#fff');text(g,'BURNT',xx((1+Z)/2),gy+21,13,'#fff');
@@ -637,7 +639,7 @@ let demoS=null;
 const keys={};addEventListener('keydown',e=>{if(e.key==='ArrowLeft')keys.l=1;if(e.key==='ArrowRight')keys.r=1;if(e.key==='ArrowDown')keys.d=1});addEventListener('keyup',e=>{if(e.key==='ArrowLeft')keys.l=0;if(e.key==='ArrowRight')keys.r=0;if(e.key==='ArrowDown')keys.d=0});
 const pos=e=>{const b=wk.getBoundingClientRect();ptr.x=(e.clientX-b.left-view.x)/view.s;ptr.y=(e.clientY-b.top-view.y)/view.s};let pid=null;
 /* what each difficulty changes besides spoil times: oven speed once perfect, stirring speed that splashes, fondant pushes lost */
-const HARD={relaxed:{oven:1.4,splash:19,back:1,say:'More time for everything, and gentle mistakes.'},normal:{oven:3,splash:16.5,back:2,say:'A brisk kitchen. The oven races once a cake is perfect.'},tight:{oven:4.5,splash:14.5,back:3,say:'Everything is faster. Expect fires!'}},LEVELS=Object.keys(HARD);
+const HARD={relaxed:{oven:1.4,splash:19,back:1,say:'More time for everything, and gentle mistakes.'},normal:{oven:3,splash:16.5,back:2,say:'A brisk kitchen. The oven races once a cake is perfect.'},tight:{oven:4.5,heat:.25,splash:14.5,back:3,say:'Everything is faster, and the oven runs hot and cold. Expect fires!'}},LEVELS=Object.keys(HARD);
 /* a phone follows whatever the big screen chose */
 function hard(){return HARD[mode==='pad'?LEVELS[num(last1&&last1.lv,0,2,1)|0]:lim]||HARD.normal}
 const live=()=>G&&!paused&&!(G.end>0);
