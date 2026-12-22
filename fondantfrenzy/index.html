@@ -234,7 +234,10 @@ const K={
 const PAN=r=>(AT(r)-.5)*1.5,DOING=[['whisk',.24,.36],['clink',1.1,2.2],['squish',.5,.85],['chop',.3,.5],['knead',.55,.75],null],DONE=['plop','thud','chime','plop','plop','door'];
 /* a cue made on a phone is also heard on the big screen, at that player's station */
 const cues={},CUES=['door','ding','burn','slip','buzz','spray','help'];
-function cue(k){K[k](0);if(mode==='pad'){cues[k]=(cues[k]||0)+1;tell()}}
+/* feel it in the hand. Android vibrates in patterns; iPhones have no such thing for web pages, but on some versions flipping a hidden switch gives one small tap */
+const FEEL={tap:14,good:28,buzz:[170,170,170],slip:90,burn:[260,90,260],ding:45,door:20,dry:[50,60,50],bad:[90,60,160],help:[180,80,180,80,300]};let flip=null;
+function feel(k){try{if(navigator.vibrate){navigator.vibrate(FEEL[k]);return}if(!('switch' in HTMLInputElement.prototype))return;if(!flip){flip=document.createElement('label');flip.style.display='none';flip.setAttribute('aria-hidden','true');const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;flip.append(i);document.body.append(flip)}flip.click()}catch(e){}}
+function cue(k){K[k](0);if(FEEL[k]&&k!=='help')feel(k);if(k==='help')feel('good');if(mode==='pad'){cues[k]=(cues[k]||0)+1;tell()}}
 const beat={t:ROLES.map(()=>0),k:0,job:0,step:[],near:4,at:null};
 function kitchenSound(dt){if(!ac||muted)return;
  ROLES.forEach((_,r)=>{const j=S.jobs[r];if(!j||j.trash||!at.includes(r)||mode==='solo'&&r===me)return;if(r!==5&&!working(r))return;if((beat.t[r]-=dt)>0)return;
@@ -371,7 +374,7 @@ function tierArt(g,w,h,t,bare){const c=bare?bakedC(t):t.coat,d=mix(c,'#5a1020',.
 /* drying fondant: 0 soft, 1 ready to crumble. It turns chalky and cracks spread in from the edges */
 const dryOf=t=>clamp((.72-t.fresh)/.66,0,1),hardC=t=>mix(t.hue,DRYC,dryOf(t)*.85),dryC=f=>f>.6?'#2f9e57':f>.3?'#e08a12':'#d8213f',drySay=f=>f>.6?'Soft':f>.3?'Drying':'Almost dry!';
 const CRACK=[[[-1,-.5],[-.72,-.38],[-.56,-.58],[-.26,-.34],[-.08,-.46]],[[1,.34],[.72,.24],[.5,.44],[.2,.3],[.04,.52]],[[-.32,1],[-.22,.7],[-.42,.5],[-.28,.2],[-.5,.02]],[[.46,-1],[.36,-.72],[.55,-.5],[.34,-.2],[.5,.04]],[[-1,.42],[-.76,.36],[-.62,.6],[-.46,.52]],[[1,-.36],[.8,-.26],[.68,-.44],[.54,-.3]],[[-.45,-1],[-.36,-.8],[-.5,-.62]],[[.4,1],[.46,.78],[.3,.62],[.36,.5]]];
-function cracks(g,x,y,a,b,d){if(d<=0)return;g.save();g.lineJoin=g.lineCap='round';for(const[o,w,c]of[[.012,1.3,'rgba(255,250,236,.7)'],[0,1,`rgba(78,56,32,${.45+.45*d})`]]){g.strokeStyle=c;CRACK.forEach((L,i)=>{const k=clamp((d-i*.075)/.45,0,1)*(L.length-1);if(k<=0)return;g.lineWidth=Math.max(1,a*.045*w*(.45+.75*d));g.beginPath();g.moveTo(x+(L[0][0]+o)*a,y+(L[0][1]+o*2)*b);for(let q=1;q<L.length&&k>q-1;q++){const e=Math.min(1,k-q+1);g.lineTo(x+(lerp(L[q-1][0],L[q][0],e)+o)*a,y+(lerp(L[q-1][1],L[q][1],e)+o*2)*b)}g.stroke()})}g.restore()}
+function cracks(g,x,y,a,b,d,red=0){if(d<=0)return;g.save();g.lineJoin=g.lineCap='round';for(const[o,w,c]of[[.012,1.3,'rgba(255,250,236,.7)'],[0,1+red*.9,red>0?mix('#5a4326','#e3152d',Math.min(1,red*1.4)):`rgba(78,56,32,${.45+.45*d})`]]){g.strokeStyle=c;CRACK.forEach((L,i)=>{const k=clamp((d-i*.075)/.45,0,1)*(L.length-1);if(k<=0)return;g.lineWidth=Math.max(1,a*.045*w*(.45+.75*d));g.beginPath();g.moveTo(x+(L[0][0]+o)*a,y+(L[0][1]+o*2)*b);for(let q=1;q<L.length&&k>q-1;q++){const e=Math.min(1,k-q+1);g.lineTo(x+(lerp(L[q-1][0],L[q][0],e)+o)*a,y+(lerp(L[q-1][1],L[q][1],e)+o*2)*b)}g.stroke()})}g.restore()}
 /* a bar that says in words how the fondant is doing */
 function dryBar(g,x,y,w,h,f,words,tm){const c=dryC(f),hot=f<=.3,p=hot?.5+.5*Math.sin(tm*9):0;box(g,x-3-p*3,y-3-p*3,w+6+p*6,h+6+p*6,h*.5+4,hot?mix('#ffffff','#ff8d9a',p):'#fff');box(g,x,y,w,h,h*.5,'#0e1f45');g.save();g.beginPath();g.roundRect(x,y,w,h,h*.5);g.clip();g.fillStyle=c;g.fillRect(x,y,w*Math.max(.05,f),h);g.restore();if(words){let z=h*.62;g.font=`${z}px "Lilita One",system-ui`;z*=Math.min(1,(w-h*.6)/g.measureText(words).width);g.font=`${z}px "Lilita One",system-ui`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=z*.26;g.strokeStyle='#0e1f45';g.strokeText(words,x+w/2,y+h*.54);g.fillStyle='#fff';g.fillText(words,x+w/2,y+h*.54)}}
 
@@ -397,7 +400,7 @@ function mixG(j){const SPLASH=hard().splash;let a=null,turn=0,sp=0,over=0,rest=0
    const na=Math.PI*(1+clamp(.12+sp/SPLASH*.58,.12,.88));g.strokeStyle='#0e1f45';g.lineWidth=7;g.beginPath();g.moveTo(Math.cos(na)*130,25+Math.sin(na)*130);g.lineTo(Math.cos(na)*160,25+Math.sin(na)*160);g.stroke();bar(g,k,157,GOLD,'Mixed')}}}
 /* a splash costs the kitchen points; on a phone the big screen does the sums */
 let spills=0;
-function messy(){spills++;splat();sad();if(mode==='pad')tell();else spill(0)}
+function messy(){spills++;splat();feel('slip');sad();if(mode==='pad')tell();else spill(0)}
 function spill(r){S.score=Math.max(0,S.score-MESS);fx(`Messy! -${MESS}`,AT(r),.5,'#d8213f');hudUI()}
 /* batter hitting the glass: blobs land, MESSY! lands on top, and it all slides down */
 const mess={t:9,B:[],L:[]};
@@ -437,15 +440,15 @@ function ovenG(j){const t=j.t,TY=126;let inn=false,x=0,y=TY,held=false,p=0,dr=0,
    else{box(g,-134,76,268,16,6,'#0a4d57');if(!held&&y>TY-3){g.strokeStyle='#1f5fc4';g.lineWidth=8;g.lineCap='round';g.globalAlpha=.5+.5*Math.sin(tm*6);for(let i=0;i<2;i++){g.beginPath();g.moveTo(-18,66-i*16);g.lineTo(0,52-i*16);g.lineTo(18,66-i*16);g.stroke()}g.globalAlpha=1}g.save();g.translate(x,y);if(held)g.scale(1.06,1.06);pan(g,1);g.restore()}}}}
 
 /* one red flash that fades; never a strobe */
-function redFlash(){const e=$('#red');e.style.transition='none';e.style.opacity=.62;void e.offsetWidth;e.style.transition='opacity .65s ease-out';e.style.opacity=0}
-function kneadG(j){const t=j.t;let soft=j.redo?.5:0,dir=0,sq=0,n=0,good=0,bad=0;
+function redFlash(){const e=$('#red');e.style.transition='none';e.style.opacity=.34;void e.offsetWidth;e.style.transition='opacity .65s ease-out';e.style.opacity=0}
+function kneadG(j){const t=j.t;let soft=j.redo?.5:0,dir=0,sq=0,n=0,good=0,bad=0,hurt=0;
  const next=()=>{dir=(dir+2+(Math.random()*3|0))%8};next();
  return{demo:k=>[Math.cos(dir*TAU/8)*95*k,20+Math.sin(dir*TAU/8)*95*k],get msg(){return bad>0?'Wrong way!':j.redo?'Rescue! Push the stiff fondant soft again':'Push the way the arrow points'},get sub(){return bad>0?`That sets you back ${hard().back} ${hard().back===1?'push':'pushes'}`:'Slide your finger along the arrow, then lift'},
-  drop(){const dx=ptr.x-ptr.sx,dy=ptr.y-ptr.sy,l=Math.hypot(dx,dy);if(l<40)return;const c=Math.cos(Math.atan2(dy,dx)-dir*TAU/8);n++;if(c<.6){bad=1.5;soft=Math.max(0,soft-.125*hard().back);sq=0;cue('buzz');redFlash();return}const ok=c>.75;if(ok)good++;soft+=ok?.125:.05;sq=1;beep(ok?260+soft*200:150,.12,'sine',.15,ok?200:90);next();if(soft>=1)G=roll(clamp(.4+good/n*.6,0,1))},
-  up(dt){sq=Math.max(0,sq-dt*4);bad=Math.max(0,bad-dt)},
+  drop(){const dx=ptr.x-ptr.sx,dy=ptr.y-ptr.sy,l=Math.hypot(dx,dy);if(l<40)return;const c=Math.cos(Math.atan2(dy,dx)-dir*TAU/8);n++;if(c<.6){bad=1.5;hurt=1;soft=Math.max(0,soft-.125*hard().back);sq=0;cue('buzz');redFlash();return}const ok=c>.75;if(ok)good++;soft+=ok?.125:.05;sq=1;feel(ok?'good':'tap');beep(ok?260+soft*200:150,.12,'sine',.15,ok?200:90);next();if(soft>=1)G=roll(clamp(.4+good/n*.6,0,1))},
+  up(dt){sq=Math.max(0,sq-dt*4);bad=Math.max(0,bad-dt);hurt=Math.max(0,hurt-dt/1.1)},
   draw(g,tm){box(g,-165,-105,330,250,26,'#d99a5b');for(let i=0;i<5;i++)box(g,-155,-88+i*48,310,3,1,'#c4823f');const a=dir*TAU/8;g.save();g.translate(0,20);ell(g,7,12,108,86,'rgba(80,30,10,.25)');g.rotate(a);g.scale(1+sq*.14,1-sq*.12);const c=mix(mix(t.hue,'#a3917a',.6),t.hue,clamp(soft,0,1));
-    g.fillStyle=c;g.beginPath();for(let i=0;i<=40;i++){const b=i/40*TAU,r=92+Math.sin(b*3+1)*7*(1-soft)+Math.sin(b*7)*6*(1-soft);g.lineTo(Math.cos(b)*r*1.08,Math.sin(b)*r*.9)}g.fill();ell(g,-26,-28,40,18,mix(c,'#ffffff',.35));
-    g.strokeStyle=mix(c,'#0e1f45',.25);g.lineWidth=5;g.lineCap='round';for(let i=0;i<4*(1-soft);i++){g.beginPath();g.moveTo(-50+i*30,20);g.lineTo(-38+i*28,44);g.stroke()}g.restore();
+    const dough=new Path2D();g.fillStyle=c;for(let i=0;i<=40;i++){const b=i/40*TAU,r=92+Math.sin(b*3+1)*7*(1-soft)+Math.sin(b*7)*6*(1-soft);dough.lineTo(Math.cos(b)*r*1.08,Math.sin(b)*r*.9)}g.fill(dough);ell(g,-26,-28,40,18,mix(c,'#ffffff',.35));
+    g.clip(dough);g.rotate(-a);cracks(g,0,0,88,78,clamp(1-soft,0,1)*.9,hurt);g.restore();
     const o=((tm*1.6)%1)*34;g.save();g.translate(0,20);g.rotate(a);g.fillStyle='#fff';g.strokeStyle='#12306b';g.lineWidth=5;g.lineJoin='round';g.beginPath();g.moveTo(-42+o,-12);g.lineTo(16+o,-12);g.lineTo(16+o,-32);g.lineTo(58+o,0);g.lineTo(16+o,32);g.lineTo(16+o,12);g.lineTo(-42+o,12);g.closePath();g.stroke();g.fill();g.restore();bar(g,soft,155,GOLD,'Softness')}};
  function roll(q1){const B=[0,0,0,0,0,0];let y=-90;return{msg:'Roll up and down',sub:'Keep going until the whole sheet is flat',demo:k=>[0,Math.sin(k*TAU*1.5)*95],
   press(){y=clamp(ptr.y,-108,120)},
@@ -512,7 +515,7 @@ function glueG(j){const t=j.t,C=7,Rw=4,A=Array(C*Rw).fill(0);let lx,ly;const px=
   return{get msg(){return held?(spot()?(Math.abs(spot().off)<=easy?'Let go!':'Almost, move to the middle'):'Carry it to an outline'):set.every(c=>c!==null)?'All the way around!':set.every(c=>c===null)?'Drag a piece onto the cake':`${set.filter(c=>c===null).length} more to go`},get sub(){return t.fresh<.42?'It is drying, so line it up carefully':'Let go when the outline turns green'},
   press(){if(ptr.cont)return;/* still the brushing finger */back=null;/* a leaning fin can be picked up again */let k=-1;if(Math.abs(ptr.y-CYY)<80)for(let i=0;i<M;i++)if(set[i]!==null&&Math.abs(set[i])>.04&&Math.abs(ptr.x-X(i))<24)k=i;if(k>=0)set[k]=null;held={x:ptr.x,y:ptr.y};follow();beep(420,.06)},
   move(){if(held)follow()},
-  drop(){if(!held)return;const s=spot();if(s){const o=Math.max(0,Math.abs(s.off)-easy)/(34-easy);set[s.i]=Math.sign(s.off)*o*.42;beep(o?380:620,.12,'triangle',.14);if(set.every(c=>c!==null)){held=null;return done()}}else back={x:held.x,y:held.y};held=null},
+  drop(){if(!held)return;const s=spot();if(s){const o=Math.max(0,Math.abs(s.off)-easy)/(34-easy);set[s.i]=Math.sign(s.off)*o*.42;beep(o?380:620,.12,'triangle',.14);feel(o?'tap':'good');if(set.every(c=>c!==null)){held=null;return done()}}else back={x:held.x,y:held.y};held=null},
   up(dt){t0+=dt;if(back){back.x=lerp(back.x,0,1-Math.exp(-dt*10));back.y=lerp(back.y,TY,1-Math.exp(-dt*10));if(Math.abs(back.y-TY)<4)back=null}},
   draw(g,tm){const over=held&&spot();g.save();g.translate(0,CYY);tierArt(g,W*BARE,150,t,true);g.fillStyle='rgba(255,255,255,.45)';g.fillRect(-W*BARE/2,-52,W*BARE,130);if(set.some(c=>c!==null))finDraw(g,W,150,t.pts,set,true,20,false);
    for(let i=0;i<M;i++)if(set[i]===null){const on=over&&over.i===i,good=on&&Math.abs(over.off)<=easy,y0=Math.cos(X(i)/132*1.4)*22;box(g,X(i)-19,-74+y0,38,150,14,good?'rgba(47,158,87,.55)':on?'rgba(242,165,22,.55)':`rgba(31,95,196,${.16+.1*Math.sin(tm*5)})`);g.strokeStyle=good?'#2f9e57':on?'#e08a12':'#1f5fc4';g.lineWidth=on?5:3;g.setLineDash(on?[]:[8,7]);g.beginPath();g.roundRect(X(i)-19,-74+y0,38,150,14);g.stroke();g.setLineDash([])}
@@ -562,7 +565,7 @@ function fireG(j){const t=j.t,F=[[-78,36,1],[-40,30,1.35],[0,34,1.5],[40,30,1.35
 function trashG(j){if(j.t.jk===4)return fireG(j);const t=j.t,k=t.jk??[0,1,3,2,2,0][me];let x=0,y=100,held=false,gone=0;const BY=-52,WHY=[['The batter went bad','It waited too long.'],['The cake went stale','It waited too long.'],['The fondant dried out!','It is too hard to use.'],['The fondant dried out!','It is too hard to use.']][k];
  return{get msg(){return WHY?WHY[0]:'Burnt to a crisp!'},get sub(){return held&&y<20?'Let go to drop it in':(WHY?WHY[1]+' ':'')+'Drag it into the trash'},demo:q=>[0,92-130*q],
   press(){if(!ptr.cont)held=true},move(){if(held){x=clamp(ptr.x,-150,150);y=clamp(ptr.y-10,-90,120)}},
-  drop(){if(!held)return;held=false;if(y<20&&Math.abs(x)<95||Math.hypot(ptr.x,ptr.y-BY)<70){gone=.001;K.trash(0);pop('All clean!');finish(j,1);G.end=.6}},
+  drop(){if(!held)return;held=false;if(y<20&&Math.abs(x)<95||Math.hypot(ptr.x,ptr.y-BY)<70){gone=.001;K.trash(0);feel('good');pop('All clean!');finish(j,1);G.end=.6}},
   up(dt){if(!held){x=lerp(x,0,1-Math.exp(-dt*10));y=lerp(y,100,1-Math.exp(-dt*10))}},
   draw(g,tm){const near=held&&y<20;g.save();g.translate(0,BY);binArt(g,1.15,gone?0:near?1:.55+.12*Math.sin(tm*5));g.restore();if(!gone){g.save();g.translate(x,y);junkArt(g,k,near?.8:1,tm);g.restore()}}}}
 const GAMES=[mixG,stackG,glueG,cutG,kneadG,ovenG];
@@ -781,7 +784,7 @@ function callOut(id,s){const now=performance.now();if(paused||S.ready>0||now-sho
 let shoutT,lookR=-1;
 function shoutUI(m){const[,id,,k,who,r,say,to,name]=m,e=$('#shout'),pad=mode==='pad',you=pad&&to===PhoneLink.me;if(pad&&id===PhoneLink.me)return;
  chefs&&chefs.portraitK(k,e.querySelector('canvas'));e.querySelector('strong').textContent=`${who} ${you?'is calling you!':'is calling!'}`;e.querySelector('span').textContent=r<0?say:`${ROLES[r].tab}! ${!pad&&name?name+', ':''}${!pad&&name?say[0].toLowerCase()+say.slice(1):say}`;
- e.className=you?'you':'';if(pad)e.style.top=$('#say').getBoundingClientRect().top-$('#game').getBoundingClientRect().top+4+'px';else e.style.top='';e.hidden=false;void e.offsetWidth;e.classList.add('on');lookR=r;if(pad){K.help(0);try{navigator.vibrate&&navigator.vibrate([180,80,180,80,300])}catch(x){}}
+ e.className=you?'you':'';if(pad)e.style.top=$('#say').getBoundingClientRect().top-$('#game').getBoundingClientRect().top+4+'px';else e.style.top='';e.hidden=false;void e.offsetWidth;e.classList.add('on');lookR=r;if(pad){K.help(0);feel('help')}
  clearTimeout(shoutT);shoutT=setTimeout(()=>{e.hidden=true;lookR=-1},4200)}
 function heard(id,d){if(mode!=='tv'||d.role!=='pad')return;let s=seats.get(id),turn=false;if(!s){s={r:-1,p:-1,k:-1,act:0,name:'',done:0,mist:{},spl:num(d.spl,0,1e6,0),cue:Object.fromEntries(CUES.map(k=>[k,num((d.sfx||{})[k],0,1e6,0)]))};seats.set(id,s);turn=true}
  s.act=d.act===1?1:0;if(S&&d.ext){const j=S.jobs.find(j=>j&&j.trash&&j.id===d.ext);if(j&&j.t.jk===4){j.t.jk=5;turn=true}}
@@ -829,11 +832,12 @@ function padHear(d){if(mode!=='pad'||d.role!=='host')return;last1=d;if(Array.isA
    const key=a[6]||'';if(key!==t.pk){t.pk=key;t.pts=unpack(key)||outline(t.shape)}if(Array.isArray(a[7])&&!t.crook)t.crook=a[7].slice(0,13).map(v=>num(v,-99,99,0)/100);else if(t.fond==='none')t.crook=null}
   const q=S.T.slice(S.cur*TIERS,S.cur*TIERS+TIERS);S.orders[S.cur].done=q.length===TIERS&&q.every(t=>t&&t.fond==='done');
   const j=me>=0&&Array.isArray(d.j)&&d.j[me];
-  if(!j||j[0]!==cur){const had=me>=0&&S.jobs[me];if(me>=0)S.jobs[me]=null;if(had&&G&&!G.idle&&!(G.end>0)){G=null;if(!j||j[2]===2){pop(me===2||me===3?'It dried out!':'Too late!');sad()}}cur=0}
+  if(!j||j[0]!==cur){const had=me>=0&&S.jobs[me];if(me>=0)S.jobs[me]=null;if(had&&G&&!G.idle&&!(G.end>0)){G=null;if(!j||j[2]===2){feel('bad');pop(me===2||me===3?'It dried out!':'Too late!');sad()}}cur=0}
   if(j&&j[0]!==cur&&j[0]!==doneId&&S.T[j[1]]){cur=j[0];rep=null;S.jobs[me]={r:me,t:S.T[j[1]],id:j[0],at:0,dur:1,redo:j[2]===1,trash:j[2]===2,hum:0};if(j[2]===2)S.T[j[1]].jk=num(j[3],0,5)|0;else if(me===4)S.T[j[1]].clock=false}}
  const pz=paused;paused=d.ph!=='play';if(pz&&!paused)last=performance.now();padUI()}
 function padStep(dt){if(S.ready>0){const b=Math.ceil(S.ready);S.ready-=dt;if(Math.ceil(S.ready)!==b)beep(S.ready>0?440:880,.15);return}S.t=Math.max(0,S.t-dt);
  for(const t of S.T)if(t&&t.clock)t.fresh=Math.max(.02,t.fresh-dt/200);
+ {const j=S.jobs[me],t=j&&!j.trash&&(me===2||me===3)?j.t:null;if(t&&t.clock&&t.fresh<=.3){if(!t.felt){t.felt=1;feel('dry')}}else if(t)t.felt=0}
  const j=S.jobs[me];if(!G||G.idle){if(j)G=j.trash?trashG(j):GAMES[me](j);else if(!G)G=waiting()}
  if(G.end>0){G.end-=dt;if(G.end<=0)G=null}else{if(j&&!G.idle)j.hum+=dt;G.up&&G.up(dt)}}
 let uiK='';
