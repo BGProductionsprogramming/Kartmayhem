@@ -24,6 +24,7 @@ h2{margin:0;font-weight:900;font-style:italic;font-size:clamp(30px,7vw,52px);tex
 .card.driver .drive{background:#ffd23f;color:#3a2200}
 .vehSel{display:flex;gap:4px;width:100%}.vehSel button b{display:block;font-size:16px;line-height:1.1}
 .vehSel button{flex:1;min-width:0;overflow:hidden;font-size:10px!important;padding:3px 1px!important;background:rgba(0,0,0,.3);border:2px solid rgba(255,255,255,.18);color:#fff;border-radius:9px;padding:5px 2px;font-weight:800;font-size:11px;cursor:pointer;white-space:nowrap}
+.vehSel{display:grid;grid-template-columns:1fr 1fr}.vehSel button b{display:inline;margin-right:3px;font-size:13px}.vehSel button{white-space:nowrap}
 .vehSel button.on{background:var(--c);border-color:#fff}
 .card .rec{font-size:11px;font-weight:800;opacity:.85;font-variant-numeric:tabular-nums;min-height:14px}
 body.trial .rivalsOnly{display:none}
@@ -276,7 +277,7 @@ body.padmode #hudBtns{display:none!important}
     <p class="sub" id="jWait"></p>
     <div class="sub">Pick your racer</div><div id="jSlots"></div>
     <input id="jName" class="nm" maxlength="12" style="max-width:260px" placeholder="Your name">
-    <div class="vehSel" id="jVeh" style="max-width:300px"><button data-v="kart"><b>🏎</b>Kart</button><button data-v="van"><b>🚐</b>P Mobile</button><button data-v="jeep"><b>🚙</b>Crawler</button></div>
+    <div class="vehSel" id="jVeh" style="max-width:300px"><button data-v="kart"><b>🏎</b>Kart</button><button data-v="van"><b>🚐</b>P Mobile</button><button data-v="jeep"><b>🚙</b>Crawler</button><button data-v="bike"><b>🏍️</b>Bike</button></div>
     <button class="big" id="jReady">I'M READY</button>
   </div>
   <p class="help" id="jStatus"></p>
@@ -927,7 +928,7 @@ function clipPath(g){g.beginPath();g.moveTo(-6,10);g.lineTo(26,10);g.arc(26,2,8,
 
 /* ---------------- RACERS & FACES ---------------- */
 const COLORS=['#e63946','#2a9df4','#ffb703','#2ec4b6','#a0352a','#8e44ad','#f15bb5','#06a77d','#ff7f11','#3a5bd9','#7a8b99','#7cb518'];
-const racers=[{name:'You'},{name:'Turbo'},{name:'Nitro'},{name:'Zippy'},{name:'Ruby',veh:'van'},{name:'Blaze'},{name:'Rocket'},{name:'Dash',veh:'jeep'},{name:'Comet'},{name:'Bolt'},{name:'Pixel'},{name:'Ace',veh:'jeep'}].map((r,i)=>({veh:'kart',...r,color:COLORS[i],face:null,custom:false}));
+const racers=[{name:'You'},{name:'Turbo'},{name:'Nitro'},{name:'Zippy'},{name:'Ruby',veh:'van'},{name:'Blaze'},{name:'Rocket',veh:'bike'},{name:'Dash',veh:'jeep'},{name:'Comet'},{name:'Bolt'},{name:'Pixel'},{name:'Ace',veh:'jeep'}].map((r,i)=>({veh:'kart',...r,color:COLORS[i],face:null,custom:false}));
 function defaultFace(i){
   const c=mk(FS),g=c.getContext('2d');g.scale(FS/192,FS/192);
   const SK=['#f2c48d','#8d5a3b','#ffdcb5','#c98b5a','#e0ac69','#6b4226'],HR=['#3a2214','#141414','#e2b23a','#7a3b1a','#5b2c16','#b5542a','#d9d4cc'];
@@ -1166,7 +1167,9 @@ function bump(v){if(!AC||muted)return;const now=AC.currentTime;if(now-lastBump<.
 const VEH={
   kart:{top:1,  offTop:.5,  offDrag:1.1,offGrip:1,  turn:1,   grip:1,   steerRate:1,  m:1,  rad:24,label:'🏎 Kart',tag:''},
   van: {top:.97,offTop:.775,offDrag:.6, offGrip:1,  turn:1,   grip:1,   steerRate:1,  m:1.7,rad:30,label:'🚐 P Mobile', tag:' · P MOBILE'},
-  jeep:{top:.92,offTop:.9,  offDrag:.42,offGrip:1.5,turn:1.3, grip:.72, steerRate:1.7,m:1.3,rad:27,label:'🚙 Crawler',tag:' · CRAWLER'}};
+  jeep:{top:.92,offTop:.9,  offDrag:.42,offGrip:1.5,turn:1.3, grip:.72, steerRate:1.7,m:1.3,rad:27,label:'🚙 Crawler',tag:' · CRAWLER'},
+  // the motorcycle: fastest thing on the track, hopeless off it, and any knock from another vehicle throws the rider
+  bike:{top:1.28,offTop:.15,offDrag:3,  offGrip:.8, turn:1.12,grip:1.05,steerRate:1.25,m:.5,rad:19,label:'🏍️ Bike',tag:' · BIKE'}};
 const vehOf=k=>VEH[k.veh]||VEH.kart;
 
 /* ---------------- TIME TRIAL GHOSTS ---------------- */
@@ -1353,6 +1356,7 @@ function updateProgress(k){
   k.off=dist>RW/2+4;
 }
 function drive(k,dt){
+  if(k.fall)return fallStep(k,dt);
   const P=karts[0];let thr=0,st=0,wantN=false;
   const auto=k.ai||k.finished||state!=='race';
   const fx=Math.cos(k.a),fy=Math.sin(k.a),rx=-fy,ry=fx;
@@ -1366,6 +1370,11 @@ function drive(k,dt){
     st=clamp(d*2.6,-1,1);thr=1;
     const cu=CURV[(k.idx+4)%N];
     if(fs>MAX*.6&&cu>1.1)thr=0;if(fs>MAX*.5&&cu>1.6)thr=-1;
+    if(k.veh==='bike'){   // computer riders slow down early for bends and steer round traffic
+      let c=0;for(let q=4;q<=16;q+=3)c=Math.max(c,CURV[(k.idx+q)%N]);
+      if(fs>MAX*.92&&c>.6)thr=0;if(fs>MAX*.8&&c>1.1)thr=-1;
+      for(const o of karts){if(o===k||o.fall)continue;const ax=(o.x-k.x)*fx+(o.y-k.y)*fy,sx=(o.x-k.x)*rx+(o.y-k.y)*ry;
+        if(ax>0&&ax<800&&Math.abs(sx)<190){const ol=(o.x-TX[o.idx])*NX[o.idx]+(o.y-TY[o.idx])*NY[o.idx];k.laneTarget=ol>0?-RW*.33:RW*.33;k.laneT=.8;k.lane+=(k.laneTarget-k.lane)*Math.min(1,dt*2.5);if(ax<330&&Math.abs(sx)<120&&fs>Math.max(120,o.fs))thr=-1;}}}
     if(Math.abs(fs)<35&&state!=='countdown')k.stuck+=dt;else k.stuck=Math.max(0,k.stuck-dt);
     if(k.stuck>1.4){k.rev=.9;k.stuck=0;}
     if(k.rev>0){k.rev-=dt;thr=-1;st=-st;}
@@ -1481,13 +1490,14 @@ function drive(k,dt){
 function collide(){
   const P=karts[0];
   for(let i=0;i<karts.length;i++)for(let j=i+1;j<karts.length;j++){
-    const a=karts[i],b=karts[j];if(a.away||b.away)continue;const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy,RR=a.rad+b.rad;
+    const a=karts[i],b=karts[j];if(a.away||b.away||a.fall||b.fall)continue;const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy,RR=a.rad+b.rad;
     if(d2<RR*RR&&d2>.01){const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,ov=RR-d,ia=1/a.m,ib=1/b.m,it=ia+ib;
       a.x-=nx*ov*ia/it;a.y-=ny*ov*ia/it;b.x+=nx*ov*ib/it;b.y+=ny*ov*ib/it;
       const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(rv<0){const J=1.4*rv/it;a.vx+=nx*J*ia;a.vy+=ny*J*ia;b.vx-=nx*J*ib;b.vy-=ny*J*ib;
         const sa=a.star>0,sb=b.star>0;
+        if(state==='race'&&rv<-35){if(a.veh==='bike')hitKart(a,.04);if(b.veh==='bike')hitKart(b,.04);}
         if(sa!==sb&&state==='race'){const v=sa?b:a,s0=sa?a:b;if(hitKart(v,.06)){v.vx+=(v.x-s0.x)*2;v.vy+=(v.y-s0.y)*2;}}
-        const imp=-rv;if(imp>250&&state==='race'&&!sa&&!sb&&!(a.hitT>0&&b.hitT>0)){a.hitT=b.hitT=.6;const add=Math.min(.15,(imp-250)/1200);if(!(a.shield>0))a.dmg=Math.min(.6,(a.dmg||0)+add*clamp(b.m/a.m,.7,1.4));if(!(b.shield>0))b.dmg=Math.min(.6,(b.dmg||0)+add*clamp(a.m/b.m,.7,1.4));
+        const imp=-rv;if(imp>250&&state==='race'&&!sa&&!sb&&!(a.hitT>0&&b.hitT>0)){a.hitT=b.hitT=.6;const add=Math.min(.15,(imp-250)/1200);if(!(a.shield>0)&&a.veh!=='bike')a.dmg=Math.min(.6,(a.dmg||0)+add*clamp(b.m/a.m,.7,1.4));if(!(b.shield>0)&&b.veh!=='bike')b.dmg=Math.min(.6,(b.dmg||0)+add*clamp(a.m/b.m,.7,1.4));
           const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,np=1+Math.min(3,Math.floor(imp/260));for(let q=0;q<np;q++)spawnPart(cx,cy,(q%2?a:b),a,b);}
         if((a===P||b===P)&&-rv>110){bump(-rv);rumble(140,clamp(-rv/500,.3,1),.6);shake=Math.min(10,-rv/40);for(let s=0;s<6;s++)puff(a.x+nx*a.rad,a.y+ny*a.rad,(Math.random()-.5)*300,(Math.random()-.5)*300,.35,3,'255,230,120',-2,true);}}}}
   for(const k of karts)for(const s of solids){const c=contact(k,s);if(!c)continue;const [nx,ny,pen]=c;
@@ -1521,12 +1531,37 @@ function spinStep(k,dt){
   if(k.spinT<=0){k.spinT=0;k.spinLeft=null;
     const v=Math.hypot(k.vx,k.vy);k.vx=Math.cos(k.a)*v;k.vy=Math.sin(k.a)*v;}   // roll away forwards, not sideways
 }
+/* Coming off the bike: the rider is thrown, runs back, picks the bike up and rides off down the track.
+   k.x,k.y stays with the bike, so position, camera and laps follow the bike. */
+const FALL={throw:.75,run:1.25,lift:.7};
+function startFall(k,mine){
+  const v=Math.hypot(k.vx,k.vy),d=v>30?Math.atan2(k.vy,k.vx):k.a,sp=clamp(v*1.6,900,1900),off=d+(Math.random()-.5)*.7;
+  k.fall={t:0,x:k.x,y:k.y,vx:Math.cos(off)*sp,vy:Math.sin(off)*sp,a:off,spin:(Math.random()<.5?-1:1)*9,from:null};
+  k.vx*=.4;k.vy*=.4;k.fs=0;k.spinT=0;k.boost=0;k.nos=false;k.lsk=null;
+  if(mine)flash('💥 WIPEOUT!',1.4,'#ffb347');else if(partyRace()&&k.remote)flash('💥 '+k.r.name+' fell off!',1.4,k.r.color);
+  for(let q=0;q<10;q++)puff(k.x,k.y,(Math.random()-.5)*380,(Math.random()-.5)*380,.6,6,'190,170,140',12);
+}
+function fallStep(k,dt){
+  const f=k.fall,fr=Math.exp(-4*dt);f.t+=dt;
+  k.x=clamp(k.x+k.vx*dt,KR,W-KR);k.y=clamp(k.y+k.vy*dt,KR,H-KR);k.vx*=fr;k.vy*=fr;k.a+=f.spin*dt;f.spin*=Math.exp(-4.5*dt);   // the bike slides to a stop
+  for(const s of solids){const c=contact(k,s);if(c){k.x+=c[0]*c[2];k.y+=c[1]*c[2];}}
+  k.steer=k.roll=k.stuck=k.rev=0;k.itemN=null;updateProgress(k);k.bob+=dt*9;
+  if(f.t<FALL.throw){f.x=clamp(f.x+f.vx*dt,KR,W-KR);f.y=clamp(f.y+f.vy*dt,KR,H-KR);f.vx*=fr;f.vy*=fr;}
+  else{
+    if(!f.from){f.from=[f.x,f.y];f.a=Math.atan2(k.y-f.y,k.x-f.x);}
+    const q=clamp((f.t-FALL.throw)/FALL.run,0,1),bx=k.x-Math.sin(k.a)*30*CS,by=k.y+Math.cos(k.a)*30*CS;   // stop beside the bike, not on it
+    f.x=f.from[0]+(bx-f.from[0])*q;f.y=f.from[1]+(by-f.from[1])*q;
+    if(q>=1){const to=aheadOf(k),e=1-Math.exp(-9*dt);k.a+=angN(to-k.a)*e;f.a=Math.atan2(k.y-f.y,k.x-f.x);}   // swing it round to face the right way while lifting
+  }
+  if(f.t>=FALL.throw+FALL.run+FALL.lift){k.fall=null;k.a=aheadOf(k);k.vx=Math.cos(k.a)*60;k.vy=Math.sin(k.a)*60;k.safeT=2;if(k===karts[0]&&!partyRace())beep(620,.12,'triangle',.1);}
+}
 /* one place decides whether something can spin a kart out; returns true if it did */
 function hitKart(v,dmg){
-  if(v.star>0||v.safeT>0||v.finished||v.away)return false;
+  if(v.star>0||v.safeT>0||v.finished||v.away||v.fall)return false;
   const mine=v===karts[0]&&!partyRace();
   if(v.shield>0){v.shield=0;v.safeT=.8;beep(1200,.12,'triangle',.1);beep(500,.2,'triangle',.08);if(mine){flash('🛡️ BLOCKED!',1,'#7bdff2');rumble(120,.3,.6);}
     for(let q=0;q<14;q++)puff(v.x,v.y,(Math.random()-.5)*600,(Math.random()-.5)*600,.45,4,'150,225,255',-2,true);return false;}
+  if(v.veh==='bike'){startFall(v,mine);v.dmg=Math.min(.6,(v.dmg||0)+dmg);spawnPart(v.x,v.y,v,v,v);if(mine){bump(400);rumble(260,.9,.7);shake=10;}return true;}
   v.spinT=.8;v.spinLeft=null;v.spinDir=Math.random()<.5?-1:1;v.vx*=.45;v.vy*=.45;v.safeT=2;v.dmg=Math.min(.6,(v.dmg||0)+dmg);spawnPart(v.x,v.y,v,v,v);
   if(mine){bump(400);rumble(260,.9,.7);shake=10;}
   return true;}
@@ -1701,7 +1736,50 @@ function drawJeep(k){
   if(k.boost>0){g.fillStyle=`rgba(255,${150+Math.random()*80|0},40,.9)`;g.beginPath();g.moveTo(-52,-6);g.lineTo(-68-Math.random()*14,0);g.lineTo(-52,6);g.fill();}
   g.restore();
 }
+function drawBike(k){
+  const g=ctx,c=k.r.color,f=k.fall,lift=f?clamp((f.t-FALL.throw-FALL.run)/FALL.lift,0,1):1;
+  if(f){   // lying on its side: from above you see the whole profile, which narrows as it is stood up
+    g.save();g.translate(k.x+5*CS,k.y+7*CS);g.rotate(k.a);g.scale(CS,CS*(1-.7*lift));g.fillStyle='rgba(0,0,0,.28)';rr(g,-34,-16,68,34,14);g.fill();g.restore();
+    g.save();g.translate(k.x,k.y);g.rotate(k.a);g.scale(CS,CS*(1-.7*lift));
+    for(const x of [-21,21]){g.strokeStyle='#141414';g.lineWidth=6;g.beginPath();g.arc(x,6,11,0,7);g.stroke();g.strokeStyle='#8d99a6';g.lineWidth=2;g.beginPath();g.arc(x,6,6,0,7);g.stroke();
+      g.lineWidth=1;for(let q=0;q<3;q++){const w=q*1.05+k.bob*.4;g.beginPath();g.moveTo(x-Math.cos(w)*7,6-Math.sin(w)*7);g.lineTo(x+Math.cos(w)*7,6+Math.sin(w)*7);g.stroke();}}
+    g.fillStyle='#3a3f46';rr(g,-11,-2,22,14,4);g.fill();g.strokeStyle='#aab4c0';g.lineWidth=3.5;g.beginPath();g.moveTo(21,6);g.lineTo(11,-13);g.moveTo(-6,12);g.lineTo(-32,13);g.stroke();
+    g.fillStyle=c;g.beginPath();g.moveTo(-30,-9);g.lineTo(-10,-5);g.lineTo(14,-14);g.lineTo(20,-6);g.lineTo(8,3);g.lineTo(-12,3);g.closePath();g.fill();g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=1.5;g.stroke();
+    g.fillStyle='#1b1b1b';rr(g,-25,-11,17,5,2);g.fill();g.fillStyle='#1d1d1d';g.fillRect(8,-18,4,8);
+    g.restore();return;}
+  g.save();g.translate(k.x,k.y);g.scale(1.14,1.14);g.translate(-k.x,-k.y);
+  const lean=clamp((k.steer||0)*.6+(k.roll||0),-1,1)*7;
+  g.save();g.translate(k.x+6*CS,k.y+9*CS);g.rotate(k.a);g.scale(CS,CS);g.fillStyle='rgba(0,0,0,.3)';rr(g,-34,-9,70,18,9);g.fill();g.restore();
+  g.save();g.translate(k.x,k.y);g.rotate(k.a);g.scale(CS,CS);
+  g.fillStyle='#141414';rr(g,-37,-5,24,10,4);g.fill();                                          // back wheel
+  g.save();g.translate(25,0);g.rotate((k.steer||0)*.4);rr(g,-11,-4,23,8,4);g.fill();g.restore();   // front wheel
+  g.translate(0,lean*.5);
+  g.fillStyle='#9aa5b1';rr(g,-34,7,24,5,2);g.fill();rr(g,-34,-12,24,5,2);g.fill();                 // exhausts
+  g.save();g.translate(17,0);g.rotate((k.steer||0)*.4);g.strokeStyle='#30343a';g.lineWidth=4;g.beginPath();g.moveTo(-5,-20);g.lineTo(2,-9);g.lineTo(2,9);g.lineTo(-5,20);g.stroke();
+  g.fillStyle='#111';rr(g,-10,-23,10,5,2);g.fill();rr(g,-10,18,10,5,2);g.fill();g.restore();
+  const gr=g.createLinearGradient(0,-11,0,11);gr.addColorStop(0,shade(c,-.35));gr.addColorStop(.5,shade(c,.3));gr.addColorStop(1,shade(c,-.35));
+  g.fillStyle=gr;g.beginPath();g.moveTo(-32,-5);g.lineTo(-10,-8);g.quadraticCurveTo(6,-13,20,-9);g.quadraticCurveTo(31,-4,31,0);g.quadraticCurveTo(31,4,20,9);g.quadraticCurveTo(6,13,-10,8);g.lineTo(-32,5);g.closePath();g.fill();
+  g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=1.5;g.stroke();
+  g.fillStyle='#8fb3c9';g.beginPath();g.moveTo(19,-7);g.quadraticCurveTo(27,0,19,7);g.quadraticCurveTo(22,0,19,-7);g.fill();
+  g.fillStyle='#fff6d0';g.beginPath();g.ellipse(30,0,3,4,0,0,7);g.fill();g.fillStyle='#ff2a2a';g.fillRect(-34,-3,3,6);
+  g.translate(0,lean*.6);g.strokeStyle=shade(c,-.5);g.lineWidth=8;g.lineCap='round';g.beginPath();g.moveTo(-6,-13);g.lineTo(10,-19);g.moveTo(-6,13);g.lineTo(10,19);g.stroke();g.lineCap='butt';   // arms
+  g.fillStyle=shade(c,-.4);g.beginPath();g.ellipse(-8,0,11,16,0,0,7);g.fill();                     // shoulders
+  if(k.boost>0||k.nos){g.fillStyle=`rgba(255,${150+Math.random()*80|0},40,.9)`;for(const y of [-9.5,9.5]){g.beginPath();g.moveTo(-34,y-3);g.lineTo(-48-Math.random()*14,y);g.lineTo(-34,y+3);g.fill();}}
+  g.restore();g.restore();
+}
+/* the rider on foot, while the bike is down */
+function drawRunner(k){
+  const g=ctx,f=k.fall,c=k.r.color,air=f.t<FALL.throw,h=air?Math.sin(f.t/FALL.throw*Math.PI)*46*CS:0,running=!air&&f.t<FALL.throw+FALL.run,sw=running?Math.sin(f.t*22):.5;
+  g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(f.x+4*CS+h*.25,f.y+8*CS+h*.4,17*CS,13*CS,0,0,7);g.fill();
+  g.save();g.translate(f.x,f.y-h);g.rotate(f.a+(air?f.t*13:0));g.scale(CS,CS);g.lineCap='round';
+  g.strokeStyle='#22262c';g.lineWidth=9;g.beginPath();g.moveTo(-3,-7);g.lineTo(-3+sw*18,-8);g.moveTo(-3,7);g.lineTo(-3-sw*18,8);g.stroke();
+  g.strokeStyle=shade(c,-.4);g.lineWidth=8;g.beginPath();
+  if(air){g.moveTo(0,-13);g.lineTo(12,-27);g.moveTo(0,13);g.lineTo(12,27);}else if(running){g.moveTo(0,-14);g.lineTo(-sw*15,-19);g.moveTo(0,14);g.lineTo(sw*15,19);}else{g.moveTo(0,-12);g.lineTo(20,-10);g.moveTo(0,12);g.lineTo(20,10);}g.stroke();
+  g.fillStyle=c;g.beginPath();g.ellipse(0,0,11,17,0,0,7);g.fill();g.restore();g.lineCap='butt';
+  drawHead({...k,fall:null,veh:'walk',x:f.x,y:f.y-h,a:f.a});
+}
 function drawKart(k){
+  if(k.veh==='bike')return drawBike(k);
   if(k.veh==='van')return drawVan(k);
   if(k.veh==='jeep')return drawJeep(k);
   const g=ctx;
@@ -1723,8 +1801,9 @@ function drawKart(k){
   g.restore();
 }
 function drawHead(k){
+  if(k.fall)return drawRunner(k);
   const g=ctx,fx=Math.cos(k.a),fy=Math.sin(k.a),b=Math.sin(k.bob)*1.6;
-  const lean=(k.veh==='jeep'?(k.roll||0)*4.5:0)*CS,bk=(k.veh==='van'?12:k.veh==='jeep'?4:6)*CS,hx=k.x-fx*bk-Math.sin(k.a)*lean,hy=k.y-fy*bk+Math.cos(k.a)*lean-(k.veh==='van'?16:12)*CS+b*CS,R=23*CS*clamp(.26/cam.z,1,1.3);
+  const lean=(k.veh==='jeep'?(k.roll||0)*4.5:0)*CS,bk=(k.veh==='van'?12:k.veh==='jeep'?4:k.veh==='bike'?13:6)*CS,hx=k.x-fx*bk-Math.sin(k.a)*lean,hy=k.y-fy*bk+Math.cos(k.a)*lean-(k.veh==='van'?16:k.veh==='bike'?6:12)*CS+b*CS,R=(k.veh==='bike'?17.5:k.veh==='walk'?19:23)*CS*clamp(.26/cam.z,1,1.3);
   g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.arc(hx+5,hy+14,R-2,0,7);g.fill();
   g.fillStyle=k.r.color;g.beginPath();g.arc(hx,hy,R,0,7);g.fill();
   g.save();g.beginPath();g.arc(hx,hy,R-4,0,7);g.clip();g.drawImage(k.r.face,hx-R+4,hy-R+4,(R-4)*2,(R-4)*2);g.restore();
