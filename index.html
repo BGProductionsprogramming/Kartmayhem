@@ -271,7 +271,7 @@ body.padmode #hudBtns{display:none!important}
     <p class="sub" id="jWait"></p>
     <div class="sub">Pick your racer</div><div id="jSlots"></div>
     <input id="jName" class="nm" maxlength="12" style="max-width:260px" placeholder="Your name">
-    <div class="vehSel" id="jVeh" style="max-width:300px"><button data-v="kart"><b>🏎</b>Kart</button><button data-v="van"><b>🚐</b>Sienna</button><button data-v="jeep"><b>🚙</b>Jeep</button></div>
+    <div class="vehSel" id="jVeh" style="max-width:300px"><button data-v="kart"><b>🏎</b>Kart</button><button data-v="van"><b>🚐</b>PATY<br>Mobile</button><button data-v="jeep"><b>🚙</b>Carlos<br>Crawler</button></div>
     <button class="big" id="jReady">I'M READY</button>
   </div>
   <p class="help" id="jStatus"></p>
@@ -922,7 +922,7 @@ function clipPath(g){g.beginPath();g.moveTo(-6,10);g.lineTo(26,10);g.arc(26,2,8,
 
 /* ---------------- RACERS & FACES ---------------- */
 const COLORS=['#e63946','#2a9df4','#ffb703','#2ec4b6','#a0352a','#8e44ad','#f15bb5','#06a77d','#ff7f11','#3a5bd9','#7a8b99','#7cb518'];
-const racers=[{name:'You'},{name:'Turbo'},{name:'Nitro'},{name:'Zippy'},{name:'Sienna',veh:'van'},{name:'Blaze'},{name:'Rocket'},{name:'Dash',veh:'jeep'},{name:'Comet'},{name:'Bolt'},{name:'Pixel'},{name:'Ace',veh:'jeep'}].map((r,i)=>({veh:'kart',...r,color:COLORS[i],face:null,custom:false}));
+const racers=[{name:'You'},{name:'Turbo'},{name:'Nitro'},{name:'Zippy'},{name:'Ruby',veh:'van'},{name:'Blaze'},{name:'Rocket'},{name:'Dash',veh:'jeep'},{name:'Comet'},{name:'Bolt'},{name:'Pixel'},{name:'Ace',veh:'jeep'}].map((r,i)=>({veh:'kart',...r,color:COLORS[i],face:null,custom:false}));
 function defaultFace(i){
   const c=mk(FS),g=c.getContext('2d');g.scale(FS/192,FS/192);
   const SK=['#f2c48d','#8d5a3b','#ffdcb5','#c98b5a','#e0ac69','#6b4226'],HR=['#3a2214','#141414','#e2b23a','#7a3b1a','#5b2c16','#b5542a','#d9d4cc'];
@@ -965,7 +965,8 @@ const IDB={db:null,open(){if(this.p)return this.p;this.p=new Promise(res=>{try{c
 function rosterJSON(){return JSON.stringify(racers.map(r=>({name:r.name,veh:r.veh,face:r.custom?r.face.toDataURL('image/jpeg',0.88):null})));}
 function save(){const j=rosterJSON();try{localStorage.setItem('mkm_v1',j)}catch(e){}IDB.set('roster',j);}
 function applyFace(i,src,done){const im=new Image();im.onload=()=>{const c=mk(FS);c.getContext('2d').drawImage(im,0,0,FS,FS);racers[i].face=c;racers[i].custom=true;buildCards();if(done)done();};im.src=src;}
-function applyRoster(s){if(!Array.isArray(s))return false;s.forEach((d,i)=>{if(!racers[i]||!d)return;if(d.name)racers[i].name=String(d.name).slice(0,12);if(VEH[d.veh])racers[i].veh=d.veh;if(d.face)applyFace(i,d.face);});buildCards();return true;}
+const newName=(i,n)=>i===4&&n==='Sienna'?'Ruby':n;   // rosters saved before the van was renamed
+function applyRoster(s){if(!Array.isArray(s))return false;s.forEach((d,i)=>{if(!racers[i]||!d)return;if(d.name)racers[i].name=newName(i,String(d.name).slice(0,12));if(VEH[d.veh])racers[i].veh=d.veh;if(d.face)applyFace(i,d.face);});buildCards();return true;}
 async function loadSaved(){let s=null;try{s=JSON.parse(localStorage.getItem('mkm_v1')||'null')}catch(e){}
   if(!Array.isArray(s)){try{s=JSON.parse(await IDB.get('roster')||'null')}catch(e){}}
   if(Array.isArray(s))applyRoster(s);
@@ -977,10 +978,10 @@ async function cloudInit(){if(cloudReady)return !!cloudDb;cloudReady=true;if(!(w
 async function cloudLoad(){if(!await cloudInit())return;
   try{const snap=await withTimeout(cloudDb.collection('roster').get(),10000);if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;
     // first time in the cloud: copy this device's saved roster up (only real, server-confirmed emptiness)
-    if(!snap.docs.length){const defNames=['You','Turbo','Nitro','Zippy','Sienna','Blaze','Rocket','Dash','Comet','Bolt','Pixel','Ace'];
+    if(!snap.docs.length){const defNames=['You','Turbo','Nitro','Zippy','Ruby','Blaze','Rocket','Dash','Comet','Bolt','Pixel','Ace'];
       for(let i=0;i<racers.length;i++){const r=racers[i];if(r.custom||r.name!==defNames[i])await cloudSave(i,!!r.custom);}return;}
     let changed=false;for(const d of snap.docs){const i=+String(d.id).replace(/\D/g,'');const v=d.data();if(!racers[i]||!v)continue;
-      if(v.name){racers[i].name=String(v.name).slice(0,12);changed=true;}if(VEH[v.veh])racers[i].veh=v.veh;racers[i].faceId=v.face||null;
+      if(v.name){racers[i].name=newName(i,String(v.name).slice(0,12));changed=true;}if(VEH[v.veh])racers[i].veh=v.veh;racers[i].faceId=v.face||null;
       if(v.face)applyFace(i,'/_blob/'+v.face,save);else if(v.custom===false&&racers[i].custom){racers[i].face=defaultFace(i);racers[i].custom=false;}}
     if(changed){buildCards();save();}}catch(e){}}
 async function cloudSave(i,faceChanged){if(!await cloudInit()||!cloudDb)return;const r=racers[i];
@@ -1001,7 +1002,7 @@ function buildCards(){
     const c=document.createElement('div');c.className='card';c.style.setProperty('--c',r.color);
     const tr=opt.mode==='trial',pick=tr||opt.mode==='cup',lock=opt.mode==='cup'&&cupLive(cup),rec=(ghostStore()[ghostKey(opt.laps)]||{})[i];
     if(pick&&i===driver)c.classList.add('driver');
-    c.innerHTML=`<div class="tag">${pick?'PLAYER '+(i+1):(i===0?'PLAYER 1':'RIVAL '+i)}${(VEH[r.veh]||VEH.kart).tag}</div><div class="face"><img alt=""><div class="cam">📷 ${r.custom?'CHANGE':'ADD'}</div></div><input class="nm" maxlength="10"><div class="vehSel">${Object.keys(VEH).map(v=>`<button data-v="${v}" class="${r.veh===v?'on':''}"><b>${VEH[v].label.split(' ')[0]}</b>${VEH[v].label.split(' ')[1]}</button>`).join('')}</div>${tr?`<div class="rec">${rec?'⏱ '+fmt(rec.time):'no time yet'}</div>`:lock&&cup.pts[i]?`<div class="rec">🏆 ${cupPts(cup,i)} pts</div>`:''}${pick&&(!lock||i===driver)?`<button class="drive">${i===driver?'✓ DRIVING':'DRIVE'}</button>`:''}<div class="mini">${r.custom?'<button class="rs">Reset face</button>':''}</div>`;
+    c.innerHTML=`<div class="tag">${pick?'PLAYER '+(i+1):(i===0?'PLAYER 1':'RIVAL '+i)}${(VEH[r.veh]||VEH.kart).tag}</div><div class="face"><img alt=""><div class="cam">📷 ${r.custom?'CHANGE':'ADD'}</div></div><input class="nm" maxlength="10"><div class="vehSel">${Object.keys(VEH).map(v=>`<button data-v="${v}" class="${r.veh===v?'on':''}"><b>${VEH[v].label.split(' ')[0]}</b>${VEH[v].label.split(' ').slice(1).join('<br>')}</button>`).join('')}</div>${tr?`<div class="rec">${rec?'⏱ '+fmt(rec.time):'no time yet'}</div>`:lock&&cup.pts[i]?`<div class="rec">🏆 ${cupPts(cup,i)} pts</div>`:''}${pick&&(!lock||i===driver)?`<button class="drive">${i===driver?'✓ DRIVING':'DRIVE'}</button>`:''}<div class="mini">${r.custom?'<button class="rs">Reset face</button>':''}</div>`;
     c.querySelectorAll('.vehSel button').forEach(b=>b.addEventListener('click',()=>{r.veh=b.dataset.v;persist(i,false);buildCards();newRace(true);}));
     const dv=c.querySelector('.drive');if(dv)dv.addEventListener('click',()=>{driver=i;buildCards();});
     c.querySelector('img').src=r.face.toDataURL('image/png');
@@ -1159,8 +1160,8 @@ function bump(v){if(!AC||muted)return;const now=AC.currentTime;if(now-lastBump<.
 // top: road top speed · offTop/offDrag/offGrip: off-track behaviour · turn/grip/steerRate: handling · m: weight
 const VEH={
   kart:{top:1,  offTop:.5,  offDrag:1.1,offGrip:1,  turn:1,   grip:1,   steerRate:1,  m:1,  rad:24,label:'🏎 Kart',tag:''},
-  van: {top:.97,offTop:.775,offDrag:.6, offGrip:1,  turn:1,   grip:1,   steerRate:1,  m:1.7,rad:30,label:'🚐 Sienna', tag:' · SIENNA'},
-  jeep:{top:.92,offTop:.9,  offDrag:.42,offGrip:1.5,turn:1.3, grip:.72, steerRate:1.7,m:1.3,rad:27,label:'🚙 Jeep',tag:' · JEEP'}};
+  van: {top:.97,offTop:.775,offDrag:.6, offGrip:1,  turn:1,   grip:1,   steerRate:1,  m:1.7,rad:30,label:'🚐 PATY Mobile', tag:' · PATY'},
+  jeep:{top:.92,offTop:.9,  offDrag:.42,offGrip:1.5,turn:1.3, grip:.72, steerRate:1.7,m:1.3,rad:27,label:'🚙 Carlos Crawler',tag:' · CARLOS'}};
 const vehOf=k=>VEH[k.veh]||VEH.kart;
 
 /* ---------------- TIME TRIAL GHOSTS ---------------- */
@@ -1408,7 +1409,7 @@ function drive(k,dt){
   if(k.away)k.itemN=null;   // a phone that comes back restarts its press counter
   else{const n=k.remote?(remoteIn.get(k.remote)||{}).i|0:k===P&&!k.ai?tk.item:0;if(k.itemN!=null&&(k.remote?n>k.itemN:n!==k.itemN))useItem(k);k.itemN=n;}
   if(state==='countdown'){thr=0;st=0;}
-  if(k.spinT>0){k.spinT-=dt;thr=0;st=0;k.a+=11*dt*(k.spinDir||1);}
+  if(k.spinT>0){thr=0;st=0;spinStep(k,dt);}
   const boosting=k.boost>0;
   // nitro: burns fast whenever it's held, but only boosts on the track
   const nosHeld=wantN&&k.nitro>0&&state==='race'&&thr>=0;
@@ -1504,13 +1505,24 @@ let debris=[],presents=[],presentT=4,shots=[],slicks=[];
 /* Items held from presents: one at a time, used with the ITEM button. Order matters: phones get the item as an index into ITEM_IDS. */
 const ITEMS={snow:{icon:'❄️',name:'SNOWBALL'},oil:{icon:'🛢️',name:'OIL SLICK'},shield:{icon:'🛡️',name:'SHIELD'}},ITEM_IDS=['',...Object.keys(ITEMS)];
 const forwardOf=k=>[Math.cos(k.a),Math.sin(k.a)];
+/* A spin always ends with the kart pointing down the track. The turn needed for that is worked out when it starts,
+   and is topped up as the kart slides, so there is no snap at the end. */
+const aheadOf=k=>{const i=(k.idx+9)%N;return Math.atan2(TY[i]-k.y,TX[i]-k.x);};
+function spinStep(k,dt){
+  const to=aheadOf(k),dir=k.spinDir||1;
+  if(k.spinLeft==null){let d=angN(to-k.a)*dir;if(d<0)d+=Math.PI*2;k.spinLeft=(d+(d<Math.PI?Math.PI*2:0))*dir;k.spinTo=to;}   // at least half a turn, at most one and a half
+  k.spinLeft+=angN(to-k.spinTo);k.spinTo=to;
+  const q=Math.min(1,dt/k.spinT),t=k.spinLeft*q;k.a+=t;k.spinLeft-=t;k.spinT-=dt;
+  if(k.spinT<=0){k.spinT=0;k.spinLeft=null;
+    const v=Math.hypot(k.vx,k.vy);k.vx=Math.cos(k.a)*v;k.vy=Math.sin(k.a)*v;}   // roll away forwards, not sideways
+}
 /* one place decides whether something can spin a kart out; returns true if it did */
 function hitKart(v,dmg){
   if(v.star>0||v.safeT>0||v.finished||v.away)return false;
   const mine=v===karts[0]&&!partyRace();
   if(v.shield>0){v.shield=0;v.safeT=.8;beep(1200,.12,'triangle',.1);beep(500,.2,'triangle',.08);if(mine){flash('🛡️ BLOCKED!',1,'#7bdff2');rumble(120,.3,.6);}
     for(let q=0;q<14;q++)puff(v.x,v.y,(Math.random()-.5)*600,(Math.random()-.5)*600,.45,4,'150,225,255',-2,true);return false;}
-  v.spinT=.8;v.spinDir=Math.random()<.5?-1:1;v.vx*=.45;v.vy*=.45;v.safeT=2;v.dmg=Math.min(.6,(v.dmg||0)+dmg);spawnPart(v.x,v.y,v,v,v);
+  v.spinT=.8;v.spinLeft=null;v.spinDir=Math.random()<.5?-1:1;v.vx*=.45;v.vy*=.45;v.safeT=2;v.dmg=Math.min(.6,(v.dmg||0)+dmg);spawnPart(v.x,v.y,v,v,v);
   if(mine){bump(400);rumble(260,.9,.7);shake=10;}
   return true;}
 function useItem(k){
@@ -1632,7 +1644,7 @@ function step(dt){
 
 /* ---------------- RENDER ---------------- */
 function drawVan(k){
-  const g=ctx,c='#a0352a';   // the van is always the red Sienna, whoever drives it
+  const g=ctx,c='#a0352a';   // the van is always the red PATY Mobile, whoever drives it
   g.save();g.translate(k.x+7*CS,k.y+10*CS);g.rotate(k.a);g.scale(CS,CS);g.fillStyle='rgba(0,0,0,.32)';rr(g,-48,-25,100,52,14);g.fill();g.restore();
   g.save();g.translate(k.x,k.y);g.rotate(k.a);g.scale(CS,CS);
   g.fillStyle='#141414';rr(g,-38,-27,20,8,3);g.fill();rr(g,-38,19,20,8,3);g.fill();
