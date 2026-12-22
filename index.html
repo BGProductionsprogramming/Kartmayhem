@@ -271,7 +271,7 @@ body.padmode #hudBtns{display:none!important}
     <p class="sub" id="jWait"></p>
     <div class="sub">Pick your racer</div><div id="jSlots"></div>
     <input id="jName" class="nm" maxlength="12" style="max-width:260px" placeholder="Your name">
-    <div class="vehSel" id="jVeh" style="max-width:300px"><button data-v="kart"><b>🏎</b>Kart</button><button data-v="van"><b>🚐</b>PATY<br>Mobile</button><button data-v="jeep"><b>🚙</b>Carlos<br>Crawler</button></div>
+    <div class="vehSel" id="jVeh" style="max-width:300px"><button data-v="kart"><b>🏎</b>Kart</button><button data-v="van"><b>🚐</b>P Mobile</button><button data-v="jeep"><b>🚙</b>Crawler</button></div>
     <button class="big" id="jReady">I'M READY</button>
   </div>
   <p class="help" id="jStatus"></p>
@@ -1002,7 +1002,7 @@ function buildCards(){
     const c=document.createElement('div');c.className='card';c.style.setProperty('--c',r.color);
     const tr=opt.mode==='trial',pick=tr||opt.mode==='cup',lock=opt.mode==='cup'&&cupLive(cup),rec=(ghostStore()[ghostKey(opt.laps)]||{})[i];
     if(pick&&i===driver)c.classList.add('driver');
-    c.innerHTML=`<div class="tag">${pick?'PLAYER '+(i+1):(i===0?'PLAYER 1':'RIVAL '+i)}${(VEH[r.veh]||VEH.kart).tag}</div><div class="face"><img alt=""><div class="cam">📷 ${r.custom?'CHANGE':'ADD'}</div></div><input class="nm" maxlength="10"><div class="vehSel">${Object.keys(VEH).map(v=>`<button data-v="${v}" class="${r.veh===v?'on':''}"><b>${VEH[v].label.split(' ')[0]}</b>${VEH[v].label.split(' ').slice(1).join('<br>')}</button>`).join('')}</div>${tr?`<div class="rec">${rec?'⏱ '+fmt(rec.time):'no time yet'}</div>`:lock&&cup.pts[i]?`<div class="rec">🏆 ${cupPts(cup,i)} pts</div>`:''}${pick&&(!lock||i===driver)?`<button class="drive">${i===driver?'✓ DRIVING':'DRIVE'}</button>`:''}<div class="mini">${r.custom?'<button class="rs">Reset face</button>':''}</div>`;
+    c.innerHTML=`<div class="tag">${pick?'PLAYER '+(i+1):(i===0?'PLAYER 1':'RIVAL '+i)}${(VEH[r.veh]||VEH.kart).tag}</div><div class="face"><img alt=""><div class="cam">📷 ${r.custom?'CHANGE':'ADD'}</div></div><input class="nm" maxlength="10"><div class="vehSel">${Object.keys(VEH).map(v=>`<button data-v="${v}" class="${r.veh===v?'on':''}"><b>${VEH[v].label.split(' ')[0]}</b>${VEH[v].label.split(' ').slice(1).join(' ')}</button>`).join('')}</div>${tr?`<div class="rec">${rec?'⏱ '+fmt(rec.time):'no time yet'}</div>`:lock&&cup.pts[i]?`<div class="rec">🏆 ${cupPts(cup,i)} pts</div>`:''}${pick&&(!lock||i===driver)?`<button class="drive">${i===driver?'✓ DRIVING':'DRIVE'}</button>`:''}<div class="mini">${r.custom?'<button class="rs">Reset face</button>':''}</div>`;
     c.querySelectorAll('.vehSel button').forEach(b=>b.addEventListener('click',()=>{r.veh=b.dataset.v;persist(i,false);buildCards();newRace(true);}));
     const dv=c.querySelector('.drive');if(dv)dv.addEventListener('click',()=>{driver=i;buildCards();});
     c.querySelector('img').src=r.face.toDataURL('image/png');
@@ -1160,8 +1160,8 @@ function bump(v){if(!AC||muted)return;const now=AC.currentTime;if(now-lastBump<.
 // top: road top speed · offTop/offDrag/offGrip: off-track behaviour · turn/grip/steerRate: handling · m: weight
 const VEH={
   kart:{top:1,  offTop:.5,  offDrag:1.1,offGrip:1,  turn:1,   grip:1,   steerRate:1,  m:1,  rad:24,label:'🏎 Kart',tag:''},
-  van: {top:.97,offTop:.775,offDrag:.6, offGrip:1,  turn:1,   grip:1,   steerRate:1,  m:1.7,rad:30,label:'🚐 PATY Mobile', tag:' · PATY'},
-  jeep:{top:.92,offTop:.9,  offDrag:.42,offGrip:1.5,turn:1.3, grip:.72, steerRate:1.7,m:1.3,rad:27,label:'🚙 Carlos Crawler',tag:' · CARLOS'}};
+  van: {top:.97,offTop:.775,offDrag:.6, offGrip:1,  turn:1,   grip:1,   steerRate:1,  m:1.7,rad:30,label:'🚐 P Mobile', tag:' · P MOBILE'},
+  jeep:{top:.92,offTop:.9,  offDrag:.42,offGrip:1.5,turn:1.3, grip:.72, steerRate:1.7,m:1.3,rad:27,label:'🚙 Crawler',tag:' · CRAWLER'}};
 const vehOf=k=>VEH[k.veh]||VEH.kart;
 
 /* ---------------- TIME TRIAL GHOSTS ---------------- */
@@ -1644,7 +1644,7 @@ function step(dt){
 
 /* ---------------- RENDER ---------------- */
 function drawVan(k){
-  const g=ctx,c='#a0352a';   // the van is always the red PATY Mobile, whoever drives it
+  const g=ctx,c='#a0352a';   // the van is always the red P Mobile, whoever drives it
   g.save();g.translate(k.x+7*CS,k.y+10*CS);g.rotate(k.a);g.scale(CS,CS);g.fillStyle='rgba(0,0,0,.32)';rr(g,-48,-25,100,52,14);g.fill();g.restore();
   g.save();g.translate(k.x,k.y);g.rotate(k.a);g.scale(CS,CS);
   g.fillStyle='#141414';rr(g,-38,-27,20,8,3);g.fill();rr(g,-38,19,20,8,3);g.fill();
