@@ -123,6 +123,11 @@ body.padmode #hudBtns{display:none!important}
 .realsw{position:absolute;top:0;bottom:0;margin:0;width:50%;height:100%;padding:0;touch-action:none;cursor:pointer;background:transparent;display:block}
 .hsw{position:fixed;top:0;left:0;margin:0;opacity:0;pointer-events:none;z-index:-1}
 #swL{left:0}#swR{right:0}
+.tvCols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px;width:min(860px,100%)}
+.tvCard{background:rgba(12,6,3,.82);border-radius:18px;padding:16px 18px;font-size:15px;line-height:1.4}
+.tvCard h3{margin:0 0 4px;font-size:20px;font-weight:900;color:#ffd23f}.tvCard p{margin:0 0 8px;opacity:.85}
+.tvCard ol,.tvCard ul{margin:0 0 12px;padding-left:20px}.tvCard li{margin:6px 0}
+.tvUrl{display:block;color:#7bed9f;font-size:17px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 .lab{display:flex;flex-direction:column;gap:10px;width:min(520px,100%)}
 .labRow{display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(255,255,255,.1);border-radius:14px;padding:12px 14px;font-weight:700;font-size:15px}
 .labRow small{display:block;opacity:.65;font-weight:600;font-size:12px;margin-top:2px}
@@ -182,6 +187,7 @@ body.padmode #hudBtns{display:none!important}
   <p class="cupNote" id="cupNote"></p>
   <button class="big" id="go">START RACE ▶</button>
   <div class="row"><button class="big" id="hostBtn" style="font-size:18px;padding:12px 22px;background:linear-gradient(#7bed9f,#2ec4b6);box-shadow:0 6px 0 #1b7f74">📺 HOST PARTY</button><button class="big" id="joinBtn" style="font-size:18px;padding:12px 22px;background:linear-gradient(#a0c4ff,#3a86ff);box-shadow:0 6px 0 #1d4fae;color:#fff">📱 JOIN PARTY</button></div>
+  <button class="ghost" id="tvBtn" style="font-size:16px;padding:10px 20px">📺 Play on TV</button>
   <button class="ghost" id="cupReset" hidden style="font-size:14px;padding:8px 14px">↺ Start a new tournament</button>
   <div class="row" id="trialRow"><button class="ghost" id="viewTimes" style="font-size:14px;padding:8px 14px">🏆 Best times</button><button class="ghost" id="clearTimes" style="font-size:14px;padding:8px 14px">🗑 Reset all times</button></div>
   <p class="help">Keyboard: ← → steer · ↑ / W gas · ↓ / S / Space brake &amp; powerslide · P pause · M mute<br>Controller / Steam Deck: left stick steer · RT gas · LT brake · X/RB nitro · Y/LB item · Start pause · Keyboard: Shift nitro · E item<br>Touch: point the stick (left thumb) where you want to go — or pick the slider, right thumb gas / brake. Hit the yellow arrows for a boost! Presents hold stars, repairs, snowballs ❄️, oil 🛢️ and shields 🛡️.</p>
@@ -192,6 +198,21 @@ body.padmode #hudBtns{display:none!important}
   <div id="resList"></div>
   <div id="best"></div>
   <div class="row"><button class="big" id="again">RACE AGAIN</button><button class="ghost" id="toMenu">MENU</button></div>
+</div></div>
+
+<div id="tv" class="screen hidden"><div class="inner">
+  <h2>PLAY ON TV</h2>
+  <div class="tvCols">
+    <div class="tvCard"><h3>🎉 With friends</h3><p>The TV shows the race. Every phone is a controller.</p>
+      <ol><li>Open this address on the TV, or on a computer plugged into it:<b class="tvUrl" id="tvUrl"></b></li><li>Pick <b>HOST PARTY</b> there.</li><li>Scan the code on the TV with each phone.</li></ol>
+      <button class="ghost" id="tvHost">This is the TV: host here</button></div>
+    <div class="tvCard"><h3>📱 On your own</h3><p>Show this phone's screen on the TV and turn it sideways.</p>
+      <ul><li id="tvIos"><b>iPhone or iPad:</b> open Control Center, tap <b>Screen Mirroring</b>, then pick your TV. It needs an Apple TV or a TV with AirPlay.</li>
+        <li id="tvAnd"><b>Android:</b> open Quick Settings, tap <b>Cast</b> or <b>Smart View</b>, then pick your TV.</li>
+        <li><b>Any TV:</b> plug in a phone-to-HDMI adapter. This has the least delay.</li></ul>
+      <p>Phone and TV must be on the same Wi-Fi to mirror.</p></div>
+  </div>
+  <button class="big" id="tvBack">BACK</button>
 </div></div>
 
 <div id="lab" class="screen hidden"><div class="inner">
@@ -1843,23 +1864,25 @@ addEventListener('gamepadconnected',e=>{toast('🎮 Controller connected');lastI
 addEventListener('gamepaddisconnected',()=>toast('🎮 Controller disconnected'));
 addEventListener('touchstart',()=>{if(lastInput!=='touch'){lastInput='touch';refreshTouchUI();setPadFocus(null);}},{passive:true});
 function refreshTouchUI(){touchEl.classList.toggle('on',playing&&(isPad()||(isTouch&&lastInput!=='pad'&&!isHost())));document.body.classList.toggle('touchctl',touchEl.classList.contains('on'));document.body.classList.toggle('stickctl',touchEl.classList.contains('on')&&opt.ctrl==='stick');}
-function openScreen(){for(const id of ['pause','results','lab','party','join','menu']){const el=$('#'+id);if(!el.classList.contains('hidden'))return el;}return null;}
+function openScreen(){for(const id of ['pause','results','lab','tv','party','join','menu']){const el=$('#'+id);if(!el.classList.contains('hidden'))return el;}return null;}
 function setPadFocus(el){if(padFocus)padFocus.classList.remove('padfocus');padFocus=el;if(el){el.classList.add('padfocus');el.scrollIntoView({block:'nearest',inline:'nearest'});}}
 function navItems(scr){return [...scr.querySelectorAll('button,input.nm')].filter(e=>e.offsetParent!==null);}
 function navMove(dx,dy){const scr=openScreen();if(!scr)return;const items=navItems(scr);if(!items.length)return;
-  if(!padFocus||!items.includes(padFocus)){setPadFocus(scr.querySelector('#go,#again,#resume,#labBack')||items[0]);return;}
+  if(!padFocus||!items.includes(padFocus)){setPadFocus(scr.querySelector('#go,#again,#resume,#labBack,#tvBack')||items[0]);return;}
   const r0=padFocus.getBoundingClientRect(),cx=r0.left+r0.width/2,cy=r0.top+r0.height/2;let best=null,bs=1e9;
   for(const e of items){if(e===padFocus)continue;const r=e.getBoundingClientRect(),vx=r.left+r.width/2-cx,vy=r.top+r.height/2-cy,along=vx*dx+vy*dy;
     if(along<=4)continue;const perp=Math.abs(vx*dy-vy*dx),sc=along+perp*2.2;if(sc<bs){bs=sc;best=e;}}
   if(best){setPadFocus(best);beep(900,.03,'sine',.04);}}
 function navBack(){if(!$('#pause').classList.contains('hidden'))return togglePause();
   if(!$('#results').classList.contains('hidden'))return $('#toMenu').click();
+  if(!$('#tv').classList.contains('hidden'))return $('#tvBack').click();
   if(!$('#lab').classList.contains('hidden'))return $('#labBack').click();}
 function padStart(){const scr=openScreen();
   if(scr&&scr.id==='menu')return $('#go').click();
   if(scr&&scr.id==='party')return $('#pStart').click();
   if(scr&&scr.id==='results')return $('#again').click();
   if(scr&&scr.id==='lab')return $('#labBack').click();
+  if(scr&&scr.id==='tv')return $('#tvBack').click();
   togglePause();}
 function padPoll(dt){
   const gps=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const g of gps)if(g&&g.connected&&g.buttons.length){gp=g;break}
@@ -1899,7 +1922,7 @@ const isHost=()=>!!(party&&party.role==='host');
 const isPad=()=>!!(party&&party.role==='pad');
 const partyRace=()=>isHost()&&party.phase==='race';
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
-function show(id){for(const s of ['menu','results','pause','lab','party','join'])$('#'+s).classList.toggle('hidden',s!==id);}
+function show(id){for(const s of ['menu','results','pause','lab','tv','party','join'])$('#'+s).classList.toggle('hidden',s!==id);}
 function newCode(){const L='BCDFGHJKLMNPQRSTVWXZ';let c='';for(let i=0;i<4;i++)c+=L[(Math.random()*L.length)|0];return c;}
 const cleanName=s=>String(s||'').replace(/[^\p{L}\p{N} ._'-]/gu,'').trim().slice(0,12);
 
@@ -2192,6 +2215,10 @@ function showResults(){
 function togglePause(){if(state!=='race'&&state!=='countdown')return;paused=!paused;$('#pause').classList.toggle('hidden',!paused);setPlaying(!paused);if(paused)$('#hudBtns').classList.remove('on');}
 function toggleMute(){muted=!muted;$('#bMute').textContent=muted?'🔇':'🔊';musicUpdateGain();}
 $('#go').addEventListener('click',startRace);
+// a web page can't start screen mirroring itself, so this explains both ways; the phone's own kind is listed first
+$('#tvBtn').addEventListener('click',()=>{const own=defaultJoinUrl();$('#tvUrl').textContent=/tinyurl/.test(own)?'bgproductionsprogramming.github.io/Kartmayhem':own;
+  if(/Android/i.test(navigator.userAgent))$('#tvIos').before($('#tvAnd'));show('tv');$('#tv').scrollTop=0;});
+$('#tvBack').addEventListener('click',()=>show('menu'));$('#tvHost').addEventListener('click',hostParty);
 $('#openLab').addEventListener('click',()=>{initAudio();$('#menu').classList.add('hidden');$('#lab').classList.remove('hidden');
   const m=navigator.userAgent.match(/OS (\d+)_(\d+)/);$('#vibNote').textContent=canVib?'Supported on this device':'Not supported in this browser';
   $('#labInfo').textContent=(m?'Detected iOS '+m[1]+'.'+m[2]+' · ':'')+(canVib?'Vibration API available':'No Vibration API (normal on iPhone)');});
