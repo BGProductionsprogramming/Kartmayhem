@@ -1,4 +1,4 @@
-/* The nine party bakers: 3D bodies, arms and tools with an ink outline, wearing the original drawn heads, necks and collars (from bakers2d.js),
+/* The party bakers: 3D bodies, arms and tools with an ink outline, wearing the original drawn heads, necks and collars (from bakers2d.js),
    which always face the players. Units: one pixel of the original picture; the chin is (0,0,0), y up, z towards the viewer.
    Same doors as bakers2d.js, which is the stand-in when a device has no WebGL. */
 window.makeChefs3D=function(roles){
@@ -37,7 +37,7 @@ window.makeChefs3D=function(roles){
  const caps=(r,k,a=.18)=>r*Math.sqrt(Math.max(.02,1-Math.pow(1-Math.min(1,Math.min(k,1-k)/a),2)));
 
  /* ---------- bodies ---------- */
- function makeBody(d){const g=new T.Group(),K=d.big?.9:.72,v=d.v,n=d.n,sk=d.dark?TAN:SKIN,prof=(d.big?[[-17,16],[-15.5,34],[-11,58],[-3,78],[10,88],[24,91]]:[[-19,14],[-17,30],[-10,56],[0,76],[12,87],[26,91]]).concat([[52,87],[90,89],[135,93]]).map(([y,w])=>new T.Vector2(-(y+v),w*K)),c=new T.SplineCurve(prof),LL=Array.from({length:61},(_,i)=>c.getPoint(i/60));
+ function makeBody(d){const g=new T.Group(),K=d.big?.9:.72,v=d.v,n=d.n,sk=d.skin||(d.dark?TAN:SKIN),prof=(d.big?[[-17,16],[-15.5,34],[-11,58],[-3,78],[10,88],[24,91]]:[[-19,14],[-17,30],[-10,56],[0,76],[12,87],[26,91]]).concat([[52,87],[90,89],[135,93]]).map(([y,w])=>new T.Vector2(-(y+v),w*K)),c=new T.SplineCurve(prof),LL=Array.from({length:61},(_,i)=>c.getPoint(i/60));
   const w=y=>{if(y>=LL[0].x)return LL[0].y;for(let i=1;i<61;i++)if(LL[i].x<=y){const a=LL[i-1],b=LL[i];return lerp(a.y,b.y,(a.x-y)/((a.x-b.x)||1))}return LL[60].y},dz=y=>lerp(.8,.56,ss(-v+36,-v+4,y)),at=(a,y,o=0)=>{const r=w(y);return[n+Math.sin(a)*(r+o),y,Math.cos(a)*(r*dz(y)+o)-6]},Y0=LL[0].x,Y1=LL[60].x;
   put(g,sheet(40,26,(u,q)=>at(u*TAU+PI,lerp(Y1,Y0,q)),true,false),CREAM);
   /* apron: a padded bib, waist down, and straps */
@@ -50,7 +50,7 @@ window.makeChefs3D=function(roles){
   return{g,K,at,w,sh:s=>[n+s*78*K,-v-22,-6]}}
 
  /* ---------- arms ---------- */
- function makeArm(d,s,body){const f=new T.Group(),K=d.big?1:.82,R=18.5*K,sl=Tube(22,16),sk=d.dark?TAN:SKIN;put(f,sl.g,CREAM);const cuff=put(f,lathe([[R*.6,-7],[R*1.06,-7],[R*1.16,-4],[R*1.16,5],[R*1.02,8],[R*.6,8]],22),CREAM);const h=new T.Group();f.add(h);const bare=new T.Group(),mitt=new T.Group();h.add(bare,mitt);
+ function makeArm(d,s,body){const f=new T.Group(),K=d.big?1:.82,R=18.5*K,sl=Tube(22,16),sk=d.skin||(d.dark?TAN:SKIN);put(f,sl.g,CREAM);const cuff=put(f,lathe([[R*.6,-7],[R*1.06,-7],[R*1.16,-4],[R*1.16,5],[R*1.02,8],[R*.6,8]],22),CREAM);const h=new T.Group();f.add(h);const bare=new T.Group(),mitt=new T.Group();h.add(bare,mitt);
   ball(bare,sk,0,11,0,16*K,16*K,12*K);for(let i=0;i<3;i++)put(bare,cord([[(i-1)*8.6*K,17*K,3],[(i-1)*9.4*K,27*K,5],[(i-1)*8.4*K,31*K,13],[(i-1)*7.4*K,25*K,17]],k=>caps(6*K,k,.3),12,10),sk,0,0,0,2.1);put(bare,cord([[-s*8*K,6*K,6],[-s*16*K,13*K,10],[-s*14*K,22*K,15]],k=>caps(6*K,k,.3),12,10),sk,0,0,0,2.1);
   put(mitt,sheet(24,14,(u,q)=>{const a=u*TAU,r=19*K*(q<.72?1+.08*Math.sin(q*3):Math.sqrt(Math.max(0,1-((q-.72)/.28)**2))*1.06);return[Math.sin(a)*r,lerp(-2,42*K,q),Math.cos(a)*r*.66]},true,false),RED);put(mitt,cord([[-s*10*K,10,5],[-s*21*K,20*K,9],[-s*21*K,30*K,12]],k=>caps(8.5*K,k,.34),12,12),RED);put(mitt,lathe([[14*K,-6],[21*K,-6],[21.5*K,4],[14*K,4]],22),'#f6dfca',0,0,0,3);
   const S=V(),E=V(),H=V(),q0=new T.Quaternion(),dir=V(),up=V(0,1,0),p1=V(),p2=V();

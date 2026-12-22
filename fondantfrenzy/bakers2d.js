@@ -1,4 +1,4 @@
-/* The nine party bakers, using the original artwork for every head. Bodies, arms and tools are drawn to match.
+/* The party bakers: nine from the original artwork, then four drawn to match. Bodies, arms and tools are drawn to match.
    Units: one pixel of the original picture. Each baker is placed by the chin: chin = (0,0), y grows downward.
    makeChefs(roles) -> {canvas, walk, spot, draw(w,h,dpr,t,state), portrait(i,canvas), setFace(i,canvas|null), cast, wear(i,k)} */
 window.PARTY=[
@@ -11,12 +11,16 @@ window.PARTY=[
  {name:'Karlita',id:'c_w',x:279.0,y:305.75,w:207.0,h:206.5,c:[361,484],n:5,v:33,eyes:[[334,421,16,16],[382,420,17,16]]},
  {name:'Geoff',id:'d_m',x:75.0,y:1180.25,w:158.25,h:191.5,c:[172,1345],n:-10,v:28,big:1,eyes:[[150,1266,14,15],[199,1267,14,15]]},
  {name:'Mindita',id:'d_w',x:290.0,y:1173.0,w:166.25,h:175.0,c:[358,1344],n:0,v:31,dark:1,eyes:[[331,1277,17,16],[384,1283,17,16]]},
- {name:'Dara',id:'e_w',x:79.25,y:591.5,w:195.25,h:243.75,c:[163,768],n:6,v:35,eyes:[[136,708,17,16],[186,708,17,16]]}];
+ {name:'Dara',id:'e_w',x:79.25,y:591.5,w:195.25,h:243.75,c:[163,768],n:6,v:35,eyes:[[136,708,17,16],[186,708,17,16]]},
+ {name:'Patricia',id:'f_w',x:295.5,y:300.25,w:144.0,h:185.75,c:[361,484],n:5,v:33,eyes:[[334,421,16,16],[382,420,17,16]]},
+ {name:'Javier',id:'f_m',x:88.75,y:12.75,w:184.25,h:210.25,c:[187,222],n:0,v:21,big:1,eyes:[[160,153,16,16],[213,152,16,16]]},
+ {name:'Carlos',id:'g_m',x:76.75,y:1180.25,w:158.25,h:168.5,c:[138,1345],n:10,v:28,big:1,skin:'#ec9a5c',eyes:[[111,1267,14,15],[160,1266,14,15]]},
+ {name:'Minda',id:'g_w',x:270.0,y:1126.5,w:209.75,h:219.75,c:[365,1344],n:0,v:31,eyes:[[331,1277,17,16],[384,1283,17,16]]}];
 window.makeChefs=function(roles){
  const TAU=Math.PI*2,INK='#19110c',CREAM='#fce6cf',SHADE='#c8a68a',NAVY='#22323f',SKIN='#fcae6c',TAN='#fb9f4c',LW=4.4;
  const cv=document.createElement('canvas'),g=cv.getContext('2d'),lerp=(a,b,k)=>a+(b-a)*k;
  const pics=PARTY.map(p=>{const i=new Image();i.src='heads/'+p.id+'.webp';return i});
- const sit=roles.map((_,i)=>i);/* which of the nine sits in each of the game's places */
+ const sit=roles.map((_,i)=>i);/* which baker sits in each of the game's places */
  const C=roles.map(()=>({busy:0,cheer:0,f:null,photo:null})),B=roles.map((_,r)=>r);
  let q=g;
  const ink=(fill,lw=LW,c=INK)=>{if(fill){q.fillStyle=fill;q.fill()}if(lw){q.strokeStyle=c;q.lineWidth=lw;q.lineJoin=q.lineCap='round';q.stroke()}};
@@ -26,7 +30,7 @@ window.makeChefs=function(roles){
 
  /* ---------- body ---------- */
  /* neck, with the chin's shadow across it */
- function neck(d){const v=d.v,n=d.n,w=d.big?28:19,t=d.big?-24:-16,u=d.dark?TAN:SKIN;const sh=()=>poly([[n-w,t],[n+w,t],[n+w-1,v-14],[n+6,v+3],[n-6,v+3],[n-w+1,v-14]]);sh();ink(u,0);q.save();sh();q.clip();oval(n-3,d.big?-6:-3,w*1.5,d.big?19:17,-.08);ink(d.dark?'#ec8636':'#f58d4a',0);q.restore();
+ function neck(d){const v=d.v,n=d.n,w=d.big?28:19,t=d.big?-24:-16,u=d.skin||(d.dark?TAN:SKIN);const sh=()=>poly([[n-w,t],[n+w,t],[n+w-1,v-14],[n+6,v+3],[n-6,v+3],[n-w+1,v-14]]);sh();ink(u,0);q.save();sh();q.clip();oval(n-3,d.big?-6:-3,w*1.5,d.big?19:17,-.08);ink(d.dark?'#ec8636':'#f58d4a',0);q.restore();
   for(const s of[-1,1])line([[n+s*w,t],[n+s*w,v-10]],INK,3.8)}
  function torso(d){const k=d.big?.88:.7,v=d.v,X=x=>d.n+x*k;q.save();
   poly([[X(-26),v-34],[X(-58),v-22,X(-84),v-12],[X(-116),v+6,X(-126),v+130],[X(126),v+130],[X(116),v+6,X(84),v-12],[X(58),v-22,X(26),v-34]]);ink(CREAM);
@@ -44,7 +48,7 @@ window.makeChefs=function(roles){
  function head(d,i,t,ph){q.save();q.translate(-d.c[0],-d.c[1]);
   if(ph){oval(d.c[0],d.c[1]-78,64,80);q.save();q.clip();q.drawImage(ph,d.c[0]-82,d.c[1]-168,164,184);q.restore();ink(0)}
   else{const im=pics[PARTY.indexOf(d)];if(im.complete&&im.naturalWidth)q.drawImage(im,d.x,d.y,d.w,d.h);
-   const b=(t*.29+i*.37)%1;if(b<.032)for(const[x,y,a,h]of d.eyes){oval(x,y,a+1.5,h+2);ink(d.dark?TAN:SKIN,0);q.beginPath();q.ellipse(x,y-1,a,h*.45,0,.12*Math.PI,.88*Math.PI);ink(0,4)}}q.restore()}
+   const b=(t*.29+i*.37)%1;if(b<.032)for(const[x,y,a,h]of d.eyes){oval(x,y,a+1.5,h+2);ink(d.skin||(d.dark?TAN:SKIN),0);q.beginPath();q.ellipse(x,y-1,a,h*.45,0,.12*Math.PI,.88*Math.PI);ink(0,4)}}q.restore()}
  /* ---------- arms: a soft sleeve, a cuff and a hand ---------- */
  function arm(d,s,hx,hy,o={}){const k=d.big?.88:.7,sx=d.n+s*94*k,sy=d.v+26,out=o.out==null?34:o.out,ex=lerp(sx,hx,.45)+s*out,ey=lerp(sy,hy,.62)+(o.drop==null?16:o.drop),W=d.big?38:31,a=Math.atan2(hy-ey,hx-ex),cx=hx-Math.cos(a)*15,cy=hy-Math.sin(a)*15;
   const p=()=>{q.beginPath();q.moveTo(sx,sy);q.quadraticCurveTo(ex,ey,cx,cy)};q.lineCap=q.lineJoin='round';
@@ -52,7 +56,7 @@ window.makeChefs=function(roles){
   q.save();q.lineCap='butt';p();q.strokeStyle=INK;q.lineWidth=W+LW*2;q.stroke();oval(sx,sy,W/2+LW,W/2+LW);q.fillStyle=INK;q.fill();p();q.strokeStyle=CREAM;q.lineWidth=W;q.stroke();oval(sx,sy,W/2,W/2);q.fillStyle=CREAM;q.fill();q.restore();
   q.save();q.translate(cx,cy);q.rotate(a);poly([[-6,-W/2-2],[7,-W/2-2],[10,0,7,W/2+2],[-6,W/2+2],[-3,0,-6,-W/2-2]]);ink(CREAM);q.restore();
   if(o.mitt)mitt(hx,hy,a,s)}
- function hand(d,x,y,a,s,o){const c=d.dark?TAN:SKIN;q.save();q.translate(x,y);q.rotate(a);oval(4,0,21,18);ink(c);if(o.flat){for(let i=-1;i<2;i++)line([[14,i*8],[24,i*8.5]],INK,2.8)}else{poly([[2,-s*4],[14,-s*20,24,-s*8],[22,s*2,8,s*2]],0);ink(c,3.4);line([[17,s*4],[23,s*5]],'#d96f2c',2.6);line([[14,s*10],[20,s*12]],'#d96f2c',2.6)}q.restore()}
+ function hand(d,x,y,a,s,o){const c=d.skin||(d.dark?TAN:SKIN);q.save();q.translate(x,y);q.rotate(a);oval(4,0,21,18);ink(c);if(o.flat){for(let i=-1;i<2;i++)line([[14,i*8],[24,i*8.5]],INK,2.8)}else{poly([[2,-s*4],[14,-s*20,24,-s*8],[22,s*2,8,s*2]],0);ink(c,3.4);line([[17,s*4],[23,s*5]],'#d96f2c',2.6);line([[14,s*10],[20,s*12]],'#d96f2c',2.6)}q.restore()}
  function mitt(x,y,a,s){q.save();q.translate(x,y);q.rotate(a);poly([[-14,-20],[22,-26,34,-8],[38,12,18,20],[0,24,-14,20]]);ink('#d8412f');poly([[-2,-s*16],[4,-s*38,18,-s*32],[26,-s*24,16,-s*14]]);ink('#d8412f');line([[-4,-10],[16,8]],'#a92a20',2.4);line([[8,-14],[24,4]],'#a92a20',2.4);poly([[-20,-21],[-8,-21],[-8,21],[-20,21]]);ink('#f2d9c2',3.6);q.restore()}
 
  /* ---------- tools and food, resting on the counter at y=0 of the bench ---------- */

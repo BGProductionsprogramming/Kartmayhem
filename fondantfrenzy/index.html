@@ -31,7 +31,7 @@ button:disabled{opacity:.5}
 .who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:520px;margin:auto}
 .who button{padding:0 0 6px;border-radius:18px;overflow:hidden;background:var(--cream);color:var(--ink);font:400 20px/1.2 "Lilita One",system-ui;display:block}
 .who canvas{width:100%;display:block;margin-bottom:5px}.who .on{background:var(--butter);box-shadow:0 0 0 5px var(--butter)}
-.who button{position:relative}.who button:disabled{opacity:.5}.who small{position:absolute;inset:8px 0 auto;font:900 16px/1.2 Nunito,sans-serif}
+.who button:last-child:nth-child(3n+1){grid-column:2}.who button{position:relative}.who button:disabled{opacity:.5}.who small{position:absolute;inset:8px 0 auto;font:900 16px/1.2 Nunito,sans-serif}
 #cooks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:520px;margin:auto}
 #cooks button{background:var(--cream);color:var(--ink);border-radius:14px;font-size:17px;padding:8px 2px}#cooks .on{background:var(--butter);box-shadow:0 0 0 4px #fff}
 #wherP{min-height:2.6em}
@@ -149,7 +149,7 @@ const ROLES=[
  {id:'cut',tab:'Cut',job:'Cutter',how:'Hold the knife handle and cut along the blue line',c:'#d59a0b',dur:9,par:8.5},
  {id:'knead',tab:'Knead',job:'Kneader',how:'Push the dough, then roll it flat',c:'#2f66c4',dur:11,par:11},
  {id:'oven',tab:'Oven',job:'Oven baker',how:'Slide the pan in. Take it out when the arrow is on green',c:'#d9487d',dur:7,par:7}];
-/* six places in the kitchen; c.k says which of the nine party bakers stands in each */
+/* six places in the kitchen; c.k says which of the party bakers stands in each */
 const crew=ROLES.map((_,i)=>({k:i,name:PARTY[i].name,face:null,custom:false,i}));
 const base=p=>PARTY[crew[p].k].name;let myK=0;
 /* me: the station this player is at. myP: which baker they are. at[p]: the station baker p is at, or -1 when off duty */
@@ -181,7 +181,7 @@ function shuffleCrew(keep){const used=new Set(keep.map(p=>crew[p].k)),free=PARTY
 function whoGrid(b,now,off,pick){b.textContent='';PARTY.forEach((c,k)=>{const x=document.createElement('button'),f=mk(FS);chefs.portraitK(k,f);x.append(f,c.name);const no=off.includes(k);x.disabled=no;if(no){const t=document.createElement('small');t.textContent='Taken';x.append(t)}x.className=k===now?'on':'';x.setAttribute('aria-pressed',k===now);x.onclick=()=>pick(k);b.append(x)})}
 const setFace=(i,c)=>{crew[i].custom=!!c;crew[i].face=c||cartoon(i);if(chefs)chefs.setFace(i,c)};
 function save(){if(mode!=='solo')return;try{localStorage.setItem('mkitchen_v2',JSON.stringify({me:myP,who:myK,staff,lim,speed,hand}))}catch(e){}}
-try{const s=JSON.parse(localStorage.getItem('mkitchen_v2')||localStorage.getItem('mkitchen_v1'));if(s){me=myP=clamp(s.me|0,0,5);myK=clamp(s.who|0,0,8);staff=clamp(s.staff|0||6,1,6);if(LIMITS[s.lim])lim=s.lim;speed=+s.speed||1;hand=s.hand===-1?-1:1}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('mkitchen_v2')||localStorage.getItem('mkitchen_v1'));if(s){me=myP=clamp(s.me|0,0,5);myK=clamp(s.who|0,0,PARTY.length-1);staff=clamp(s.staff|0||6,1,6);if(LIMITS[s.lim])lim=s.lim;speed=+s.speed||1;hand=s.hand===-1?-1:1}}catch(e){}
 
 /* ---------- sound ---------- */
 let ac;function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
