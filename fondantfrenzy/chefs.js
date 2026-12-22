@@ -114,11 +114,12 @@ window.makeChefs=function(roles){
   c.head.position.y=hop*1.2+b*.035*Math.abs(s)+Math.sin(t*2.2+i+.5)*.02;c.head.rotation.set(.05+b*.1-q*.16,Math.sin(t*.7+i*2)*.2*(1-b*.6),b*.05*s+q*.1*Math.sin(t*9+i));
   const bl=(t*.31+i*.37)%1;c.eyes.forEach(e=>e.scale.y=bl<.035?.12:1);c.irises.forEach(e=>e.position.set(Math.sin(t*.6+i*1.7)*.035*(1-b),-.045*b,0))}
  let lt=0,cw=0,ch=0;const size=(w,h,d)=>{const a=Math.round(w*d),b=Math.round(h*d);if(a!==cw||b!==ch){cw=a;ch=b;rd.setPixelRatio(1);rd.setSize(a,b,false)}cam.right=w;cam.top=h;cam.updateProjectionMatrix()};
- return{canvas:rd.domElement,
+ const walk_=[],spot_=[];
+ return{canvas:rd.domElement,/* who is on the move and where, for footsteps */walk:walk_,spot:spot_,
   draw(w,h,d,t,st){const dt=Math.min(.1,Math.max(0,t-lt));lt=t;size(w,h,d);const R=Math.min(w/15.4,h/9.4),cy=h*.6;occ.visible=true;occ.scale.set(w*2,h,1);occ.position.set(w/2,h-cy-h/2,R*1.22);
    const mid=(C.length-1)/2,sx=r=>w*(st.pos[r]+.5)/C.length,gy=h-(cy-R*2.14);
    B.forEach((b,r)=>{b.g.visible=true;b.g.position.set(sx(r),gy,0);b.g.scale.setScalar(R);b.g.rotation.set(.07,(mid-st.pos[r])*.06,0);if(!st.at.includes(r)){const q=REST[r];b.tool.position.set(q[0],q[1],q[2]);b.tool.rotation.set(0,0,q[3])}});
-   C.forEach((c,p)=>{const r=st.at[p];if(!(r>=0)){c.g.visible=false;c.f=null;return}const to=(st.pos[r]+.5)/C.length;if(c.f==null)c.f=to;const gap=to-c.f,go=Math.sign(gap)*Math.min(Math.abs(gap),dt*.55);c.f+=go;const walk=Math.abs(gap)>.004;
+   C.forEach((c,p)=>{const r=st.at[p];if(!(r>=0)){walk_[p]=false;c.g.visible=false;c.f=null;return}const to=(st.pos[r]+.5)/C.length;if(c.f==null)c.f=to;const gap=to-c.f,go=Math.sign(gap)*Math.min(Math.abs(gap),dt*.55);c.f+=go;const walk=Math.abs(gap)>.004;walk_[p]=walk;spot_[p]=c.f;
     c.g.visible=true;c.g.position.set(w*c.f,gy+(walk?Math.abs(Math.sin(t*11))*R*.22:0),walk?-R*2.4:0);c.g.scale.setScalar(R*(r===st.me?1.05:1));c.g.rotation.set(.07,(mid-(c.f*C.length-.5))*.06+(walk?Math.sign(gap)*.5:0),walk?-Math.sign(gap)*.08:0);pose(c,r,t,st.busy[r]&&!walk,st.cheer,dt)});rd.render(scene,cam);return rd.domElement},
   portrait(i,cv){const n=cv.width;size(n,n,1);occ.visible=false;C.forEach((c,k)=>c.g.visible=k===i);B.forEach(b=>b.g.visible=false);const c=C[i];c.g.position.set(n/2,n*.4,0);c.g.scale.setScalar(n*.265);c.g.rotation.set(.05,.18,0);const old=[c.busy,c.cheer];c.busy=0;c.cheer=0;pose(c,i,.4+i,false,false,0);c.eyes.forEach(e=>e.scale.y=1);rd.render(scene,cam);[c.busy,c.cheer]=old;const g=cv.getContext('2d'),bg=g.createRadialGradient(n*.5,n*.4,4,n*.5,n*.5,n*.7);bg.addColorStop(0,'#fff');bg.addColorStop(1,roles[i].c);g.fillStyle=bg;g.fillRect(0,0,n,n);g.drawImage(rd.domElement,0,0)},
   setFace(i,f){const c=C[i];c.own.visible=!f;c.photo.visible=!!f;c.skull.scale.set(f?.86:1,f?1.08:1,1);c.skull.position.y=f?.12:0;c.hat.position.y=f?.76:.62;c.hat.scale.setScalar(f?.96:1);if(c.tex){c.tex.dispose();c.tex=null}if(!f){c.skin.color.copy(c.base);return}
