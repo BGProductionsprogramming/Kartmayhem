@@ -1168,8 +1168,8 @@ const VEH={
   kart:{top:1,  offTop:.5,  offDrag:1.1,offGrip:1,  turn:1,   grip:1,   steerRate:1,  m:1,  rad:24,label:'🏎 Kart',tag:''},
   van: {top:.97,offTop:.775,offDrag:.6, offGrip:1,  turn:1,   grip:1,   steerRate:1,  m:1.7,rad:30,label:'🚐 P Mobile', tag:' · P MOBILE'},
   jeep:{top:.92,offTop:.9,  offDrag:.42,offGrip:1.5,turn:1.3, grip:.72, steerRate:1.7,m:1.3,rad:27,label:'🚙 Crawler',tag:' · CRAWLER'},
-  // the motorcycle: fastest thing on the track, with the best grip, about like a kart off it, and any knock from another vehicle throws the rider
-  bike:{top:1.28,offTop:.42,offDrag:1.1,offGrip:1.4,turn:1.25,grip:1.6, steerRate:1.4,m:.5,rad:19,label:'🏍️ Bike',tag:' · BIKE'}};
+  // the motorcycle: fastest thing on the track, with the best grip, about like a kart off it, and the second knock from another vehicle throws the rider
+  bike:{top:1.45,acc:1.3,offTop:.37,offDrag:1.1,offGrip:1.4,turn:1.25,grip:1.6, steerRate:1.4,m:.5,rad:19,label:'🏍️ Bike',tag:' · BIKE'}};
 const vehOf=k=>VEH[k.veh]||VEH.kart;
 
 /* ---------------- TIME TRIAL GHOSTS ---------------- */
@@ -1424,6 +1424,8 @@ function drive(k,dt){
   else{const n=k.remote?(remoteIn.get(k.remote)||{}).i|0:k===P&&!k.ai?tk.item:0;if(k.itemN!=null&&(k.remote?n>k.itemN:n!==k.itemN))useItem(k);k.itemN=n;}
   if(state==='countdown'){thr=0;st=0;}
   if(k.spinT>0){thr=0;st=0;spinStep(k,dt);}
+  if(k.wob&&Math.random()<.14)puff(k.x-fx*30*CS,k.y-fy*30*CS,-fx*40,-fy*40,.8,5,'120,120,120',16,true);   // smoking: one more hit and they're off
+  if(k.wobT>0){k.wobT-=dt;k.a+=Math.sin(k.wobT*32)*k.wobT*4*dt;}
   const boosting=k.boost>0;
   // nitro: burns fast whenever it's held, but only boosts on the track
   const nosHeld=wantN&&k.nitro>0&&state==='race'&&thr>=0;
@@ -1435,7 +1437,7 @@ function drive(k,dt){
   if(k.nos)max*=1.35;
   if(k.star>0){if(Math.random()<.7)puff(k.x+(Math.random()-.5)*50*CS,k.y+(Math.random()-.5)*50*CS,0,0,.5,4,`${Math.random()*255|0},${Math.random()*255|0},${150+Math.random()*105|0}`,2,true);}
   max*=1-.4*(k.dmg||0);   // damage slows the car
-  if(thr>0){if(fs<max)fs=Math.min(max,fs+ACC*(boosting?1.7:1)*(k.nos?1.9:1)*(1-.3*(k.dmg||0))*dt);}
+  if(thr>0){if(fs<max)fs=Math.min(max,fs+ACC*(V.acc||1)*(boosting?1.7:1)*(k.nos?1.9:1)*(1-.3*(k.dmg||0))*dt);}
   else if(thr<0){if(fs>20)fs-=BRAKE*Math.min(1,-thr)*dt;else fs=Math.max(-MAX*.35,fs-ACC*.6*dt);}
   if(fs>max)fs-=(fs-max)*2.5*dt;
   fs*=1-(k.off?V.offDrag:.3)*dt;
@@ -1561,7 +1563,12 @@ function hitKart(v,dmg){
   const mine=v===karts[0]&&!partyRace();
   if(v.shield>0){v.shield=0;v.safeT=.8;beep(1200,.12,'triangle',.1);beep(500,.2,'triangle',.08);if(mine){flash('🛡️ BLOCKED!',1,'#7bdff2');rumble(120,.3,.6);}
     for(let q=0;q<14;q++)puff(v.x,v.y,(Math.random()-.5)*600,(Math.random()-.5)*600,.45,4,'150,225,255',-2,true);return false;}
-  if(v.veh==='bike'){startFall(v,mine);v.dmg=Math.min(.6,(v.dmg||0)+dmg);spawnPart(v.x,v.y,v,v,v);if(mine){bump(400);rumble(260,.9,.7);shake=10;}return true;}
+  if(v.veh==='bike'&&!v.wob){   // first knock: a wobble and a warning. The second one throws the rider.
+    v.wob=true;v.wobT=.8;v.safeT=1;v.vx*=.8;v.vy*=.8;   // the short grace stops one crash counting twice
+    if(mine){flash('⚠️ 1 HIT LEFT!',1.2,'#ffd23f');bump(250);rumble(180,.6,.6);shake=6;}
+    else if(partyRace()&&v.remote)flash('⚠️ '+v.r.name+': 1 hit left!',1.1,v.r.color);
+    return true;}
+  if(v.veh==='bike'){v.wob=false;v.wobT=0;startFall(v,mine);v.dmg=Math.min(.6,(v.dmg||0)+dmg);spawnPart(v.x,v.y,v,v,v);if(mine){bump(400);rumble(260,.9,.7);shake=10;}return true;}
   v.spinT=.8;v.spinLeft=null;v.spinDir=Math.random()<.5?-1:1;v.vx*=.45;v.vy*=.45;v.safeT=2;v.dmg=Math.min(.6,(v.dmg||0)+dmg);spawnPart(v.x,v.y,v,v,v);
   if(mine){bump(400);rumble(260,.9,.7);shake=10;}
   return true;}
@@ -1619,7 +1626,7 @@ function openPresent(k){
   // back of the pack: more stars and snowballs. Leader: more oil and shields. Battered cars: more repairs.
   const star=Math.random()<.08+.4*rf,fix=!star&&Math.random()<((k.dmg||0)>.25?.45:.15),it=star||fix?null:(()=>{const a=.2+.5*rf,b=.5-.35*rf,r=Math.random();return r<a?'snow':r<a+b?'oil':'shield';})();
   for(let q=0;q<18;q++)puff(k.x,k.y,(Math.random()-.5)*600,(Math.random()-.5)*600,.6,4,star?`${200+Math.random()*55|0},${180+Math.random()*75|0},60`:'120,255,160',-2,true);
-  const mine=k===P&&!partyRace();
+  const mine=k===P&&!partyRace();if(fix)k.wob=false;   // a repair also gives a bike its second chance back
   if(star){k.star=6;k.dmg=Math.max(0,(k.dmg||0)-.15);if(mine||partyRace())starJingle();if(mine){flash('⭐ STAR POWER!',1.6,'#ffd23f');rumble(300,.6,.8);}else if(partyRace())flash('⭐ '+k.r.name+' has STAR POWER!',1.6,'#ffd23f');}
   else if(it){k.item=it;k.itemT=0;const I=ITEMS[it];if(mine){flash(I.icon+' '+I.name,1.2,'#bfe9ff');beep(700,.1,'triangle',.1);beep(1050,.16,'triangle',.08);rumble(120,.3,.5);}}
   else{k.dmg=0;k.nitro=1;if(mine){flash('🔧 REPAIRED + NITRO',1.4,'#7bed9f');beep(880,.15,'triangle',.1);beep(1320,.2,'triangle',.08);rumble(150,.3,.5);}else if(partyRace())flash('🔧 '+k.r.name+' repaired',1.2,'#7bed9f');}
@@ -1944,7 +1951,8 @@ function hud(time){
   if(!pr){const bw=124,by=T+62;ctx.fillStyle='rgba(0,0,0,.45)';rr(ctx,cx-62,by,bw,14,7);ctx.fill();
     const ng=ctx.createLinearGradient(cx-62,0,cx+62,0);ng.addColorStop(0,'#3a86ff');ng.addColorStop(1,'#9bd1ff');ctx.fillStyle=ng;rr(ctx,cx-60,by+2,Math.max(0,(bw-4)*P.nitro),10,5);ctx.fill();
     ctx.font=`900 10px ${FONT}`;ctx.fillStyle='#fff';ctx.fillText('NITRO',cx,by+11);
-    if((P.dmg||0)>.02){ctx.font=`800 13px ${FONT}`;ctx.fillStyle=P.dmg>.35?'#ff6b6b':'#ffd23f';ctx.fillText('🔧 damage '+Math.round(P.dmg/.6*100)+'%',cx,by+30);}}
+    if(P.wob){ctx.font=`800 14px ${FONT}`;ctx.fillStyle='#ffd23f';ctx.fillText('⚠️ 1 hit left',cx,by+30);}
+    else if((P.dmg||0)>.02){ctx.font=`800 13px ${FONT}`;ctx.fillStyle=P.dmg>.35?'#ff6b6b':'#ffd23f';ctx.fillText('🔧 damage '+Math.round(P.dmg/.6*100)+'%',cx,by+30);}}
   if(!isPad()){const tn=$('#tN');if(tn)tn.style.setProperty('--n',(P.nitro||0).toFixed(2));}
   if(!pr){setItemBtn(P.item);if(P.item&&lastInput!=='touch'){const y=T+100;   // touch players see it on the ITEM button
     ctx.fillStyle='rgba(0,0,0,.5)';rr(ctx,cx-26,y,52,52,14);ctx.fill();ctx.strokeStyle='#ffd23f';ctx.lineWidth=3;ctx.stroke();ctx.font=`30px ${FONT}`;ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(ITEMS[P.item].icon,cx,y+37);
