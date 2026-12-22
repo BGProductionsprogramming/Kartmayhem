@@ -437,7 +437,7 @@ const $=s=>document.querySelector(s);
 const DECK=/[?&]deck\b/.test(location.search);document.documentElement.classList.toggle('deck',DECK);
 const cv=$('#c'),ctx=cv.getContext('2d');
 let DPR=1,CW=0,CH=0,SAFE={t:0,r:0,b:0,l:0};
-const W=4500,H=4500,RW=460,MAX=950,ACC=820,BRAKE=1600,TURN=3.3,CS=2.8,KR=24*CS,FS=192;
+const W=4500,H=4500,RW=600,LANE=RW/3,MAX=950,ACC=820,BRAKE=1600,TURN=3.3,CS=2.8,KR=24*CS,FS=192;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const angN=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -458,18 +458,18 @@ addEventListener('resize',resize);resize();
 // Keep parallel stretches of road at least .2 apart, and don't let the road cross itself: lap progress assumes it never does.
 const TRACKS={
   // simple loop: long top straight, two wide right-hand corners, one gentle dip between the candles and the books
-  coffee:{name:'Coffee Table',icon:'☕',ground:'dark',kerb:'#d62828',pads:[.06,.30,.55,.80],
+  coffee:{name:'Coffee Table',icon:'☕',ground:'dark',kerb:'#d62828',start:78,pads:[.06,.24,.49,.74],
     pts:[[.14,.30],[.32,.25],[.55,.27],[.78,.24],[.88,.38],[.88,.62],[.81,.84],[.65,.87],[.50,.795],[.35,.87],[.19,.85],[.11,.62]],
     solids:[{t:'vase',x:W*.55,y:H*.12,r:150*1.25,rot:0,ext:640},
       {t:'tray',x:W*.33,y:H*.47,box:true,hw:200*1.25,hh:200*1.25,r:300*1.25,rot:.03,ext:300},
       {t:'books',x:W*.71,y:H*.43,box:true,hw:260*1.25,hh:215*1.25,r:350*1.25,rot:-.08,ext:345}]},
   // living room floor: past the TV wall, in front of both sofas, under the nest of leaf tables, round the lounge chair
   living:{name:'Living Room',icon:'🛋️',ground:'planks',kerb:'#c8502e',wall:'#b9a797',room:roomLiving,light:lightLiving,pads:[.04,.215,.60,.90],
-    pts:[[.34,.085],[.52,.08],[.67,.10],[.75,.21],[.755,.42],[.745,.63],[.64,.735],[.54,.64],[.53,.53],[.52,.42],[.425,.29],[.32,.44],[.315,.70],[.20,.86],[.085,.70],[.075,.45],[.085,.20],[.18,.095]],
-    solids:[{t:'sofa',x:W*.905,y:H*.40,w:1750,h:730,box:true,hw:860,hh:350,r:930,rot:Math.PI/2,seats:2},
+    pts:[[.34,.085],[.52,.08],[.67,.10],[.75,.21],[.755,.42],[.745,.63],[.64,.735],[.54,.64],[.53,.53],[.52,.42],[.43,.29],[.337,.44],[.333,.70],[.21,.86],[.085,.70],[.075,.45],[.085,.20],[.18,.095]],
+    solids:[{t:'sofa',x:W*.911,y:H*.40,w:1750,h:730,box:true,hw:860,hh:350,r:930,rot:Math.PI/2,seats:2},
       {t:'sofa',x:W*.69,y:H*.912,w:2350,h:740,box:true,hw:1160,hh:355,r:1215,rot:Math.PI,seats:2,blanket:true},
-      {t:'lounge',x:W*.195,y:H*.53,w:660,h:640,r:275,rot:0},{t:'ottoman',x:W*.215,y:H*.245,w:640,h:460,box:true,hw:290,hh:195,r:350,rot:.08},
-      ...[[.455,.47],[.455,.57],[.603,.47],[.603,.57]].map(([x,y])=>({t:'leg',x:W*x,y:H*y,r:24,rot:0}))],
+      {t:'lounge',x:W*.207,y:H*.53,w:530,h:514,r:221,rot:0},{t:'ottoman',x:W*.232,y:H*.24,w:640,h:460,box:true,hw:290,hh:195,r:350,rot:.08},
+      ...[[.443,.47],[.443,.57],[.615,.47],[.615,.57]].map(([x,y])=>({t:'leg',x:W*x,y:H*y,r:24,rot:0}))],
     decor:[{t:'remote',x:W*.60,y:H*.225,w:130,h:380,r:200,rot:.7},{t:'controller',x:W*.905,y:H*.70,w:330,h:260,r:210,rot:-.4}],
     overs:[{t:'leaves',x:W*.53,y:H*.485,w:1080,h:1080,rot:0,r:600}]},
   // yoga studio: over the blue mat, round the padded bench, and through the slatted backbend arch like a tunnel
@@ -478,15 +478,15 @@ const TRACKS={
     solids:[{t:'stool',x:W*.05,y:H*.05,w:350,h:350,box:true,hw:165,hh:165,r:233,rot:.08},
       {t:'bench',x:W*.27,y:H*.715,w:680,h:600,box:true,hw:320,hh:275,r:420,rot:-.22},
       {t:'block',x:W*.685,y:H*.60,w:290,h:200,box:true,hw:130,hh:85,r:155,rot:.25},{t:'block',x:W*.70,y:H*.675,w:290,h:200,box:true,hw:130,hh:85,r:155,rot:-.12},
-      ...[-1,1].map(d=>({t:'rail',x:W*.86+d*345,y:H*.47,w:56,h:1560,box:true,hw:28,hh:780,r:780,rot:0}))],
+      ...[-1,1].map(d=>({t:'rail',x:W*.86+d*392,y:H*.47,w:56,h:1560,box:true,hw:28,hh:780,r:780,rot:0}))],
     decor:[{t:'mat',x:W*.5,y:H*.415,w:960,h:3640,r:1900,rot:0},{t:'rolls',x:W*.027,y:H*.115,w:210,h:130,r:130,rot:1.57},{t:'strap',x:W*.68,y:H*.76,w:420,h:330,r:260,rot:.3}],
-    overs:[{t:'slats',x:W*.86,y:H*.47,w:760,h:1600,rot:0,r:880}]}};
-let N,TX,TY,TA,NX,NY,CURV,roadPath,PADS=[],trackId=null;
+    overs:[{t:'slats',x:W*.86,y:H*.47,w:854,h:1600,rot:0,r:880}]}};
+let N,TX,TY,TA,NX,NY,CURV,roadPath,lanePaths=[],PADS=[],trackId=null;
 const solids=[],decor=[],overs=[];   // overs = things karts drive underneath
-function setTrack(id){if(!TRACKS[id])id='coffee';if(id===trackId)return;trackId=id;const T=TRACKS[id];buildRoad(T.pts.map(p=>[p[0]*W,p[1]*H]));
+function setTrack(id){if(!TRACKS[id])id='coffee';if(id===trackId)return;trackId=id;const T=TRACKS[id];buildRoad(T.pts.map(p=>[p[0]*W,p[1]*H]),T.start);
   PADS=T.pads.map(f=>Math.floor(N*f));solids.length=0;solids.push(...T.solids);
   decor.length=0;decor.push(...(T.decor||[]));overs.length=0;overs.push(...(T.overs||[]));cacheProps();}
-function buildRoad(P){
+function buildRoad(P,start){
   const n=P.length,d=[];
   for(let i=0;i<n;i++){const a=P[(i-1+n)%n],b=P[i],c=P[(i+1)%n],e=P[(i+2)%n];
     for(let s=0;s<40;s++){const t=s/40,t2=t*t,t3=t2*t;
@@ -497,12 +497,13 @@ function buildRoad(P){
   const L=cum[m];N=Math.round(L/18);
   const X=new Float32Array(N),Y=new Float32Array(N);let j=0;
   for(let k=0;k<N;k++){const s=k*L/N;while(j<m-1&&cum[j+1]<s)j++;const p=d[j],q=d[(j+1)%m],u=(s-cum[j])/((cum[j+1]-cum[j])||1);X[k]=p[0]+(q[0]-p[0])*u;Y[k]=p[1]+(q[1]-p[1])*u;}
-  const OFF=24;TX=new Float32Array(N);TY=new Float32Array(N);
+  const OFF=start||24;TX=new Float32Array(N);TY=new Float32Array(N);
   for(let k=0;k<N;k++){TX[k]=X[(k+OFF)%N];TY[k]=Y[(k+OFF)%N];}
   TA=new Float32Array(N);NX=new Float32Array(N);NY=new Float32Array(N);CURV=new Float32Array(N);
   for(let k=0;k<N;k++){const a=(k-1+N)%N,b=(k+1)%N;TA[k]=Math.atan2(TY[b]-TY[a],TX[b]-TX[a]);NX[k]=-Math.sin(TA[k]);NY[k]=Math.cos(TA[k]);}
   for(let k=0;k<N;k++){let c=0;for(let s=0;s<14;s++)c+=Math.abs(angN(TA[(k+s+1)%N]-TA[(k+s)%N]));CURV[k]=c;}
   roadPath=new Path2D();roadPath.moveTo(TX[0],TY[0]);for(let k=1;k<N;k++)roadPath.lineTo(TX[k],TY[k]);roadPath.closePath();
+  lanePaths=[-LANE/2,LANE/2].map(o=>{const p=new Path2D();for(let k=0;k<N;k++)p.lineTo(TX[k]+NX[k]*o,TY[k]+NY[k]*o);p.closePath();return p;});
 }
 function distToRoad(x,y){let b=1e18;for(let i=0;i<N;i+=2){const dx=TX[i]-x,dy=TY[i]-y,d=dx*dx+dy*dy;if(d<b)b=d}return Math.sqrt(b)}
 
@@ -1199,10 +1200,12 @@ function ghostLapTime(g,lap){const target=lap*N;for(let q=0;q<g.n;q++)if(g.tot[q
 /* ---------------- GAME STATE ---------------- */
 let karts=[],skids=[],parts=[],state='menu',cdT=0,lastCd=-1,raceTime=0,finishOrder=[],endT=0,paused=false,LAPS=3,msg=null,shake=0;
 const cam={x:0,y:0,z:1};
+// starting grid: three across, one per lane
+const gridSpot=slot=>[(N-11-Math.floor(slot/3)*14)%N,(slot%3-1)*LANE];
 function makeKart(r,i,slot,ai){
-  const row=Math.floor(slot/2),back=11+row*14,side=(slot%2?1:-1)*112,si=(N-back)%N;
+  const [si,side]=gridSpot(slot);
   return {i,r,x:TX[si]+NX[si]*side,y:TY[si]+NY[si]*side,a:TA[si],vx:0,vy:0,steer:0,idx:si,total:si-N,lapsDone:0,
-    finished:false,finishTime:0,boost:0,ai,lane:side*.6,laneTarget:side*.6,laneT:1+Math.random()*2,
+    finished:false,finishTime:0,boost:0,ai,lane:side*.85,laneTarget:side*.85,laneT:1+Math.random()*2,
     skill:[1,.93,.96,.985,.95][i]||(.91+((i*37)%8)/100),nitro:1,dmg:0,nos:false,veh:r.veh,rad:(VEH[r.veh]||VEH.kart).rad*CS,m:(VEH[r.veh]||VEH.kart).m,roll:0,rb:1,off:false,wrong:0,lsk:null,bob:Math.random()*6,stuck:0,rev:0,lapStart:0,best:Infinity,fs:0};
 }
 let trial=false;
@@ -1363,9 +1366,9 @@ function drive(k,dt){
   let fs=k.vx*fx+k.vy*fy,ls=k.vx*rx+k.vy*ry;
   if(auto){
     const look=7+Math.floor(Math.max(0,fs)/48),ti=(k.idx+look)%N;
-    k.laneT-=dt;if(k.laneT<0){k.laneT=2+Math.random()*3;k.laneTarget=(Math.random()-.5)*RW*.5;}
+    k.laneT-=dt;if(k.laneT<0){k.laneT=2+Math.random()*3;k.laneTarget=(Math.floor(Math.random()*3)-1)*LANE*.85+(Math.random()-.5)*50;}
     k.lane+=(k.laneTarget-k.lane)*Math.min(1,dt*.8);
-    const tx=TX[ti]+NX[ti]*k.lane,ty=TY[ti]+NY[ti]*k.lane;
+    const ln=k.lane*clamp(1.5-CURV[ti]*.6,.35,1),tx=TX[ti]+NX[ti]*ln,ty=TY[ti]+NY[ti]*ln;   // drift to the middle lane in tight bends
     const d=angN(Math.atan2(ty-k.y,tx-k.x)-k.a);
     st=clamp(d*2.6,-1,1);thr=1;
     const cu=CURV[(k.idx+4)%N];
@@ -1433,7 +1436,7 @@ function drive(k,dt){
   k.nos=nosHeld&&!k.off;
   const V=vehOf(k);
   let max=MAX*V.top*(k.off?(k.star>0?Math.max(.85,V.offTop):V.offTop):1)*(boosting?1.38:1)*(k.star>0?1.25:1);
-  if(k.ai&&state!=='menu')max*=k.skill*opt.diff*k.rb;else if(auto)max*=.93;
+  if(k.ai&&state!=='menu')max*=k.skill*opt.diff*k.rb*(k.veh==='bike'?.72:1);else if(auto)max*=.93;
   if(k.nos)max*=1.35;
   if(k.star>0){if(Math.random()<.7)puff(k.x+(Math.random()-.5)*50*CS,k.y+(Math.random()-.5)*50*CS,0,0,.5,4,`${Math.random()*255|0},${Math.random()*255|0},${150+Math.random()*105|0}`,2,true);}
   max*=1-.4*(k.dmg||0);   // damage slows the car
@@ -1864,10 +1867,10 @@ function drawWorld(v,time){
   g.strokeStyle='#434951';g.lineWidth=RW-30;g.stroke(roadPath);
   g.strokeStyle='#4a5059';g.lineWidth=RW-100;g.stroke(roadPath);
   g.strokeStyle=noisePat;g.lineWidth=RW;g.stroke(roadPath);
-  g.setLineDash([40,44]);g.strokeStyle='rgba(255,255,255,.32)';g.lineWidth=5;g.stroke(roadPath);g.setLineDash([]);
+  g.setLineDash([64,52]);g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=7;for(const p of lanePaths)g.stroke(p);g.setLineDash([]);   // two dashed lines, three lanes
   // grid boxes
   g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=3;
-  for(let s=0;s<karts.length;s++){const row=Math.floor(s/2),si=(N-11-row*14)%N,side=(s%2?1:-1)*112;g.save();g.translate(TX[si]+NX[si]*side,TY[si]+NY[si]*side);g.rotate(TA[si]);g.scale(CS,CS);g.lineWidth=3/CS;g.beginPath();g.moveTo(26,-24);g.lineTo(-30,-24);g.moveTo(26,24);g.lineTo(-30,24);g.moveTo(26,-24);g.lineTo(26,24);g.stroke();g.restore();}
+  for(let s=0;s<karts.length;s++){const [si,side]=gridSpot(s);g.save();g.translate(TX[si]+NX[si]*side,TY[si]+NY[si]*side);g.rotate(TA[si]);g.scale(CS,CS);g.lineWidth=3/CS;g.beginPath();g.moveTo(26,-24);g.lineTo(-30,-24);g.moveTo(26,24);g.lineTo(-30,24);g.moveTo(26,-24);g.lineTo(26,24);g.stroke();g.restore();}
   // start/finish
   g.save();g.translate(TX[0],TY[0]);g.rotate(TA[0]);const sq=RW/12;
   for(let r=0;r<2;r++)for(let c=0;c<RW/sq;c++){g.fillStyle=(r+c)%2?'#111':'#f5f5f5';g.fillRect(-sq+r*sq,-RW/2+c*sq,sq,sq);}g.restore();
