@@ -132,7 +132,6 @@ button:disabled{opacity:.5}
 
 <script src="bakers2d.js"></script>
 <script src="vendor/three.min.js"></script>
-<script src="heads3d.js"></script>
 <script src="bakers3d.js"></script>
 <script src="phones.js"></script>
 <script>
@@ -248,7 +247,7 @@ const IVORY='#f5e9d0',GOLD='#f2a516',TIERS=4;
 let S=null;const LEN=180;
 /* seconds that finished work may wait for somebody to reach the next station. The clock runs only while the item is
    waiting and that station could be working on it; small crews get longer because they have further to run */
-const LIMITS={relaxed:45,normal:30,tight:20},FEW=[1.6,1.35,1.15,1,1,1];
+const LIMITS={relaxed:22,normal:15,tight:10},FEW=[1.6,1.35,1.15,1,1,1];
 const limit=()=>(LIMITS[lim]||30)*(S?FEW[clamp(S.n,1,6)-1]:1);
 function addOrder(){const o=S.orders.length,n=TIERS,i0=S.T.length;S.orders.push({i0,n,done:false});
  for(let i=0;i<n;i++)S.T.push({k:i0+i,o,i,shape:'fin'+i,hue:IVORY,coat:IVORY,base:'none',fond:'none',age:0,fresh:1,clock:false,pts:outline('fin'+i),x:0,q:{}})}
@@ -307,8 +306,8 @@ function left(r){if(junkAt(r))return-2;const j=S.jobs[r],t=j?j.t:find(r);if(!t)r
 /* how urgent a waiting station is: 0 when the food has just arrived, 1 when it is about to spoil */
 function rush(r){if(!needs(r)||junkAt(r))return 0;const j=S.jobs[r],t=j?j.t:find(r);if(!t)return 0;return r===5||r===1?clamp(t.age/limit(),0,1):r===3||r===2?clamp(1-t.fresh,0,1):0}
 /* the last six seconds of the most urgent station: dive alarm */
-const ALARM=6;
-function crisis(){if(!S||S.over||S.ready>0||mode==='pad')return null;let b=null;for(let i=0;i<ROLES.length;i++){const u=rush(i);if(u>.5&&left(i)<=ALARM&&(!b||u>b.u))b={r:i,u,L:left(i)}}return b}
+const ALARM=()=>Math.min(6,Math.ceil(limit()*.4));
+function crisis(){if(!S||S.over||S.ready>0||mode==='pad')return null;let b=null;for(let i=0;i<ROLES.length;i++){const u=rush(i);if(u>.5&&left(i)<=ALARM()&&(!b||u>b.u))b={r:i,u,L:left(i)}}return b}
 const leftAt=r=>mode==='pad'?(last1&&Array.isArray(last1.lf)?num(last1.lf[r],-2,999,-1):-1):left(r);
 function fx(s,x,y,c){S.fx.push({s,x,y,c,t:0})}
 let saidT;function said(m){const e=$('#mark');e.textContent=m;e.classList.add('on');clearTimeout(saidT);saidT=setTimeout(()=>e.classList.remove('on'),2200)}
@@ -585,7 +584,7 @@ function siren(g,w,h,tm,c){if(signR!==c.r||tm-signT>9){signR=c.r;signT=tm}const 
  /* where to go */const s=`${ROLES[c.r].tab.toUpperCase()}! ${c.L}`,f=z*.3;g.font=`${f}px "Lilita One",system-ui`;const m=g.measureText(s).width+f*.9;box(g,-m/2-4,z*.5-4,m+8,f*1.35+8,f*.4,'#fff');box(g,-m/2,z*.5,m,f*1.35,f*.35,'#d8172b');text(g,s,0,z*.5+f*.72,f,'#fff');g.restore()}
 const calmQ=matchMedia('(prefers-reduced-motion:reduce)');
 /* shake only the kitchen picture, so the clock and the player's own hands stay steady */
-function quake(tm){const c=mode==='pad'?null:crisis(),e=$('#scene');if(!c||calmQ.matches){if(e.style.transform)e.style.transform='';return}const k=(1-c.L/(ALARM+1)),a=3+8*k;e.style.transform=`translate(${(Math.sin(tm*47)+Math.sin(tm*31+1))*a*.5}px,${(Math.cos(tm*53)+Math.sin(tm*37))*a*.4}px) rotate(${Math.sin(tm*29)*.35*k}deg) scale(1.035)`}
+function quake(tm){const c=mode==='pad'?null:crisis(),e=$('#scene');if(!c||calmQ.matches){if(e.style.transform)e.style.transform='';return}const k=(1-c.L/(ALARM()+1)),a=3+8*k;e.style.transform=`translate(${(Math.sin(tm*47)+Math.sin(tm*31+1))*a*.5}px,${(Math.cos(tm*53)+Math.sin(tm*37))*a*.4}px) rotate(${Math.sin(tm*29)*.35*k}deg) scale(1.035)`}
 
 /* ---------- drawing loop ---------- */
 function fit(c){const w=c.clientWidth,h=c.clientHeight,d=Math.min(2,devicePixelRatio||1);if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);return[g,w,h]}

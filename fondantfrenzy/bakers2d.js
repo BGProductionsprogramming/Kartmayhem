@@ -25,18 +25,22 @@ window.makeChefs=function(roles){
  const line=(p,c=SHADE,lw=2.6)=>{poly(p,0);ink(0,lw,c)};
 
  /* ---------- body ---------- */
+ /* neck, with the chin's shadow across it */
+ function neck(d){const v=d.v,n=d.n,w=d.big?28:19,t=d.big?-24:-16,u=d.dark?TAN:SKIN;const sh=()=>poly([[n-w,t],[n+w,t],[n+w-1,v-14],[n+6,v+3],[n-6,v+3],[n-w+1,v-14]]);sh();ink(u,0);q.save();sh();q.clip();oval(n-3,d.big?-6:-3,w*1.5,d.big?19:17,-.08);ink(d.dark?'#ec8636':'#f58d4a',0);q.restore();
+  for(const s of[-1,1])line([[n+s*w,t],[n+s*w,v-10]],INK,3.8)}
  function torso(d){const k=d.big?.88:.7,v=d.v,X=x=>d.n+x*k;q.save();
   poly([[X(-26),v-34],[X(-58),v-22,X(-84),v-12],[X(-116),v+6,X(-126),v+130],[X(126),v+130],[X(116),v+6,X(84),v-12],[X(58),v-22,X(26),v-34]]);ink(CREAM);
-  {const w=d.big?30:22;poly([[d.n-w,v-46],[d.n+w,v-46],[d.n+w-4,v-12],[d.n+6,v+2],[d.n-6,v+2],[d.n-w+4,v-12]]);ink(d.dark?'#ee8a3c':'#f58a45',0);poly([[d.n-10,v-14],[d.n+12,v-18],[d.n+6,v+2],[d.n-6,v+2]]);ink(d.dark?TAN:SKIN,0)}
+  neck(d);
   line([[X(-80),v+22],[X(-66),v+48,X(-68),v+110]]);line([[X(80),v+22],[X(66),v+48,X(68),v+110]]);
   /* jacket front, then the apron over it */line([[X(-20),v+26],[X(-20),v+8,X(-12),v+7],[X(18),v+4]]);
   for(const s of[-1,1]){oval(X(s*20),v+13,4.6,4.8);ink('#a98a72',2.4,'#7b604c')}
   for(const s of[-1,1]){poly([[X(s*36),v-29],[X(s*54),v-23],[X(s*58),v+30],[X(s*38),v+30]]);ink(NAVY)}
   poly([[X(-46),v+27],[X(46),v+27],[X(58),v+52,X(62),v+130],[X(-62),v+130],[X(-58),v+52,X(-46),v+27]]);ink(NAVY);line([[X(-42),v+35],[X(0),v+38,X(42),v+35]],'#3c5061',2.2);q.restore()}
  /* open standing collar: inked along the neck, stitched below, as in the picture */
- function collar(d){const v=d.v,n=d.n,w=d.big?30:22,t=d.big?-10:v-34;
-  for(const s of[-1,1]){const X=x=>n+s*x;poly([[X(w),t],[X(w+5),v-14,X(w+3),v+2],[X(w*.5),v+13,X(0),v+10],[X(0),v],[X(6),v],[X(8),v-13,X(w-9),t+15],[X(w-3),t+8,X(w-2),t]]);ink(CREAM,0);
-   line([[X(w+3),v-8],[X(w-2),v+6,X(4),v+8]]);line([[X(0),v],[X(6),v],[X(8),v-13,X(w-9),t+15],[X(w-3),t+8,X(w-2),t],[X(w+1),t-1],[X(w+5),t+10,X(w+4),t+20]],INK,3.8)}}
+ function collar(d){const v=d.v,n=d.n,w=d.big?31:21,t=d.big?(d.id==='d_m'?0:-9):4;
+  for(const s of[-1,1]){const X=x=>n+s*x,inner=[[X(w-5),t+3],[X(w-9),t+15,X(8),v-11,X(6),v]];
+   poly([...inner,[X(0),v],[X(0),v+10],[X(w*.5),v+13,X(w+3),v+2],[X(w+6),v-10,X(w+4),t+3],[X(w-1),t-3,X(w-5),t+3]]);ink(CREAM,0);
+   line([[X(w+4),v-6],[X(w-2),v+7,X(4),v+9]]);line([[X(w+5),t+16],[X(w+6),t+8,X(w+4),t+3],[X(w-1),t-3,X(w-5),t+3],[X(w-9),t+15,X(8),v-11,X(6),v],[X(0),v]],INK,3.8)}}
  function head(d,i,t,ph){q.save();q.translate(-d.c[0],-d.c[1]);
   if(ph){oval(d.c[0],d.c[1]-78,64,80);q.save();q.clip();q.drawImage(ph,d.c[0]-82,d.c[1]-168,164,184);q.restore();ink(0)}
   else{const im=pics[PARTY.indexOf(d)];if(im.complete&&im.naturalWidth)q.drawImage(im,d.x,d.y,d.w,d.h);
@@ -73,8 +77,8 @@ window.makeChefs=function(roles){
   if(r===5){E.tool=[0,-20-14*Math.abs(s)*b];E.l=[-64,E.tool[1]+4];E.r=[64,E.tool[1]+4]}
   return E}
  function person(p,r,t,ph){const c=C[p],d=PARTY[sit[p]],b=c.busy,ch=c.cheer,s=Math.sin(t*7+p*1.3),E=motion(p,r,t,b),k=Math.sin(t*2.1+p),hop=ch*Math.abs(Math.sin(t*8+p))*12,wag=ch*Math.sin(t*16+p)*8;return{d,E,b,ch,s,k,hop,wag}}
- function rear(p,t){const c=C[p],m=c.m,d=m.d;q.save();q.translate(0,-YC-m.hop);q.save();q.translate(0,m.k*.8);torso(d);q.restore();
-  q.save();q.translate(d.n*.4,-1+m.k*1.4+m.b*2.5*Math.abs(m.s)-m.hop*.25);q.rotate(.02*Math.sin(t*1.3+p*2)+m.b*.022*m.s+m.ch*.05*Math.sin(t*8+p));head(d,p,t,c.photo);q.restore();q.save();q.translate(0,m.k*.8);collar(d);q.restore();q.restore()}
+ function rear(p,t){const c=C[p],m=c.m,d=m.d;q.save();q.translate(0,-YC-m.hop);q.save();q.translate(0,m.k*.8);torso(d);collar(d);q.restore();
+  q.save();q.translate(d.n*.4,-1+m.k*1.4+m.b*2.5*Math.abs(m.s)-m.hop*.25);q.rotate(.02*Math.sin(t*1.3+p*2)+m.b*.022*m.s+m.ch*.05*Math.sin(t*8+p));head(d,p,t,c.photo);q.restore();q.restore()}
  function fore(p,r,t){const m=C[p].m,d=m.d,E=m.E,j=m.ch;const up=(a,s)=>[lerp(a[0],d.n+s*112,j),lerp(a[1],-YC-34+s*m.wag-m.hop,j)];
   const L=up(E.l,-1),R=up(E.r,1),o={mitt:r===5,out:lerp(16,34,j),drop:lerp(14,34,j),flat:j>.5};
   if(r!==5)G[r].front(t,m.b);const T=j>.4?REST[r]:E.tool,hold=j>.4;
@@ -94,5 +98,9 @@ window.makeChefs=function(roles){
    for(const x of go)if(x&&!x.wk){base(C[x.p].f,low);fore(x.p,x.r,t)}
    q.setTransform(1,0,0,1,0,0);return cv},
   portrait(i,c){this.face(PARTY[sit[i]],c,C[i].photo)},portraitK(k,c){this.face(PARTY[k],c)},
-  face(d,c,ph){const n=c.width,k=c.getContext('2d'),bg=k.createLinearGradient(0,0,0,n);bg.addColorStop(0,'#3fb0ef');bg.addColorStop(1,'#7fd0f7');k.fillStyle=bg;k.fillRect(0,0,n,n);const old=q;q=k;const s=n/292;const paint=()=>{const o=q;q=k;k.save();k.fillStyle=bg;k.fillRect(0,0,n,n);k.translate(n/2-(d.x+d.w/2-d.c[0])*s,n*.79);k.scale(s,s);k.imageSmoothingQuality='high';torso(d);head(d,0,.5,ph);collar(d);k.restore();q=o};paint();q=old;const im=pics[PARTY.indexOf(d)];if(!im.complete)im.addEventListener('load',paint,{once:true})},
+  face(d,c,ph){const n=c.width,k=c.getContext('2d'),bg=k.createLinearGradient(0,0,0,n);bg.addColorStop(0,'#3fb0ef');bg.addColorStop(1,'#7fd0f7');k.fillStyle=bg;k.fillRect(0,0,n,n);const old=q;q=k;const s=n/292;const paint=()=>{const o=q;q=k;k.save();k.fillStyle=bg;k.fillRect(0,0,n,n);k.translate(n/2-(d.x+d.w/2-d.c[0])*s,n*.79);k.scale(s,s);k.imageSmoothingQuality='high';torso(d);collar(d);head(d,0,.5,ph);k.restore();q=o};paint();q=old;const im=pics[PARTY.indexOf(d)];if(!im.complete)im.addEventListener('load',paint,{once:true})},
+  /* just the drawn head, neck and collar, for the 3D bodies. o: x,y chin on the canvas, s scale, yaw of the body, lean, dy head bob, rot head tilt */
+  bust(k,d,i,t,o){const old=q;q=k;const cy=Math.cos(o.yaw),sy=Math.sin(o.yaw);k.save();k.translate(o.x,o.y);k.scale(o.s,o.s);k.rotate(o.lean||0);
+   const cloth=f=>{k.save();k.translate(sy*24,0);k.translate(d.n,0);k.scale(cy,1);k.translate(-d.n,0);f(d);k.restore()};cloth(neck);cloth(collar);
+   k.save();k.translate(d.n*.4+sy*16,-1+o.dy);k.rotate(o.rot);k.translate(-d.n*.4,0);head(d,i,t,null);k.restore();k.restore();q=old},
   setFace(i,f){C[i].photo=f||null}}};
