@@ -437,7 +437,7 @@ const $=s=>document.querySelector(s);
 const DECK=/[?&]deck\b/.test(location.search);document.documentElement.classList.toggle('deck',DECK);
 const cv=$('#c'),ctx=cv.getContext('2d');
 let DPR=1,CW=0,CH=0,SAFE={t:0,r:0,b:0,l:0};
-const W=4500,H=4500,RW=600,LANE=RW/3,MAX=950,ACC=820,BRAKE=1600,TURN=3.3,CS=2.8,KR=24*CS,FS=192;
+const W=4500,H=4500,RW=736,LANE=RW/3,MAX=950,ACC=820,BRAKE=1600,TURN=3.3,CS=2.8,KR=24*CS,FS=192;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const angN=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -463,24 +463,24 @@ const TRACKS={
     solids:[{t:'vase',x:W*.55,y:H*.12,r:150*1.25,rot:0,ext:640},
       {t:'tray',x:W*.33,y:H*.47,box:true,hw:200*1.25,hh:200*1.25,r:300*1.25,rot:.03,ext:300},
       {t:'books',x:W*.71,y:H*.43,box:true,hw:260*1.25,hh:215*1.25,r:350*1.25,rot:-.08,ext:345}]},
-  // living room floor: past the TV wall, in front of both sofas, under the nest of leaf tables, round the lounge chair
+  // living room floor: past the TV wall, in front of both sofas, under the nest of leaf tables, and back up past the TV remote
   living:{name:'Living Room',icon:'🛋️',ground:'planks',kerb:'#c8502e',wall:'#b9a797',room:roomLiving,light:lightLiving,pads:[.04,.215,.60,.90],
-    pts:[[.34,.085],[.52,.08],[.67,.10],[.75,.21],[.755,.42],[.745,.63],[.64,.735],[.54,.64],[.53,.53],[.52,.42],[.43,.29],[.337,.44],[.333,.70],[.21,.86],[.085,.70],[.075,.45],[.085,.20],[.18,.095]],
+    pts:[[.34,.092],[.52,.089],[.66,.105],[.737,.21],[.745,.42],[.735,.63],[.635,.733],[.54,.64],[.53,.53],[.52,.42],[.43,.30],[.337,.44],[.333,.70],[.215,.86],[.098,.70],[.09,.45],[.096,.21],[.18,.105]],
     solids:[{t:'sofa',x:W*.911,y:H*.40,w:1750,h:730,box:true,hw:860,hh:350,r:930,rot:Math.PI/2,seats:2},
       {t:'sofa',x:W*.69,y:H*.912,w:2350,h:740,box:true,hw:1160,hh:355,r:1215,rot:Math.PI,seats:2,blanket:true},
-      {t:'lounge',x:W*.207,y:H*.53,w:530,h:514,r:221,rot:0},{t:'ottoman',x:W*.232,y:H*.24,w:640,h:460,box:true,hw:290,hh:195,r:350,rot:.08},
-      ...[[.443,.47],[.443,.57],[.615,.47],[.615,.57]].map(([x,y])=>({t:'leg',x:W*x,y:H*y,r:24,rot:0}))],
-    decor:[{t:'remote',x:W*.60,y:H*.225,w:130,h:380,r:200,rot:.7},{t:'controller',x:W*.905,y:H*.70,w:330,h:260,r:210,rot:-.4}],
+      {t:'lounge',x:W*.90,y:H*.715,w:560,h:543,r:233,rot:-.5},{t:'ottoman',x:W*.2465,y:H*.246,w:570,h:410,box:true,hw:258,hh:174,r:312,rot:.08},
+      ...[[.432,.47],[.434,.57],[.622,.47],[.625,.57]].map(([x,y])=>({t:'leg',x:W*x,y:H*y,r:24,rot:0}))],
+    decor:[{t:'remote',x:W*.60,y:H*.225,w:130,h:380,r:200,rot:.7},{t:'controller',x:W*.07,y:H*.935,w:330,h:260,r:210,rot:-.4}],
     overs:[{t:'leaves',x:W*.53,y:H*.485,w:1080,h:1080,rot:0,r:600}]},
   // yoga studio: over the blue mat, round the padded bench, and through the slatted backbend arch like a tunnel
   yoga:{name:'Yoga Studio',icon:'🧘',ground:'stone',kerb:'#2f6db5',wall:'#ab998a',room:roomYoga,light:lightYoga,pads:[.02,.30,.64,.93],
-    pts:[[.40,.91],[.19,.89],[.085,.73],[.14,.56],[.30,.51],[.50,.51],[.615,.41],[.50,.31],[.30,.31],[.145,.27],[.135,.165],[.25,.095],[.48,.09],[.70,.09],[.835,.15],[.86,.30],[.86,.47],[.86,.64],[.82,.82],[.68,.91]],
-    solids:[{t:'stool',x:W*.05,y:H*.05,w:350,h:350,box:true,hw:165,hh:165,r:233,rot:.08},
-      {t:'bench',x:W*.27,y:H*.715,w:680,h:600,box:true,hw:320,hh:275,r:420,rot:-.22},
+    pts:[[.40,.898],[.20,.88],[.10,.73],[.14,.56],[.30,.51],[.50,.51],[.615,.41],[.50,.31],[.30,.31],[.15,.275],[.145,.175],[.25,.107],[.48,.103],[.70,.103],[.83,.16],[.855,.30],[.855,.47],[.855,.64],[.815,.81],[.68,.898]],
+    solids:[{t:'stool',x:W*.043,y:H*.043,w:350,h:350,box:true,hw:165,hh:165,r:233,rot:.08},
+      {t:'bench',x:W*.283,y:H*.708,w:680,h:600,box:true,hw:320,hh:275,r:420,rot:-.22},
       {t:'block',x:W*.685,y:H*.60,w:290,h:200,box:true,hw:130,hh:85,r:155,rot:.25},{t:'block',x:W*.70,y:H*.675,w:290,h:200,box:true,hw:130,hh:85,r:155,rot:-.12},
-      ...[-1,1].map(d=>({t:'rail',x:W*.86+d*392,y:H*.47,w:56,h:1560,box:true,hw:28,hh:780,r:780,rot:0}))],
+      ...[-1,1].map(d=>({t:'rail',x:W*.855+d*425,y:H*.47,w:56,h:1560,box:true,hw:28,hh:780,r:780,rot:0}))],
     decor:[{t:'mat',x:W*.5,y:H*.415,w:960,h:3640,r:1900,rot:0},{t:'rolls',x:W*.027,y:H*.115,w:210,h:130,r:130,rot:1.57},{t:'strap',x:W*.68,y:H*.76,w:420,h:330,r:260,rot:.3}],
-    overs:[{t:'slats',x:W*.86,y:H*.47,w:854,h:1600,rot:0,r:880}]}};
+    overs:[{t:'slats',x:W*.855,y:H*.47,w:920,h:1600,rot:0,r:880}]}};
 let N,TX,TY,TA,NX,NY,CURV,roadPath,lanePaths=[],PADS=[],trackId=null;
 const solids=[],decor=[],overs=[];   // overs = things karts drive underneath
 function setTrack(id){if(!TRACKS[id])id='coffee';if(id===trackId)return;trackId=id;const T=TRACKS[id];buildRoad(T.pts.map(p=>[p[0]*W,p[1]*H]),T.start);
@@ -503,7 +503,8 @@ function buildRoad(P,start){
   for(let k=0;k<N;k++){const a=(k-1+N)%N,b=(k+1)%N;TA[k]=Math.atan2(TY[b]-TY[a],TX[b]-TX[a]);NX[k]=-Math.sin(TA[k]);NY[k]=Math.cos(TA[k]);}
   for(let k=0;k<N;k++){let c=0;for(let s=0;s<14;s++)c+=Math.abs(angN(TA[(k+s+1)%N]-TA[(k+s)%N]));CURV[k]=c;}
   roadPath=new Path2D();roadPath.moveTo(TX[0],TY[0]);for(let k=1;k<N;k++)roadPath.lineTo(TX[k],TY[k]);roadPath.closePath();
-  lanePaths=[-LANE/2,LANE/2].map(o=>{const p=new Path2D();for(let k=0;k<N;k++)p.lineTo(TX[k]+NX[k]*o,TY[k]+NY[k]*o);p.closePath();return p;});
+  lanePaths=[-LANE/2,LANE/2].map(o=>{const p=new Path2D();for(let k=0;k<N;k++){const x=TX[k]+NX[k]*o,y=TY[k]+NY[k]*o;let ok=true;   // inside a hairpin the line would loop back over itself: leave those points out
+    for(let q=-20;q<=20;q+=2){const i=(k+q+N)%N;if(Math.hypot(TX[i]-x,TY[i]-y)<LANE/2-4){ok=false;break;}}if(ok)p.lineTo(x,y);}p.closePath();return p;});
 }
 function distToRoad(x,y){let b=1e18;for(let i=0;i<N;i+=2){const dx=TX[i]-x,dy=TY[i]-y,d=dx*dx+dy*dy;if(d<b)b=d}return Math.sqrt(b)}
 
@@ -794,7 +795,7 @@ function pool(g,x,y,r,c,a){let gr=pool.c||(pool.c={});const k=[x,y,r,c].join();i
 function roomLiving(g){for(const [x,y,w,h] of [[-900,300,810,1500],[-900,2500,810,1400],[W+90,200,900,1100]]){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x-14,y-14,w+28,h+28);g.fillStyle='#463d38';g.fillRect(x,y,w,h);g.strokeStyle='rgba(255,240,225,.12)';g.lineWidth=5;g.strokeRect(x+16,y+16,w-32,h-32);}
   drawWall('living');skirting(g);
   // the chair and tables throw several soft shadows, one per ceiling light
-  g.fillStyle='rgba(18,8,2,.13)';for(const [x,y,a,b] of [[960,2620,330,250],[1090,2700,300,230],[840,2760,330,250],[2300,2420,520,330],[2520,2560,500,300],[1060,1180,330,210]]){g.beginPath();g.ellipse(x,y,a,b,.3,0,7);g.fill();}}
+  g.fillStyle='rgba(18,8,2,.13)';for(const [x,y,a,b] of [[4110,3400,280,212],[4215,3470,255,195],[4010,3520,280,212],[2300,2420,520,330],[2520,2560,500,300],[1190,1175,295,188]]){g.beginPath();g.ellipse(x,y,a,b,.3,0,7);g.fill();}}
 // ceiling spotlights: drawn over the road too, so the whole floor shares the light
 function lightLiving(g){for(const [x,y,r] of [[900,500,1000],[2300,420,1100],[3500,1250,900],[2650,3150,1200],[900,3500,1100]])pool(g,x,y,r,'255,206,140',.2);pool(g,2900,2300,900,'20,8,0',.2);pool(g,250,2500,900,'20,8,0',.18);}
 function roomYoga(g){drawWall('yoga');skirting(g);g.fillStyle='#7a441c';g.fillRect(1250,-94,2000,94);g.fillStyle='rgba(30,12,2,.45)';g.fillRect(1250,-94,2000,4);
@@ -1353,7 +1354,7 @@ function updateProgress(k){
   let best=1e18,bi=k.idx;
   for(let o=-25;o<=25;o++){const i=(k.idx+o+N)%N,dx=TX[i]-k.x,dy=TY[i]-k.y,d=dx*dx+dy*dy;if(d<best){best=d;bi=i}}
   let dist=Math.sqrt(best);
-  if(dist>RW*1.6){let gb=1e18,gi=bi;for(let i=0;i<N;i++){const dx=TX[i]-k.x,dy=TY[i]-k.y,d=dx*dx+dy*dy;if(d<gb){gb=d;gi=i}}
+  if(dist>RW/2+70){let gb=1e18,gi=bi;for(let i=0;i<N;i++){const dx=TX[i]-k.x,dy=TY[i]-k.y,d=dx*dx+dy*dy;if(d<gb){gb=d;gi=i}}
     let del=gi-k.idx;if(del<-N/2)del+=N;if(del>N/2)del-=N;if(Math.abs(del)<=40)k.total+=del;else if(del>0&&k===karts[0]&&state==='race'&&!partyRace())flash('✋ NO SHORTCUTS!',1.4,'#ff6b6b');k.idx=gi;dist=Math.sqrt(gb);}
   else{let del=bi-k.idx;if(del<-N/2)del+=N;if(del>N/2)del-=N;k.total+=del;k.idx=bi;}
   k.off=dist>RW/2+4;
