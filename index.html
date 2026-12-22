@@ -1075,7 +1075,7 @@ function releaseSteer(){if(steerId===null)return;steerId=null;tk.steering=false;
 let steerB=0,steerTop=0,portrait=false;
 const stickEl=$('#stick'),stickKnob=$('#stickKnob'),SR=62,SDZ=.15;let stickId=null,sx0=0,sy0=0,stEdge=false,stZone=0;tk.stickMag=0;tk.stickAng=0;
 function stickPlace(){stickEl.style.transform=`translate(${sx0}px,${sy0}px)`;}
-function stickHome(){sx0=CW-SAFE.r-120;sy0=CH/2;stickPlace();stickKnob.style.transform='translate(0px,0px)';}
+function stickHome(){sx0=CW-SAFE.r-96;sy0=CH-SAFE.b-96;stickPlace();stickKnob.style.transform='translate(0px,0px)';}
 function stickDown(e){stickId=e.pointerId;sx0=clamp(e.clientX,CW/2+40,CW-SAFE.r-84);sy0=clamp(e.clientY,84,CH-SAFE.b-84);
   stickEl.classList.add('drag');stickPlace();Hap.tick(14,'press');stZone=0;stickMove(e,true);}
 function stickMove(e,first){let dx=e.clientX-sx0,dy=e.clientY-sy0;const d=Math.hypot(dx,dy),mag=Math.min(1,d/SR);
