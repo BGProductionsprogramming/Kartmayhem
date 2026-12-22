@@ -224,7 +224,7 @@ const cues={},CUES=['door','ding','burn','slip'];
 function cue(k){K[k](0);if(mode==='pad'){cues[k]=(cues[k]||0)+1;tell()}}
 const beat={t:ROLES.map(()=>0),k:0,job:0,step:[],near:4,at:null};
 function kitchenSound(dt){if(!ac||muted)return;
- ROLES.forEach((_,r)=>{const j=S.jobs[r];if(!j||j.trash||!at.includes(r)||mode==='solo'&&r===me)return;if((beat.t[r]-=dt)>0)return;
+ ROLES.forEach((_,r)=>{const j=S.jobs[r];if(!j||j.trash||!at.includes(r)||mode==='solo'&&r===me)return;if(r!==5&&!working(r))return;if((beat.t[r]-=dt)>0)return;
   if(r===5){if(beat.job!==j.id){beat.job=j.id;if(!(mode==='tv'&&manned(5)))K.door(PAN(5))}K.tick(PAN(5),beat.k^=1);beat.t[r]=.5;return}
   const d=DOING[r];K[d[0]](PAN(r));beat.t[r]=rnd(d[1],d[2])});
  at.forEach((r,p)=>{if(r<0)return;const moving=chefs?chefs.walk[p]:beat.at&&beat.at[p]!==r;const w=beat.step[p]||(beat.step[p]={t:0,k:0});w.t-=dt;if(moving&&w.t<=0){w.t=.19;w.k^=1;K.step(chefs?(chefs.spot[p]-.5)*1.5:PAN(r),w.k)}});beat.at=at.slice();
@@ -317,7 +317,7 @@ function step(dt){
  if(S.out>0){S.out-=dt;if(S.out<=0){S.cur++;while(S.orders.length<S.cur+2)addOrder()}}
  clocks(dt);S.fly=S.fly.filter(f=>(f.t+=dt)<1);
  roster();
- if(mode==='tv')for(let r=0;r<ROLES.length;r++)if(manned(r)){const j=S.jobs[r];if(!j){const t=find(r);if(t){begin(r,t);news()}}else j.at=Math.min(j.at+dt,j.dur*.95)}
+ if(mode==='tv')for(let r=0;r<ROLES.length;r++)if(manned(r)){const j=S.jobs[r];if(!j){const t=find(r);if(t){begin(r,t);news()}}else if(working(r))j.at=Math.min(j.at+dt,j.dur*.95)}
  for(const b of S.bots){if(b.wait>0){b.wait-=dt;continue}let j=S.jobs[b.r];if(!j){const go=post(b);if(go<0)continue;if(go!==b.r){b.r=go;at[b.p]=go;b.wait=.8;continue}j=begin(go,find(go,true))}
   j.p=b.p;j.at+=dt;if(j.at>=j.dur)finish(j,cpuQ(b.r,j.t))}
  if(me<0){S.fx=S.fx.filter(f=>(f.t+=dt)<1.6);return}
@@ -328,6 +328,10 @@ function step(dt){
 
 /* ---------- station mini games: drawn in a box from -180 to 180 each way ---------- */
 let G=null,ptr={d:false,x:0,y:0,px:0,py:0};
+/* true while this player's finger is really working, with a short tail so strokes join up */
+let actT=-1e9,actX=0,actY=0,actWas=false;const doing=()=>performance.now()-actT<320;
+/* is station r being worked right now? Players: only while they touch. Computer cooks: whenever they have a job */
+function working(r){if(!S||!S.jobs[r]||S.ready>0)return false;if(mode==='tv'){const p=phoneOf(r);if(p&&p.quiet<AWAY){const s=seats.get(p.id);return !!s.act&&p.quiet<1300}return true}return r===me?doing():true}
 function grade(q){return q>=.9?'Perfect!':q>=.72?'Nice!':q>=.5?'It\'ll do':'Yikes'}
 let popT;function pop(s){const e=$('#pop');e.textContent=s;e.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>e.classList.remove('on'),650)}
 function win(j,q){pop(grade(q));q>=.72?happy():beep(330,.2);finish(j,q);G.end=.55}
@@ -351,14 +355,14 @@ const hardC=t=>mix(t.hue,'#a3917a',clamp((.55-t.fresh)*1.5,0,.75));
 /* a round pan seen from the front; k is how full of batter it is */
 function pan(g,k,c='#f3cf86'){ell(g,0,30,75,15,'#6f7a82');const q=g.createLinearGradient(-75,0,75,0);q.addColorStop(0,'#8e999f');q.addColorStop(.3,'#dfe6ea');q.addColorStop(1,'#75818a');g.fillStyle=q;g.beginPath();g.rect(-75,-14,150,44);g.ellipse(0,30,75,15,0,0,Math.PI);g.fill();ell(g,0,-14,78,17,'#c5ced3');ell(g,0,-13,71,13,'#6f7a82');if(k>0)ell(g,0,-12,71*Math.min(1,.7+k*.3),12,c)}
 /* mixing: every bit of stirring counts and faster is quicker, until the batter flies out of the bowl */
-const SPLASH=23,MESS=10;
+const SPLASH=14.5,MESS=10;
 function mixG(j){let a=null,turn=0,sp=0,over=0,rest=0,n=0,lx=0,ly=0,acc=0,ang=-.8,drops=[];const need=56;
  return{get msg(){return rest>.4?'Too fast!':sp>SPLASH*.8?'Slow down! It will splash':'Stir round and round'},demo:k=>{const a=k*TAU*1.5-.8;return[Math.cos(a)*70,25+Math.sin(a)*70]},get sub(){return n?`${n} ${n===1?'splash':'splashes'}, -${n*MESS} points`:'Fast is good, but too fast makes a mess'},
   press(){a=Math.atan2(ptr.y-25,ptr.x);lx=ptr.x;ly=ptr.y},move(){const b=Math.atan2(ptr.y-25,ptr.x);if(a!=null){let d=b-a;d=Math.atan2(Math.sin(d),Math.cos(d));const far=Math.hypot(ptr.x-lx,ptr.y-ly)/72;acc+=Math.max(Math.min(Math.abs(d),far*1.6),far)}lx=ptr.x;ly=ptr.y;a=b;ang=b},
-  up(dt){sp=lerp(sp,acc/dt,1-Math.exp(-dt*6));acc=0;rest=Math.max(0,rest-dt);if(sp>1){turn+=Math.max(sp,4)*dt*(rest>0?.3:1);if(Math.random()<dt*sp*.5)beep(150+sp*7,.05,'sine',.08)}
+  up(dt){sp=lerp(sp,acc/dt,1-Math.exp(-dt*6));acc=0;rest=Math.max(0,rest-dt);if(sp>1){turn+=Math.max(sp,4)*dt*(rest>0?.55:1);if(Math.random()<dt*sp*.5)beep(150+sp*7,.05,'sine',.08)}
    drops=drops.filter(d=>{d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=900*dt;return d.y<260});
    over=sp>SPLASH?over+dt:Math.max(0,over-dt*2);
-   if(over>.14&&rest<=0){n++;over=0;rest=1.1;sp*=.5;for(let i=0;i<22;i++){const q=rnd(0,TAU);drops.push({x:Math.cos(q)*80,y:25+Math.sin(q)*70,vx:Math.cos(q)*rnd(120,320),vy:-rnd(160,420),r:rnd(4,11)})}messy()}
+   if(over>.09&&rest<=0){n++;over=0;rest=1.7;sp*=.5;for(let i=0;i<22;i++){const q=rnd(0,TAU);drops.push({x:Math.cos(q)*80,y:25+Math.sin(q)*70,vx:Math.cos(q)*rnd(120,320),vy:-rnd(160,420),r:rnd(4,11)})}messy()}
    if(turn>=need){const c='#f0c877';send(j,clamp(1-n*.17,.25,1),5,g=>pan(g,1,c))}},
   draw(g,tm){const hot=clamp((sp-SPLASH*.6)/(SPLASH*.4),0,1),wob=hot*4*Math.sin(tm*60),k=clamp(turn/need,0,1),c=mix('#fff3cf','#efc673',k);g.save();g.translate(wob,0);ell(g,8,48,136,120,'rgba(18,48,107,.16)');disc(g,0,25,128,'#2f8fb8');disc(g,0,25,117,'#dff1f5');disc(g,0,27,106,c);
    /* the batter climbs the side of the bowl as you speed up */
@@ -393,12 +397,12 @@ function ovenG(j){const t=j.t,TY=126;let inn=false,x=0,y=TY,held=false,p=0,dr=0,
  const take=()=>{if(p<.16){early=1.2;pop('It just went in!');return}const raw=p<A,over=p>Z,q=raw?.3+.42*(p/A)**2:over?.78-.45*(p-Z)/(1-Z):1-.3*Math.max(0,Math.abs(p-(A+Z)/2)/((Z-A)/2)-.5);
   t.bk=raw?-clamp((A-p)/.25+.25,.3,1):over?clamp((p-Z)/.14+.3,.35,1):0;cue('door');send(j,clamp(q-burnt*.2,.2,1),1,g=>tierArt(g,170,74,t,true));if(raw)pop('Too gooey!');else if(over)pop('Overbaked!')};
  return{get msg(){return!inn?(held&&y<48?'Now let go':'Slide the pan up into the oven'):p<A?'Watch the arrow':p<=Z?'Now! Take it out':'Hurry! It\'s burning'},
-  get sub(){return!inn?(held?'Let go when it\'s inside':'Put your finger on the pan and push it up'):p<A?'Tap the oven when it reaches green':'Tap the oven, or slide the cake down'},
+  get sub(){return!inn?(held?'Let go when it\'s inside':'Put your finger on the pan and push it up'):p<A?'Tap when it reaches green. It speeds up there!':'Tap the oven, or slide the cake down'},
   demo:k=>!inn?[0,TY-10-95*k]:p>=A?[0,k<.5?26:18]:null,
   press(){if(ptr.cont)return;held=!inn},move(){if(inn)dr=clamp(ptr.y-ptr.sy,0,120);else if(held){x=clamp(ptr.x,-140,140);y=clamp(ptr.y-14,-60,TY)}},
   drop(){if(!inn){if(held&&y<48&&Math.abs(x)<115){inn=true;dr=0;still=0;cue('door')}held=false;return}
    if(ptr.g===G&&!ptr.cont)take();dr=0},
-  up(dt){if(!inn){if(!held){x=lerp(x,0,1-Math.exp(-dt*12));y=lerp(y,TY,1-Math.exp(-dt*12))}return}shut=Math.min(1,shut+dt*5);early=Math.max(0,early-dt);p+=dt*spd;if(p>=A&&!ding){ding=true;still=1;cue('ding')}if(p>=1){cue('burn');pop('Burnt!');burnt++;inn=false;held=false;ding=false;p=0;dr=0;shut=0;x=0;y=TY}},
+  up(dt){if(!inn){if(!held){x=lerp(x,0,1-Math.exp(-dt*12));y=lerp(y,TY,1-Math.exp(-dt*12))}return}shut=Math.min(1,shut+dt*5);early=Math.max(0,early-dt);/* steady while it bakes, then faster and faster through the green, so waiting is risky */p+=dt*spd*(p<A?1:p<=Z?1.35+.95*(p-A)/(Z-A):1.5);if(p>=A&&!ding){ding=true;still=1;cue('ding')}if(p>=1){cue('burn');pop('Burnt!');burnt++;inn=false;held=false;ding=false;p=0;dr=0;shut=0;x=0;y=TY}},
   draw(g,tm){box(g,-150,-125,300,210,22,'#0d6470');box(g,-150,-125,300,42,22,'#0a4d57');g.fillStyle='#0a4d57';g.fillRect(-150,-100,300,17);for(let i=0;i<4;i++)disc(g,-105+i*32,-104,8,'#ffd766');box(g,62,-114,66,20,6,'#0e1f45');text(g,inn?Math.round(120+p*110)+'°':'180°',95,-103,14,'#ffd766');
    box(g,-124,-74,248,144,12,'#2b0d12');g.save();g.beginPath();g.roundRect(-124,-74,248,144,12);g.clip();ell(g,0,84,170,64,`rgba(255,120,40,${.5+.1*Math.sin(tm*7)})`);for(let i=0;i<3;i++){g.fillStyle='rgba(190,198,204,.5)';g.fillRect(-124,44+i*4-(i?0:0),248,1.5)}
    if(inn){const h=16+p*52,c=p<A?mix('#fbe6b0','#e7b36a',p/A):p<Z?'#e0a254':mix('#e0a254','#3a1c10',(p-Z)/(1-Z));g.translate(0,16);if(p>.1){g.fillStyle=c;g.beginPath();g.ellipse(0,-14-h*.45,68,Math.max(4,h*.32),0,Math.PI,TAU);g.lineTo(68,-10);g.lineTo(-68,-10);g.fill()}pan(g,p>.1?0:1);if(p>.1){g.fillStyle=c;g.fillRect(-68,-22,136,12)}
@@ -550,7 +554,7 @@ function prop(g,i,x,y,s){g.save();g.translate(x,y);g.scale(s,s);
  if(i===5){box(g,-20,-9,40,9,3,'#9ba3a8');box(g,-15,-17,30,10,4,'#e7b36a')}
  if(i===4){ell(g,0,-6,19,9,'#2f8fb8');box(g,-26,-16,52,8,4,'#a8682f')}g.restore()}
 function scene(g,w,h,tm,demo){g.drawImage(wall(w,h),0,0,w,h);const r=Math.min(w/17,h/12.5);
- const top=()=>{g.fillStyle='#fff6e6';g.fillRect(0,h*.6,w,h*.055);g.fillStyle='#f0d9bf';g.fillRect(0,h*.655,w,4)},busy=ROLES.map((_,i)=>!!demo||!!(S&&S.jobs[i]&&S.ready<=0));
+ const top=()=>{g.fillStyle='#fff6e6';g.fillRect(0,h*.6,w,h*.055);g.fillStyle='#f0d9bf';g.fillRect(0,h*.655,w,4)},busy=ROLES.map((_,i)=>!!demo||working(i));
  if(chefs){top();const d=Math.min(2,devicePixelRatio||1)*lod;g.drawImage(chefs.draw(w,h,d,tm,{busy,me,pos:POS,at:demo?ROLES.map((_,i)=>i):at,cheer:!!(S&&S.out>0)}),0,0,w,h)}
  else{(demo?ROLES.map((_,i)=>i):at).forEach((q,p)=>{if(q>=0)chef(g,p,w*AT(q),h*.35,r,tm,busy[q],q===me)});top();for(let i=0;i<ROLES.length;i++)prop(g,i,w*AT(i),h*.625,r/22)}
  if(!demo&&S)for(let i=0;i<ROLES.length;i++){const x=w*AT(i),j=S.jobs[i],y=h*.668;if(i===me){box(g,x-19,y-2,38,17,8.5,'#ffd766');text(g,'You',x,y+7,13,'#0e1f45')}else if(j&&mode!=='tv'){const p=Math.min(1,j.at/j.dur);box(g,x-r,y,r*2,8,4,'#0e1f45');box(g,x-r+1,y+1,Math.max(6,(r*2-2)*p),6,3,'#ffd766')}}
@@ -599,13 +603,14 @@ function render(tm){let g,w,h;if(mode!=='pad'){[g,w,h]=fit($('#scene'));scene(g,
  const c=Math.ceil(S.t),s=`${c/60|0}:${String(c%60).padStart(2,'0')}`,e=$('#clock');if(e.textContent!==s){e.textContent=s;e.classList.toggle('low',c<=30);if(c<=10&&c>0&&S.ready<=0)beep(900,.05)}}
 /* slower phones get softer chefs rather than a slower game */
 let lod=1,slow=0,flagT=0;
-function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000||0;if(raw<.3){slow=slow*.96+raw*.04;if(slow>.03&&lod>.55){lod-=.15;slow=.017}}const dt=Math.min(.05,raw);last=t;still+=ptr.d?0:dt;drawMess(raw>.3?0:raw);if(S&&!paused&&!S.over&&S.ready<=0&&mode!=='pad')kitchenSound(dt);if(S&&mode!=='tv'&&t-flagT>250){flagT=t;flagUI()}if(mode==='pad'){if(S&&me>=0&&!paused){padStep(dt);render(t/1000)}}else if(S&&!paused){step(dt);if(!S.over)render(t/1000)}else if(!$('#menu').hidden){const[g,w,h]=fit($('#hero'));const o=S;S=null;scene(g,w,h,t/1000,true);S=o;
+function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000||0;if(raw<.3){slow=slow*.96+raw*.04;if(slow>.03&&lod>.55){lod-=.15;slow=.017}}const dt=Math.min(.05,raw);last=t;still+=ptr.d?0:dt;drawMess(raw>.3?0:raw);if(S&&!paused&&!S.over&&S.ready<=0&&mode!=='pad')kitchenSound(dt);if(S&&mode!=='tv'&&t-flagT>250){flagT=t;flagUI()}if(mode==='pad'){if(net&&doing()!==actWas){actWas=!actWas;tell()}if(S&&me>=0&&!paused){padStep(dt);render(t/1000)}}else if(S&&!paused){step(dt);if(!S.over)render(t/1000)}else if(!$('#menu').hidden){const[g,w,h]=fit($('#hero'));const o=S;S=null;scene(g,w,h,t/1000,true);S=o;
   if(demoS){S=demoS;g.save();g.translate(w*.5,h*.945);g.scale(h/262,h/262);cake(g,0,true);g.restore();S=o}}}
 let demoS=null;
 /* ---------- input ---------- */
 const keys={};addEventListener('keydown',e=>{if(e.key==='ArrowLeft')keys.l=1;if(e.key==='ArrowRight')keys.r=1;if(e.key==='ArrowDown')keys.d=1});addEventListener('keyup',e=>{if(e.key==='ArrowLeft')keys.l=0;if(e.key==='ArrowRight')keys.r=0;if(e.key==='ArrowDown')keys.d=0});
 const pos=e=>{const b=wk.getBoundingClientRect();ptr.x=(e.clientX-b.left-view.x)/view.s;ptr.y=(e.clientY-b.top-view.y)/view.s};let pid=null;
 const live=()=>G&&!paused&&!(G.end>0);
+wk.addEventListener('pointermove',e=>{if(e.pointerId!==pid||!ptr.d||!live()||!S.jobs[me]&&!G.leave||G.idle)return;if(Math.hypot(e.clientX-actX,e.clientY-actY)>2){actX=e.clientX;actY=e.clientY;actT=performance.now()}});
 wk.addEventListener('pointerdown',e=>{if(pid!=null)return;pid=e.pointerId;try{wk.setPointerCapture(pid)}catch(_){}pos(e);ptr.d=true;ptr.sx=ptr.x;ptr.sy=ptr.y;ptr.g=G;still=0;if(live()&&G.press)G.press()});
 wk.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;for(const q of(e.getCoalescedEvents&&e.getCoalescedEvents().length?e.getCoalescedEvents():[e])){pos(q);if(!live()||!G.move)continue;
   /* a new step under a finger that never lifted: start the gesture afresh */
@@ -713,7 +718,8 @@ function news(){if(mode!=='tv'||!net)return;const m={role:'host',ph:!S||phase===
  if(S&&m.ph!=='lobby'){const r2=v=>Math.round(v*100)/100,o=S.orders[S.cur],i0=o?o.i0:0;Object.assign(m,{t:r2(S.t),sc:S.score,ck:S.cakes,rd:r2(Math.max(0,S.ready)),out:r2(S.out),cur:S.cur,j:S.jobs.map(j=>j&&[j.id,j.t.k,j.trash?2:j.redo?1:0,j.trash?j.t.jk:0]),lf:ROLES.map((_,i)=>needs(i)?left(i):-1),lm:Math.round(limit()),
   T:S.T.slice(i0,i0+TIERS*2).map(t=>[t.k,BASE.indexOf(t.base),FOND.indexOf(t.fond),r2(t.fresh),t.clock?1:0,r2(t.x),t.fond!=='none'&&t.pts!==outline(t.shape)?pack(t.pts):0,t.fond==='done'&&t.crook?t.crook.map(v=>Math.round((v||0)*100)):0,r2(t.bk||0)])})}
  net.send(m)}
-function heard(id,d){if(mode!=='tv'||d.role!=='pad')return;let s=seats.get(id),turn=false;if(!s){s={r:-1,p:-1,k:-1,name:'',done:0,mist:{},spl:num(d.spl,0,1e6,0),cue:Object.fromEntries(CUES.map(k=>[k,num((d.sfx||{})[k],0,1e6,0)]))};seats.set(id,s);turn=true}
+function heard(id,d){if(mode!=='tv'||d.role!=='pad')return;let s=seats.get(id),turn=false;if(!s){s={r:-1,p:-1,k:-1,act:0,name:'',done:0,mist:{},spl:num(d.spl,0,1e6,0),cue:Object.fromEntries(CUES.map(k=>[k,num((d.sfx||{})[k],0,1e6,0)]))};seats.set(id,s);turn=true}
+ s.act=d.act===1?1:0;
  const nm=tidy(d.nm),w=Number.isInteger(d.want)&&d.want>=0&&d.want<6?d.want:-1,held=r=>{const p=phoneOf(r);return p&&p.id!==id&&p.quiet<AWAY};
  let to=w>=0&&w!==s.r&&!held(w)?w:s.r;if(to<0)to=[3,0,5,4,2,1].find(r=>!held(r)&&![...seats.values()].some(x=>x.r===r))??-1;
   if(to!==s.r||nm!==s.name){if(to!==s.r){for(const x of seats.values())if(x!==s&&x.r===to)x.r=-1;const j=S&&S.jobs[to];if(j&&!j.trash){j.at=0;if(to===4)j.t.clock=false}}
@@ -740,7 +746,7 @@ $('#hostB').onclick=tvHost;$('#pBack').onclick=leave;$('#pGo').onclick=start;
 
 /* a phone */
 let pickK=-1,stn=[],want=-1,rep=null,mist={},last1=null,cur=0,doneId=0;
-const tell=()=>{if(mode==='pad'&&net)net.send({role:'pad',nm:$('#jName').value,want,ck:pickK,done:rep,mist,spl:spills,sfx:cues})};
+const tell=()=>{if(mode==='pad'&&net)net.send({role:'pad',nm:$('#jName').value,want,ck:pickK,act:doing()?1:0,done:rep,mist,spl:spills,sfx:cues})};
 function padMist(t){mist[t.k]=(mist[t.k]||0)+1;tell()}
 function padWant(i){if(i===me)return;if(G&&G.leave){G.leave();G=null}want=i;beep(500,.06);tell();padUI()}
 function padDone(j,q){if(j.trash){doneId=j.id;S.jobs[j.r]=null;rep={id:j.id,q:1,sec:1};tell();return}taught[j.r]++;q=clamp(q,.1,1);const sec=j.hum||0,sp=speedOf(j.r,sec),t=j.t;doneId=j.id;S.jobs[j.r]=null;said(`${sec.toFixed(1)} s. Quality ${Math.round(q*100)}, speed ${Math.round(sp*100)}`);
@@ -790,6 +796,6 @@ $('#joinB').onclick=()=>joinScreen('');$('#jGo').onclick=padJoin;$('#jCode').onk
 
 newGame();S.orders.length=1;demoS=S;S=null;cooksUI();if(chefs.is3D)chefs.ready.then(()=>{if(mode==='solo'&&!$('#menu').hidden)cooksUI();uiK='';if(mode==='tv')seatsUI()});requestAnimationFrame(loop);
 {let c='';try{c=(new URLSearchParams(location.search).get('code')||'').toUpperCase().replace(/[^A-Z]/g,'')}catch(e){}if(c.length===4)joinScreen(c)}
-window.__k={crew,seats,get chefs(){return chefs},K,crisis,cues,beat,limit,left,rush,find,needs,get S(){return S},get at(){return at},get G(){return G},get me(){return me},get mode(){return mode},get net(){return net},get doneId(){return doneId},finish,set me(v){me=v},step,newGame,view,setPaused(v){paused=v}};
+window.__k={working,doing,crew,seats,get chefs(){return chefs},K,crisis,cues,beat,limit,left,rush,find,needs,get S(){return S},get at(){return at},get G(){return G},get me(){return me},get mode(){return mode},get net(){return net},get doneId(){return doneId},finish,set me(v){me=v},step,newGame,view,setPaused(v){paused=v}};
 }
 </script></body></html>
