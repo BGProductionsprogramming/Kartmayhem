@@ -254,6 +254,130 @@ body.padmode #hudBtns{display:none!important}
 <input type="checkbox" switch id="hapSw" tabindex="-1" aria-hidden="true"><label for="hapSw" id="hapLbl" aria-hidden="true"></label>
 
 <script>
+/* ---------------- PHONE LINK: phones <-> one big screen in the same room ----------------
+   Two routes, tried together; the direct one wins whenever it works:
+   1) direct  - WebRTC over the room's own Wi-Fi (PeerJS only introduces the devices to each other).
+                It carries a reliable lane, plus a "fast" lane that never waits for a lost packet.
+   2) relay   - Claude's live room, for signed-in people, when the page is opened on claude.ai (WebRTC is blocked there).
+   Every message is complete, absolute state with a rising number, so a late or lost one can simply be ignored.
+   Each phone keeps one id for as long as its tab lives, so a phone that drops out gets its own player back. */
+window.PhoneLink=(()=>{
+  const LANE={negotiated:true,id:100,ordered:false,maxRetransmits:0};
+  const now=()=>performance.now();
+  const limit=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
+  const cleanId=s=>/^[a-z0-9]{6,24}$/.test(s)?s:'';
+  const me=(()=>{let t='';try{t=cleanId(sessionStorage.getItem('phonelink_id')||'')}catch(e){}
+    if(!t){t=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');try{sessionStorage.setItem('phonelink_id',t)}catch(e){}}return t;})();
+
+  let libP=null,roomP=null;
+  function lib(){if(window.Peer)return Promise.resolve(window.Peer);if(libP)return libP;
+    const tag=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=()=>window.Peer?ok(window.Peer):no();s.onerror=no;document.head.appendChild(s);});
+    return libP=limit(tag('vendor/peerjs.min.js').catch(()=>tag('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js')),9000).catch(()=>{libP=null;return null;});}
+  function claudeRoom(){return roomP||(roomP=window.claude&&typeof window.claude.use==='function'?Promise.resolve(window.claude.use('room')).catch(()=>null):Promise.resolve(null));}
+  /* window.PHONE_LINK_SERVER can name your own PeerJS server, e.g. {host:'192.168.1.20',port:9000,path:'/'} */
+  const mkPeer=(Peer,id)=>{const o={debug:0,...(window.PHONE_LINK_SERVER||{})};return id?new Peer(id,o):new Peer(o);};
+  const opened=(x,ms)=>limit(new Promise((ok,no)=>{if(x.open)return ok();x.on('open',ok);x.on('error',no);x.on('close',()=>no(new Error('closed')));}),ms);
+  function fastLane(conn,hear){try{const d=conn.peerConnection.createDataChannel('fast',LANE);
+      d.onmessage=e=>{let w=null;try{w=JSON.parse(e.data)}catch(_){}if(w)hear(w);};return d;}catch(e){return null;}}
+  const up=d=>!!d&&d.readyState==='open';
+
+  /* keep the screen on while playing; browsers drop the lock when the page is hidden */
+  let lock=null,wantLock=false;
+  async function relock(){if(!wantLock||lock||document.hidden||!navigator.wakeLock)return;try{lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null;});if(!wantLock){lock.release();}}catch(e){lock=null;}}
+  function awake(on){wantLock=on;if(on)relock();else if(lock){try{lock.release()}catch(e){}lock=null;}}
+  document.addEventListener('visibilitychange',relock);
+
+  /* ---- the big screen ----  o:{prefix,code,onInput(id,msg),onChange(),onOpen(id)} */
+  async function host(o){
+    const links=new Map();let peer=null,room=null,unsub=null,shut=false,q=Date.now(),out=null,retry=0;
+    const link=id=>{let l=links.get(id);if(!l){l={id,q:0,last:-1e9,rtt:null,conn:null,fast:null,relay:false,msg:null};links.set(id,l);}return l;};
+    function hear(l,w,back){
+      if(shut||l.gone||!w||typeof w!=='object')return;
+      if(w.bye){l.gone=true;links.delete(l.id);if(l.conn)try{l.conn.close()}catch(e){}o.onChange&&o.onChange();return;}
+      if(typeof w.p==='number'&&back)back({e:w.p});
+      if(!w.d||typeof w.d!=='object'||!(+w.q>l.q))return;          // older than what we already have
+      l.q=+w.q;l.last=now();if(typeof w.rt==='number')l.rtt=w.rt;l.msg=w.d;links.set(l.id,l);o.onInput(l.id,w.d);}
+    async function direct(){
+      const Peer=await lib();if(!Peer||shut)return false;
+      peer=mkPeer(Peer,o.prefix+o.code.toLowerCase());await opened(peer,9000);
+      peer.on('error',()=>{});
+      peer.on('disconnected',()=>{if(!shut)setTimeout(()=>{try{if(!shut&&!peer.destroyed&&peer.disconnected)peer.reconnect()}catch(e){}},Math.min(8000,500*2**Math.min(4,retry++)));});   // phones already linked stay linked
+      peer.on('open',()=>{retry=0;});
+      peer.on('connection',c=>{const l=link(cleanId(String((c.metadata||{}).id||''))||c.peer);
+        const reply=m=>{try{if(up(l.fast)&&l.conn===c)l.fast.send(JSON.stringify(m));else if(c.open)c.send(m);}catch(e){}};
+        c.on('open',()=>{const old=l.conn;l.conn=c;l.last=now();links.set(l.id,l);l.fast=fastLane(c,w=>hear(l,w,reply));if(old&&old!==c)try{old.close()}catch(e){}
+          if(out)try{c.send(out)}catch(e){}o.onOpen&&o.onOpen(l.id);o.onChange&&o.onChange();});
+        c.on('data',w=>hear(l,w,reply));c.on('error',()=>{});
+        c.on('close',()=>{if(l.conn===c){l.conn=null;l.fast=null;o.onChange&&o.onChange();}});});
+      return true;}
+    async function relay(){
+      const R=await limit(claudeRoom(),15000);if(!R||shut)return false;
+      room=await limit(R.join(o.room+o.code.toLowerCase()),12000);
+      unsub=room.onPeers(ch=>{for(const p of ch.peers){const pr=p.presence||{},id=cleanId(String(pr.id||''));if(p.sameTab||p.kind!=='viewer'||pr.role!=='pad'||!id)continue;if(pr.w&&pr.w.bye&&!links.has(id))continue;const l=link(id);l.relay=true;l.room=p.peer;hear(l,pr.w);}
+        for(const p of ch.left)for(const l of links.values())if(l.room===p.peer)l.relay=false;});
+      return true;}
+    const routes={direct:false,relay:false};
+    const self={routes,
+      send(msg){out={q:++q,d:msg};for(const l of links.values())if(l.conn&&l.conn.open)try{l.conn.send(out)}catch(e){}if(room)room.presence({role:'host',w:out}).catch(()=>{});},
+      sendTo(id,x){const l=links.get(id);if(l&&l.conn&&l.conn.open)try{l.conn.send({x})}catch(e){}},
+      ids:()=>[...links.keys()],
+      /* every phone we know: quiet = ms since we last heard from it */
+      phones:()=>[...links.values()].filter(l=>l.msg).map(l=>({id:l.id,msg:l.msg,quiet:now()-l.last,rtt:l.rtt,direct:!!(l.conn&&l.conn.open)})),
+      close(){shut=true;awake(false);if(unsub)unsub();if(room)room.leave().catch(()=>{});if(peer)try{peer.destroy()}catch(e){}}};
+    [routes.direct,routes.relay]=await Promise.all([direct().catch(()=>false),relay().catch(()=>false)]);
+    if(!shut)awake(true);
+    return self;
+  }
+
+  /* ---- a phone ----  o:{prefix,code,room,onState(msg),onExtra(msg),onLink()} ; resolves null if the big screen never answers */
+  async function join(o){
+    let peer=null,conn=null,fast=null,room=null,unsub=null,shut=false,dialing=false,q=Date.now(),hq=0,heard=-1e9,rtt=null,pinged=0,fails=0,next=0,signal=false,first;
+    const met=new Promise(r=>first=r);
+    function hear(w){
+      if(shut||!w||typeof w!=='object')return;
+      if(typeof w.e==='number'){const r=now()-w.e;if(r>=0&&r<10000)rtt=rtt==null?r:rtt*.7+r*.3;heard=now();return;}
+      if(w.x){o.onExtra&&o.onExtra(w.x);return;}
+      if(!w.d||!(+w.q>hq))return;hq=+w.q;const was=now()-heard>2500;heard=now();first(true);o.onState(w.d);if(was)o.onLink&&o.onLink();}
+    async function dial(){
+      if(dialing||shut||conn)return;dialing=true;
+      try{const Peer=await lib();if(!Peer)throw new Error('no library');
+        if(!peer||peer.destroyed){peer=mkPeer(Peer);await opened(peer,8000);peer.on('error',()=>{});signal=true;}
+        else if(peer.disconnected){peer.reconnect();await limit(new Promise(ok=>peer.once('open',ok)),5000);}
+        const c=peer.connect(o.prefix+o.code.toLowerCase(),{reliable:true,serialization:'json',metadata:{id:me}});
+        const missing=new Promise((_,no)=>peer.once('error',no));
+        try{await Promise.race([opened(c,7000),missing]);}catch(e){try{c.close()}catch(_){}throw e;}
+        if(shut){c.close();return;}
+        conn=c;heard=now();fails=0;fast=fastLane(c,hear);rtt=null;
+        c.on('data',hear);c.on('close',()=>drop(c));c.on('error',()=>{});
+        if(room)room.presence({role:'pad',id:me,w:null}).catch(()=>{});o.onLink&&o.onLink();
+      }catch(e){fails++;if(!signal&&peer){try{peer.destroy()}catch(_){}peer=null;}next=now()+Math.min(6000,700*2**Math.min(fails,4));}
+      finally{dialing=false;}}
+    function drop(c){if(conn!==c)return;conn=null;fast=null;rtt=null;next=0;try{c.close()}catch(e){}if(!shut){o.onLink&&o.onLink();dial();}}
+    async function relay(){const R=await limit(claudeRoom(),15000);if(!R||shut)return;
+      room=await limit(R.join(o.room+o.code.toLowerCase()),12000);room.presence({role:'pad',id:me}).catch(()=>{});
+      unsub=room.onPeers(ch=>{if(conn)return;const h=ch.peers.find(p=>!p.sameTab&&p.presence&&p.presence.role==='host');if(h)hear(h.presence.w);});}
+    const check=quiet=>{if(shut)return;const t=now();if(conn&&t-heard>quiet)drop(conn);
+      if(!conn&&t>next&&!(room&&!signal&&fails>2))dial();};      // where direct links are blocked, stop trying and stay on the relay
+    const timer=setInterval(()=>check(2500),400),wake=()=>{if(!document.hidden){next=0;check(1200);}};
+    document.addEventListener('visibilitychange',wake);addEventListener('online',wake);
+    const self={
+      get direct(){return !!(conn&&conn.open)},get rtt(){return rtt},get ok(){return now()-heard<2500},
+      /* quick=true: use the lane that skips lost packets */
+      send(msg,quick){if(shut)return;const t=now(),w={q:++q,d:msg};if(rtt!=null)w.rt=Math.round(rtt);
+        if(conn&&conn.open){if(t-pinged>500){pinged=t;w.p=t;}
+          try{if(quick&&up(fast)){if(fast.bufferedAmount<1500)fast.send(JSON.stringify(w));}else conn.send(w);}catch(e){}}
+        else if(room)room.presence({role:'pad',id:me,w}).catch(()=>{});},
+      close(){if(shut)return;const c=conn;try{if(c&&c.open)c.send({bye:1});else if(room)room.presence({role:'pad',id:me,w:{bye:1}}).catch(()=>{});}catch(e){}
+        shut=true;awake(false);clearInterval(timer);document.removeEventListener('visibilitychange',wake);removeEventListener('online',wake);if(unsub)unsub();
+        setTimeout(()=>{if(room)room.leave().catch(()=>{});if(peer)try{peer.destroy()}catch(e){}},250);}};
+    dial();relay().catch(()=>{});
+    if(!await Promise.race([met,new Promise(r=>setTimeout(()=>r(false),16000))])){self.close();return null;}
+    awake(true);return self;
+  }
+  return {me,host,join};
+})();
+</script>
+<script>
 (()=>{
 'use strict';
 const $=s=>document.querySelector(s);
@@ -1230,7 +1354,7 @@ function drive(k,dt){
       knob.style.boxShadow=`0 5px 14px rgba(0,0,0,.5),0 0 ${Math.round(4+22*tight)}px ${Math.round(2+8*tight)}px rgba(255,71,87,${(.2+.6*tight).toFixed(2)})`;}
     else if(!tk.steering||!tk.atMax)knob.style.boxShadow='';
   }
-  {const n=k.remote?(remoteIn.get(k.remote)||{}).i|0:k===P&&!k.ai?tk.item:0;if(k.itemN!=null&&n!==k.itemN)useItem(k);k.itemN=n;}
+  {const n=k.remote?(remoteIn.get(k.remote)||{}).i|0:k===P&&!k.ai?tk.item:0;if(k.itemN!=null&&(k.remote?n>k.itemN:n!==k.itemN))useItem(k);k.itemN=n;}
   if(state==='countdown'){thr=0;st=0;}
   if(k.spinT>0){k.spinT-=dt;thr=0;st=0;k.a+=11*dt*(k.spinDir||1);}
   const boosting=k.boost>0;
@@ -1433,7 +1557,6 @@ function updateDebris(dt){const P=karts[0];
       puff(d.x,d.y,(Math.random()-.5)*120,(Math.random()-.5)*120,.3,3,'255,220,120',-1,true);
       if(k===P&&!partyRace()){bump(160);rumble(90,.35,.5);}}}}
 function step(dt){
-  hostPullInputs();
   if(state==='countdown'){cdT+=dt;const n=3-Math.floor(cdT);if(n!==lastCd&&n>0){lastCd=n;beep(440,.18,'square',.1);}
     if(cdT>=3){state='race';flash('GO!',1,'#7bed9f');beep(880,.45,'square',.12);}}
   for(const k of karts)drive(k,dt);
@@ -1763,23 +1886,15 @@ function frame(t){
 }
 
 /* ---------------- PARTY MODE (Jackbox-style: one screen hosts, every phone is a controller) ----------------
-   Two ways for phones to reach the host, used together:
-   1) direct peer-to-peer (WebRTC via PeerJS) — needs no account at all;
-   2) Claude's live room — for people signed in to Claude with access to this game. */
-let party=null,roomP=null,peerP=null,hostTimer=null;const remoteIn=new Map();
+   PhoneLink (above) carries it: straight over the room's Wi-Fi where the browser allows, else Claude's live room. */
+let party=null,hostTimer=null;const remoteIn=new Map();
 const isHost=()=>!!(party&&party.role==='host');
 const isPad=()=>!!(party&&party.role==='pad');
 const partyRace=()=>isHost()&&party.phase==='race';
-function getRoom(){if(!roomP)roomP=(window.claude&&typeof window.claude.use==='function')?Promise.resolve(window.claude.use('room')).catch(()=>null):Promise.resolve(null);return roomP;}
-function loadPeerJS(){if(peerP)return peerP;peerP=new Promise(res=>{if(window.Peer)return res(window.Peer);const s=document.createElement('script');
-  // the copy next to the game first, then the CDN (for a single-file copy of the page)
-  s.src='vendor/peerjs.min.js';s.onload=()=>res(window.Peer||null);
-  s.onerror=()=>{const c=document.createElement('script');c.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';c.onload=()=>res(window.Peer||null);c.onerror=()=>res(null);document.head.appendChild(c);};document.head.appendChild(s);setTimeout(()=>res(window.Peer||null),8000);});return peerP;}
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
 function show(id){for(const s of ['menu','results','pause','lab','party','join'])$('#'+s).classList.toggle('hidden',s!==id);}
 function newCode(){const L='BCDFGHJKLMNPQRSTVWXZ';let c='';for(let i=0;i<4;i++)c+=L[(Math.random()*L.length)|0];return c;}
 const cleanName=s=>String(s||'').replace(/[^\p{L}\p{N} ._'-]/gu,'').trim().slice(0,12);
-const P2P_ID=code=>'mkmayhem-'+code.toLowerCase();
 
 // ---------- host (TV / Steam Deck / laptop) ----------
 /* ---- tiny QR code generator (byte mode, error level M, versions 1–10) ---- */
@@ -1848,41 +1963,29 @@ function editJoinUrl(){const cur=joinUrl();const v=prompt('Short link players ty
 async function hostParty(){showJoinUrl();
   initAudio();show('party');syncPartyCup();$('#pCode').textContent='····';$('#pNote').textContent='Opening a room…';$('#pLinks').textContent='';$('#pList').innerHTML='';
   const code=newCode();
-  party={role:'host',code,r:null,peer:null,conns:new Map(),pads:new Map(),phase:'lobby',slots:new Map(),order:new Map(),seen:0,autoT:0,unsub:[],cup:null};syncPartyCup();
+  party={role:'host',code,net:null,phase:'lobby',slots:new Map(),order:new Map(),seen:0,autoT:0,cup:null};syncPartyCup();
   $('#pCode').textContent=code;drawJoinQR();
-  const [p2pOk,roomOk]=await Promise.all([hostP2P(code).catch(()=>false),hostRoom(code).catch(()=>false)]);
-  if(!isHost()||party.code!==code)return;
-  party.links={p2p:p2pOk,room:roomOk};
-  $('#pLinks').textContent=(p2pOk?'✅ Any phone can join — no account needed':'⚠️ Direct connection unavailable here')+(roomOk?' · ✅ Claude accounts can join':'');
-  if(!p2pOk&&!roomOk){$('#pNote').textContent='Could not open a room from this page. Try the downloadable version of the game, hosted on your own site.';}
-  clearInterval(hostTimer);hostTimer=setInterval(hostBroadcast,250);hostRefresh();
+  const net=await PhoneLink.host({...LINK,code,onInput:hostInput,onChange:hostRefresh,onOpen:sendRoster});
+  if(!isHost()||party.code!==code){net.close();return;}
+  party.net=net;const {direct,relay}=net.routes;
+  $('#pLinks').textContent=direct?'✅ Any phone can join — no account needed. Fastest when the phones and this screen are on the same Wi-Fi.'
+    :relay?'⚠️ Phones reach this copy through Claude, not straight over your Wi-Fi: slower, and everyone must be signed in. For the fastest game, open bgproductionsprogramming.github.io/Kartmayhem on this screen and on the phones.':'';
+  if(!direct&&!relay)$('#pNote').textContent='Could not open a room. Check that this screen is online, then leave and host again.';
+  clearInterval(hostTimer);hostTimer=setInterval(hostBroadcast,250);hostSendRoster();hostRefresh();
 }
 // one message per racer: PeerJS refuses JSON messages over ~16 KB, and all twelve faces together are bigger than that
 function rosterMsgs(){return racers.map((r,i)=>{const c=mk(72);c.getContext('2d').drawImage(r.face,0,0,72,72);return {role:'roster',at:i,list:[{nm:r.name,veh:r.veh,f:c.toDataURL('image/jpeg',.8)}]};});}
-function sendRoster(conn,msgs){try{if(conn.open)for(const m of msgs||rosterMsgs())conn.send(m)}catch(e){}}
-function hostSendRoster(){if(!isHost())return;const m=rosterMsgs();for(const c of party.conns.values())sendRoster(c,m);}
-async function hostP2P(code){
-  const Peer=await loadPeerJS();if(!Peer)return false;
-  const peer=new Peer(P2P_ID(code),{debug:0});party.peer=peer;
-  await withTimeout(new Promise((res,rej)=>{peer.on('open',res);peer.on('error',rej);}),9000);
-  peer.on('connection',conn=>{
-    conn.on('open',()=>{party.conns.set(conn.peer,conn);hostRefresh();sendRoster(conn);});
-    conn.on('data',d=>{if(!d||typeof d!=='object'||d.role!=='pad')return;const pr={role:'pad',slot:+d.slot||0,nm:String(d.nm||'').slice(0,12),veh:String(d.veh||''),rdy:!!d.rdy,a:+d.a||0,m:+d.m||0,g:+d.g||0,b:d.b?1:0,n:d.n?1:0,i:d.i|0};
-      const was=party.pads.get(conn.peer);party.pads.set(conn.peer,{peer:conn.peer,presence:pr,guest:false,last:performance.now()});remoteIn.set(conn.peer,pr);
-      if(!was||was.presence.slot!==pr.slot||was.presence.rdy!==pr.rdy||was.presence.veh!==pr.veh||was.presence.nm!==pr.nm)hostRefresh();});
-    const gone=()=>{party.conns.delete(conn.peer);party.pads.delete(conn.peer);hostRefresh();};conn.on('close',gone);conn.on('error',e=>console.warn('phone link:',e&&e.message||e));   // an error is not a hang-up: a lost phone also fires close, or times out
-  });
-  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
-  return true;
-}
-async function hostRoom(code){
-  const room=await getRoom();if(!room)return false;
-  const r=await withTimeout(room.join('mk-'+code.toLowerCase()),12000);party.r=r;party.unsub.push(r.onPeers(()=>hostRefresh()));return true;
-}
-function padPeers(){if(!isHost())return [];const out=[],now=performance.now();
-  for(const p of party.pads.values())if(now-p.last<20000)out.push(p);
-  if(party.r)for(const p of party.r.peers())if(!p.sameTab&&p.kind==='viewer'&&p.presence&&p.presence.role==='pad')out.push(p);
-  return out;}
+function sendRoster(id,msgs){if(party&&party.net)for(const m of msgs||rosterMsgs())party.net.sendTo(id,m);}
+function hostSendRoster(){if(!isHost()||!party.net)return;const m=rosterMsgs();for(const id of party.net.ids())sendRoster(id,m);}
+const LINK={prefix:'mkmayhem-',room:'mk-'};
+/* what a phone sends is only ever read field by field, as numbers and short text */
+function hostInput(id,d){if(!isHost()||d.role!=='pad')return;
+  const pr={role:'pad',slot:+d.slot||0,nm:String(d.nm||'').slice(0,12),veh:String(d.veh||''),rdy:!!d.rdy,a:+d.a||0,m:+d.m||0,g:+d.g||0,b:d.b?1:0,n:d.n?1:0,i:d.i|0},was=remoteIn.get(id);
+  remoteIn.set(id,pr);if(!was||was.slot!==pr.slot||was.rdy!==pr.rdy||was.veh!==pr.veh||was.nm!==pr.nm)hostRefresh();}
+const AWAY=1200,GONE=20000;   // ms of silence before the autopilot drives, and before the player counts as gone
+function padPeers(){if(!isHost()||!party.net)return [];
+  return party.net.phones().filter(p=>p.quiet<GONE&&remoteIn.has(p.id)).map(p=>({peer:p.id,presence:remoteIn.get(p.id),quiet:p.quiet,rtt:p.rtt,direct:p.direct}));}
+const linkText=p=>p.quiet>AWAY?'📶 reconnecting…':(p.direct?'📶 direct':'📶 via Claude')+(p.rtt!=null?' · '+p.rtt+' ms':'');
 function hostAssign(){
   const pads=padPeers();for(const p of pads)if(!party.order.has(p.peer))party.order.set(p.peer,party.seen++);
   pads.sort((a,b)=>party.order.get(a.peer)-party.order.get(b.peer));
@@ -1901,29 +2004,26 @@ function hostRefresh(){
     const d=document.createElement('div');d.className='res';d.style.setProperty('--c',r.color);
     d.innerHTML=`<div class="pl">P${s+1}</div><img alt=""><div class="n"><span class="nn"></span><span class="sub2"></span></div><div class="t">${pr.rdy?'✅ READY':'…'}</div>`;
     d.querySelector('img').src=r.face.toDataURL('image/png');d.querySelector('.nn').textContent=cleanName(pr.nm)||r.name;
-    d.querySelector('.sub2').textContent=(VEH[veh]||VEH.kart).label+(party.pads.has(p.peer)?' · 📶 direct':' · 📶 Claude');list.appendChild(d);}
+    d.querySelector('.sub2').textContent=(VEH[veh]||VEH.kart).label;const sg=document.createElement('span');sg.className='sub2 sig';sg.dataset.p=p.peer;sg.textContent=linkText(p);d.querySelector('.n').appendChild(sg);list.appendChild(d);}
   $('#pStart').disabled=!pads.length;
 }
 function hostBroadcast(){
   if(!isHost())return;const {pads,asg}=hostAssign();
-  for(const p of pads)remoteIn.set(p.peer,p.presence);
   const st={};
   if(party.phase!=='lobby'&&karts.length){standings().forEach((k,i)=>{if(k.remote)st[k.remote]=[i+1,Math.min(LAPS,Math.max(1,Math.floor(k.total/N)+1)),k.finished?1:0,k.finished?Math.round(k.finishTime*100)/100:0,Math.round(k.nitro*100),Math.round((k.dmg||0)/.6*100),k.star>0?1:0,k.gotT>0?(k.got==='star'?2:k.got==='fix'?1:3):0,Math.max(0,ITEM_IDS.indexOf(k.item||''))];});}
   const msg={role:'host',ph:party.phase,laps:LAPS||opt.laps,asg,st,n:karts.length};
-  if(party.r)party.r.presence(msg).catch(()=>{});
-  for(const c of party.conns.values())if(c.open){try{c.send(msg)}catch(e){}}
+  if(party.net)party.net.send(msg);
+  if(party.phase==='lobby')for(const p of pads){const e=document.querySelector('#pList .sig[data-p="'+CSS.escape(p.peer)+'"]');if(e)e.textContent=linkText(p);}
   if(party.phase==='lobby'){const ready=pads.length>0&&pads.every(p=>p.presence.rdy);
     if(ready){party.autoT+=.25;$('#pNote').textContent='Everyone is ready — starting in '+Math.max(0,Math.ceil(3-party.autoT))+'…';if(party.autoT>=3)partyStart();}
     else{party.autoT=0;$('#pNote').textContent=pads.length?'Start when everyone has joined, or have every phone tap READY.':'';}}
 }
-function hostPullInputs(){if(!isHost())return;if(party.r)for(const p of party.r.peers())if(p.presence&&p.presence.role==='pad')remoteIn.set(p.peer,p.presence);}
 function partyStart(){
   if(!isHost())return;const {pads,asg}=hostAssign();
   if(!pads.length){$('#pNote').textContent='⚠️ No phones are connected to this TV yet. On each phone: JOIN PARTY → code '+party.code+'. If a phone says "Waiting for the TV", leave and join again.';beep(220,.2,'square',.08);return;}
   try{partyStartInner(pads,asg);}catch(e){$('#pNote').textContent='⚠️ Could not start: '+(e&&e.message||e);console.error(e);}
 }
 function partyStartInner(pads,asg){
-  for(const p of pads)remoteIn.set(p.peer,p.presence);
   if(opt.pmode==='cup'&&!cupLive(party.cup))party.cup=newCup();
   resetRace(opt.pmode==='cup'?party.cup:null);trial=false;
   const field=pads.map(p=>({p,s:asg[p.peer]})).filter(o=>o.s!=null).sort((a,b)=>a.s-b.s);
@@ -1948,62 +2048,53 @@ function partyResults(){
   show('results');hostBroadcast();
 }
 function partyLobby(){if(!isHost())return;party.phase='lobby';party.autoT=0;state='menu';newRace(true);setPlaying(false);show('party');syncPartyCup();hostRefresh();hostBroadcast();}
-function leaveParty(){if(party){clearInterval(hostTimer);(party.unsub||[]).forEach(u=>{try{u()}catch(e){}});
-    try{party.r&&party.r.leave()}catch(e){}try{party.conn&&party.conn.close()}catch(e){}try{party.peer&&party.peer.destroy()}catch(e){}}
+function leaveParty(){if(party){clearInterval(hostTimer);if(party.net)party.net.close();}
   party=null;remoteIn.clear();lastHostPh=null;document.body.classList.remove('padmode');$('#padHud').hidden=true;setPlaying(false);toMenu();}
 function partyCheckEnd(dt){
-  const alive=new Set(padPeers().map(p=>p.peer));
-  for(const k of karts)if(k.remote&&!k.ai&&!alive.has(k.remote)){k.ai=true;k.left=true;}
+  // a phone that drops out hands its kart to the autopilot, and gets it back the moment it returns
+  const quiet=new Map(padPeers().map(p=>[p.peer,p.quiet]));
+  for(const k of karts)if(k.remote){const q=quiet.get(k.remote),away=!(q<AWAY);k.left=q===undefined;
+    if(away!==!!k.away){k.away=away;k.ai=away;flash(k.r.name+(k.left?': gone, autopilot on':away?': no signal, autopilot on':': back in control'),1.6,k.r.color);}}
   const rk=karts.filter(k=>k.remote&&!k.left);if(karts.some(k=>k.remote&&k.finished))endT+=dt;
   if((rk.length&&rk.every(k=>k.finished)&&endT>2)||endT>25||!rk.length)partyResults();
 }
 
 // ---------- phone controller ----------
 const padSt={slot:0,nm:'',veh:'kart',rdy:false};let lastHostPh=null;
+let joinNo=0,early=null;
 async function joinParty(){
+  early=null;
   const code=($('#jCode').value||'').toUpperCase().replace(/[^A-Z]/g,'');if(code.length!==4){$('#jStatus').textContent='Enter the 4-letter code shown on the TV.';return;}
   initAudio();$('#jStatus').textContent='Connecting to the TV…';$('#jGo').disabled=true;
-  let ok=await joinP2P(code).catch(()=>false);
-  if(!ok){$('#jStatus').textContent='Trying another way…';ok=await joinRoom(code).catch(()=>false);}
+  try{sessionStorage.setItem('mkm_code',code)}catch(e){}
+  joinNo++;const no=joinNo,net=await PhoneLink.join({...LINK,code,onState:d=>{if(d.role==='host'){if(isPad()&&party.code===code)party.hostState=d;else early=d;}},onExtra:d=>{if(d.role==='roster')takeRoster(d);},onLink:()=>padRefresh()}).catch(()=>null);
+  if(no!==joinNo){if(net)net.close();return;}
   $('#jGo').disabled=false;
-  if(!ok){$('#jStatus').textContent='Couldn\'t reach the TV. Check the code, and that the TV is showing the room.';return;}
+  if(!net){$('#jStatus').textContent='Couldn\'t reach the TV. Check the code, that the TV is showing the room, and that this phone is on the same Wi-Fi.';return;}
+  party={role:'pad',code,net,hostState:early,lastSend:0,lastKey:''};
   padSt.slot=driver;padSt.nm=racers[driver].name;padSt.veh=racers[driver].veh;padSt.rdy=false;
   try{const m=JSON.parse(localStorage.getItem('mkm_pad')||'null');if(m){if(m.slot>=0&&m.slot<racers.length)padSt.slot=m.slot;if(m.nm)padSt.nm=cleanName(m.nm);if(VEH[m.veh])padSt.veh=m.veh;}}catch(e){}
   document.body.classList.add('padmode');$('#jStep1').hidden=true;$('#jStep2').hidden=false;$('#jName').value=padSt.nm;$('#jStatus').textContent='';
   padSend(true);padRefresh();
 }
-async function joinP2P(code){
-  const Peer=await loadPeerJS();if(!Peer)return false;
-  const peer=new Peer({debug:0});
-  try{await withTimeout(new Promise((res,rej)=>{peer.on('open',res);peer.on('error',rej);}),8000);
-    const conn=peer.connect(P2P_ID(code),{reliable:true,serialization:'json'});
-    await withTimeout(new Promise((res,rej)=>{conn.on('open',res);conn.on('error',rej);peer.on('error',rej);}),8000);
-    party={role:'pad',code,link:'p2p',peer,conn,hostState:null,myId:peer.id,lastSend:0};
-    conn.on('data',d=>{if(d&&d.role==='host'){party.hostState=d;}
-      else if(d&&d.role==='roster'&&Array.isArray(d.list)){d.list.slice(0,racers.length).forEach((o,q)=>{const i=q+(d.at|0);if(!o||!racers[i])return;const nm=cleanName(o.nm);if(nm)racers[i].name=nm;
-        if(typeof o.f==='string'&&o.f.startsWith('data:image/')){const im=new Image();im.onload=()=>{const c=mk(FS);c.getContext('2d').drawImage(im,0,0,FS,FS);racers[i].face=c;$('#jSlots').innerHTML='';padRefresh();};im.src=o.f;}});
-        if(!localStorage.getItem('mkm_pad')){padSt.nm=racers[padSt.slot].name;$('#jName').value=padSt.nm;}$('#jSlots').innerHTML='';padRefresh();}});
-    conn.on('close',()=>{if(isPad()){party.hostState=null;$('#jWait').textContent='Lost the TV — check it is still showing the party.';}});
-    return true;
-  }catch(e){try{peer.destroy()}catch(_){}return false;}
-}
-async function joinRoom(code){
-  const room=await getRoom();if(!room)return false;
-  const r=await withTimeout(room.join('mk-'+code.toLowerCase()),12000);
-  party={role:'pad',code,link:'room',r,unsub:[r.onPeers(()=>padRefresh())]};return true;
-}
-function hostState(){if(!isPad())return null;if(party.link==='p2p')return party.hostState;
-  const h=party.r.peers().find(p=>!p.sameTab&&p.presence&&p.presence.role==='host');return h?h.presence:null;}
-function myPeer(){if(!isPad())return null;if(party.link==='p2p')return party.myId;return (party.r.peers().find(p=>p.sameTab)||{}).peer;}
+function takeRoster(d){if(!Array.isArray(d.list))return;
+  d.list.slice(0,racers.length).forEach((o,q)=>{const i=q+(d.at|0);if(!o||!racers[i])return;const nm=cleanName(o.nm);if(nm)racers[i].name=nm;
+    if(typeof o.f==='string'&&o.f.startsWith('data:image/')){const im=new Image();im.onload=()=>{const c=mk(FS);c.getContext('2d').drawImage(im,0,0,FS,FS);racers[i].face=c;$('#padFace').dataset.s='';$('#jSlots').innerHTML='';padRefresh();};im.src=o.f;}});
+  let known=false;try{known=!!localStorage.getItem('mkm_pad')}catch(e){}
+  if(!known&&isPad()){padSt.nm=racers[padSt.slot].name;$('#jName').value=padSt.nm;}$('#jSlots').innerHTML='';padRefresh();}
+const hostState=()=>isPad()?party.hostState:null,myPeer=()=>isPad()?PhoneLink.me:null;
 function padRemember(){try{localStorage.setItem('mkm_pad',JSON.stringify({slot:padSt.slot,nm:padSt.nm,veh:padSt.veh}))}catch(e){}}
 function padSend(force){if(!isPad())return;const ph=(hostState()||{}).ph;
   const msg={role:'pad',slot:padSt.slot,nm:padSt.nm,veh:padSt.veh,rdy:padSt.rdy,
     a:Math.round((tk.stickAng||0)*1000)/1000,m:Math.round((tk.stickMag||0)*100)/100,g:ph!=='race'?0:(opt.autoGas||tk.gas)?1:Math.round((tk.stickMag||0)*100)/100,b:tk.brake?1:0,n:tk.nitro?1:0,i:tk.item};
-  if(party.link==='p2p'){const now=performance.now();if(!force&&now-party.lastSend<33)return;party.lastSend=now;if(party.conn.open){try{party.conn.send(msg)}catch(e){}}}
-  else party.r.presence(msg).catch(()=>{});}
+  /* send the moment something changes, repeat while racing in case a packet is lost, and back it all up on the reliable lane */
+  const now=performance.now(),key=JSON.stringify(msg),since=now-party.lastSend;
+  if(!force&&!(key!==party.lastKey?since>14:ph==='race'&&since>50))return;
+  party.lastSend=now;party.lastKey=key;party.net.send(msg,!force&&ph==='race');}
 function padRefresh(){
   if(!isPad())return;const hp=hostState()||{},me=myPeer();
-  $('#jWait').textContent=hostState()?('✅ Connected to the TV'+(party.link==='p2p'?' (direct)':' (Claude)')+' — room '+party.code):'⏳ Waiting for the TV… check the TV shows room '+party.code+'. If this stays, tap LEAVE and join again.';
+  const net=party.net,sig=(net.direct?'direct':'via Claude')+(net.rtt!=null?' · '+Math.round(net.rtt)+' ms':'');
+  $('#jWait').textContent=net.ok?'✅ Connected to the TV ('+sig+') — room '+party.code:'📶 Lost the TV, reconnecting… check it still shows room '+party.code+'.';
   const asg=hp.asg||{},taken=new Set(Object.entries(asg).filter(([p])=>p!==me).map(([,s])=>s)),mine=asg[me];
   const ph=hp.ph||'lobby';
   if(ph!==lastHostPh){lastHostPh=ph;
@@ -2023,7 +2114,7 @@ function padRefresh(){
   if(info&&info[7]&&!padRefresh.got){Hap.tick(30,'press');}padRefresh.got=info&&info[7];
   setItemBtn(info?ITEM_IDS[info[8]|0]:'');
   $('#padHud').classList.toggle('star',!!(info&&info[6]));
-  $('#padInfo').textContent=info?(info[2]?`🏁 ${ord(info[0])} — ${fmt(info[3])}`:(info[6]?'⭐ STAR! ':info[7]===1?'🔧 FIXED! ':'')+`${ord(info[0])} of ${hp.n||'?'} · Lap ${info[1]}/${hp.laps}`+(info[5]>0?` · 🔧${info[5]}%`:'')):(ph==='race'?'Get ready…':ph==='done'?'Race over — look at the TV':'');
+  $('#padInfo').textContent=!net.ok&&ph==='race'?'📶 Reconnecting… autopilot is driving':info?(info[2]?`🏁 ${ord(info[0])} — ${fmt(info[3])}`:(info[6]?'⭐ STAR! ':info[7]===1?'🔧 FIXED! ':'')+`${ord(info[0])} of ${hp.n||'?'} · Lap ${info[1]}/${hp.laps}`+(info[5]>0?` · 🔧${info[5]}%`:'')):(ph==='race'?'Get ready…':ph==='done'?'Race over — look at the TV':'');
 }
 setInterval(()=>{if(isPad())padSend(true);},400);
 function padFrame(){padSend();if(!padFrame.t||performance.now()-padFrame.t>250){padFrame.t=performance.now();padRefresh();}
@@ -2086,9 +2177,9 @@ $('#labVib').addEventListener('click',()=>{if(canVib)navigator.vibrate([60,40,60
 $('#labSnd').addEventListener('pointerdown',()=>{const o=opt.sound;opt.sound=true;clickSound('press');opt.sound=o;});
 $('#again').addEventListener('click',()=>isHost()?partyStart():startRace());
 $('#hostBtn').addEventListener('click',hostParty);
-$('#joinBtn').addEventListener('click',()=>{show('join');$('#jStep1').hidden=false;$('#jStep2').hidden=true;$('#jStatus').textContent='';setTimeout(()=>$('#jCode').focus(),50);});
+$('#joinBtn').addEventListener('click',()=>{show('join');$('#jStep1').hidden=false;$('#jStep2').hidden=true;$('#jStatus').textContent='';try{const c=sessionStorage.getItem('mkm_code');if(c&&!$('#jCode').value)$('#jCode').value=c;}catch(e){}setTimeout(()=>$('#jCode').focus(),50);});
 $('#jGo').addEventListener('click',joinParty);$('#jCode').addEventListener('keydown',e=>{if(e.key==='Enter')joinParty();});
-$('#jBack').addEventListener('click',()=>{if(party)leaveParty();else toMenu();});
+$('#jBack').addEventListener('click',()=>{joinNo++;$('#jGo').disabled=false;if(party)leaveParty();else toMenu();});
 $('#pLeave').addEventListener('click',leaveParty);$('#pUrlEdit').addEventListener('click',editJoinUrl);$('#pStart').addEventListener('click',partyStart);
 $('#jName').addEventListener('input',()=>{padSt.nm=cleanName($('#jName').value);padRemember();padSend();});
 document.querySelectorAll('#jVeh button').forEach(b=>b.addEventListener('click',()=>{padSt.veh=b.dataset.v;padRemember();padSend();padRefresh();}));
