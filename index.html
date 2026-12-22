@@ -1356,9 +1356,16 @@ function updateProgress(k){
   let best=1e18,bi=k.idx;
   for(let o=-25;o<=25;o++){const i=(k.idx+o+N)%N,dx=TX[i]-k.x,dy=TY[i]-k.y,d=dx*dx+dy*dy;if(d<best){best=d;bi=i}}
   let dist=Math.sqrt(best);
+  const me=(k===karts[0]&&!partyRace())||!!k.remote;
   if(dist>RW/2+70){let gb=1e18,gi=bi;for(let i=0;i<N;i++){const dx=TX[i]-k.x,dy=TY[i]-k.y,d=dx*dx+dy*dy;if(d<gb){gb=d;gi=i}}
-    let del=gi-k.idx;if(del<-N/2)del+=N;if(del>N/2)del-=N;if(Math.abs(del)<=40)k.total+=del;else if(del>0&&k===karts[0]&&state==='race'&&!partyRace())flash('✋ NO SHORTCUTS!',1.4,'#ff6b6b');k.idx=gi;dist=Math.sqrt(gb);}
-  else{let del=bi-k.idx;if(del<-N/2)del+=N;if(del>N/2)del-=N;k.total+=del;k.idx=bi;}
+    let del=gi-k.idx;if(del<-N/2)del+=N;if(del>N/2)del-=N;const cut=Math.abs(del)>40&&(del>0||k.cutEnd!=null),who=k.remote?k.r.name+': ':'';
+    // Cutting across to a later bit of road: the car is slowed for two seconds, which is the time to turn back. Only after that is the skipped part not counted.
+    if(cut&&me&&state==='race'&&!k.finished){
+      if(k.cutEnd==null){k.cutEnd=raceTime+2;flash('✋ '+who+'GO BACK!',2,'#ffd23f');}
+      if(raceTime<k.cutEnd){k.off=Math.sqrt(gb)>RW/2+4;return;}
+      flash('✋ '+who+'NO SHORTCUTS!',1.4,'#ff6b6b');}
+    if(Math.abs(del)<=40)k.total+=del;k.cutEnd=null;k.idx=gi;dist=Math.sqrt(gb);}
+  else{let del=bi-k.idx;if(del<-N/2)del+=N;if(del>N/2)del-=N;k.total+=del;k.idx=bi;k.cutEnd=null;}
   k.off=dist>RW/2+4;if(!k.off)k.lastOn=k.idx;
 }
 function drive(k,dt){
@@ -1442,11 +1449,12 @@ function drive(k,dt){
   let max=MAX*V.top*(k.off&&!ice?(k.star>0?Math.max(.85,V.offTop):V.offTop):1)*(boosting?1.38:1)*(k.star>0?1.25:1);
   if(k.ai&&state!=='menu')max*=k.skill*opt.diff*k.rb*(k.veh==='bike'?(LANES===3?.72:.76):1);else if(auto)max*=.93;
   if(k.nos)max*=1.35;
+  if(k.cutEnd!=null)max*=.35;   // taking a shortcut: crawl until they turn back or it is called
   if(k.star>0){if(Math.random()<.7)puff(k.x+(Math.random()-.5)*50*CS,k.y+(Math.random()-.5)*50*CS,0,0,.5,4,`${Math.random()*255|0},${Math.random()*255|0},${150+Math.random()*105|0}`,2,true);}
   max*=1-.4*(k.dmg||0);   // damage slows the car
   if(thr>0){if(fs<max)fs=Math.min(max,fs+ACC*(ice?.45:1)*(V.acc||1)*(boosting?1.7:1)*(k.nos?1.9:1)*(1-.3*(k.dmg||0))*dt);}
   else if(thr<0){if(fs>20)fs-=BRAKE*(ice?.25:1)*Math.min(1,-thr)*dt;else fs=Math.max(-MAX*.35,fs-ACC*.6*dt);}
-  if(fs>max)fs-=(fs-max)*(ice?.5:2.5)*dt;
+  if(fs>max)fs-=(fs-max)*(k.cutEnd!=null?4:ice?.5:2.5)*dt;
   fs*=1-(ice?.1:k.off?V.offDrag:.3)*dt;
   let grip=k.off?(auto?4:5):(auto?9:11.5);if(thr<0&&fs>180)grip=2.4;
   {const x0=clamp((Math.abs(k.steer)-1)/.7,0,1);if(x0>.25&&fs>275)grip=Math.min(grip,(auto?9:11.5)-(auto?4.5:6)*x0);}
@@ -1548,7 +1556,7 @@ const DROP={fall:1,fly:1.5,lower:.7};let helis=[];   // helis: the ones flying h
 function startDrop(k){
   const mine=k===karts[0]&&!partyRace(),v=Math.hypot(k.vx,k.vy)||1,sp=Math.max(v,260);
   k.drop={t:0,vx:k.vx/v*sp,vy:k.vy/v*sp,spin:(Math.random()<.5?-1:1)*(3+Math.random()*3),from:null};
-  k.boost=k.spinT=k.wobT=0;k.nos=false;k.lsk=null;k.off=false;k.fs=0;k.wrong=0;
+  k.boost=k.spinT=k.wobT=0;k.cutEnd=null;k.nos=false;k.lsk=null;k.off=false;k.fs=0;k.wrong=0;
   if(mine){flash('😱 FALLING!',1.4,'#9bdcff');rumble(300,.5,.8);}else if(partyRace()&&k.remote)flash('😱 '+k.r.name+' fell off the table!',1.6,k.r.color);
   if(mine||k.remote)sweep(900,110,.9,.1);
 }
@@ -1891,7 +1899,7 @@ function drawHead(k){
 function shade(hex,p){const shadeCache=shade.c||(shade.c={});const key=hex+p;if(shadeCache[key])return shadeCache[key];const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;
   if(p<0){r*=1+p;g*=1+p;b*=1+p}else{r+=(255-r)*p;g+=(255-g)*p;b+=(255-b)*p}return shadeCache[key]=`rgb(${r|0},${g|0},${b|0})`;}
 
-let tableSheen=null,iceLines=null;
+let tableSheen=null;
 function drawWorld(v,time){
   const g=ctx;
   const T=TRACKS[trackId];
@@ -1905,9 +1913,6 @@ function drawWorld(v,time){
   if(!tableSheen){tableSheen=g.createRadialGradient(W*.42,H*.33,50,W*.42,H*.33,W*.75);tableSheen.addColorStop(0,'rgba(255,255,255,.075)');tableSheen.addColorStop(.6,'rgba(255,255,255,.02)');tableSheen.addColorStop(1,'rgba(0,0,0,.12)');}
   g.fillStyle=tableSheen;g.fillRect(0,0,W,H);
   g.globalAlpha=.5;g.fillStyle=noisePat;g.fillRect(0,0,W,H);g.globalAlpha=1;
-  if(T.ice){if(!iceLines){iceLines=new Path2D();const q=rng(41);for(let i=0;i<150;i++){const x=q()*W,y=q()*H,a=q()*6.283,l=60+q()*300,b=(q()-.5)*.5;iceLines.moveTo(x,y);iceLines.quadraticCurveTo(x+Math.cos(a+b)*l*.5,y+Math.sin(a+b)*l*.5,x+Math.cos(a)*l,y+Math.sin(a)*l);}}
-    g.fillStyle='rgba(150,208,250,.36)';g.fillRect(0,0,W,H);g.strokeStyle='rgba(235,248,255,.34)';g.lineWidth=3;g.stroke(iceLines);
-    for(let w=190;w>8;w-=18){g.strokeStyle='rgba(232,246,255,.045)';g.lineWidth=w;g.strokeRect(w/2,w/2,W-w,H-w);}}
   if(!T.room){g.strokeStyle='#0b0909';g.lineWidth=10;g.strokeRect(-5,-5,W+10,H+10);
   g.strokeStyle='rgba(255,255,255,.14)';g.lineWidth=2.5;g.strokeRect(2,2,W-4,H-4);}
   const vis=(x,y,r)=>x+r>v.x0&&x-r<v.x1&&y+r>v.y0&&y-r<v.y1;
