@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Fondant Frenzy</title>
-<meta name="claude:search" content="A frantic cartoon wedding cake kitchen game in the spirit of Overcooked. Pick one of six stations and use finger gestures to stir batter without splashing it, time the oven, balance tiers, knead and roll fondant, cut C-shaped fondant fins with a knife, or glue fins around the tiers, with one to six cooks who move between stations as needed; computer cooks can fill in. Fondant hardens until it is on the cake. Nine illustrated bakers, JP, Paty, Jakora, Marlene, Bachi, Karlita, Geoff, Mindita and Dara, to choose from. Up to six people can play together: one big screen shows the kitchen and each phone works a station.">
+<meta name="claude:search" content="A frantic cartoon wedding cake kitchen game in the spirit of Overcooked. Pick one of six stations and use finger gestures to stir batter without splashing it, time the oven, balance tiers, knead and roll fondant, cut C-shaped fondant fins with a knife, or glue fins around the tiers, with one to six cooks who move between stations as needed; computer cooks can fill in. Fondant hardens until it is on the cake. Nine cartoon 3D bakers, JP, Paty, Jakora, Marlene, Bachi, Karlita, Geoff, Mindita and Dara, to choose from. Up to six people can play together: one big screen shows the kitchen and each phone works a station.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 <style>
 :root{color-scheme:light;--main:#1f5fc4;--deep:#12306b;--pink:#b9d8f6;--butter:#ffd766;--cream:#fff6e6;--ink:#0e1f45}
@@ -131,6 +131,9 @@ button:disabled{opacity:.5}
 <input type="file" id="file" accept="image/*" hidden>
 
 <script src="bakers2d.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="heads3d.js"></script>
+<script src="bakers3d.js"></script>
 <script src="phones.js"></script>
 <script>
 {
@@ -168,7 +171,7 @@ function cartoon(i){const c=mk(FS),g=c.getContext('2d');g.scale(FS/160,FS/160);c
  if(i===3){g.fillStyle=hr;g.beginPath();g.moveTo(80,102);g.quadraticCurveTo(50,96,44,112);g.quadraticCurveTo(66,116,80,107);g.quadraticCurveTo(94,116,116,112);g.quadraticCurveTo(110,96,80,102);g.fill()}
  return c}
 crew.forEach((c,i)=>c.face=cartoon(i));
-let chefs=null;try{chefs=window.makeChefs&&makeChefs(ROLES)}catch(e){console.warn(e)}
+let chefs=null;try{chefs=window.makeChefs3D&&makeChefs3D(ROLES)}catch(e){console.warn(e)}if(!chefs)chefs=makeChefs(ROLES);/* flat drawings if a device has no 3D */
 const give=(p,k,n)=>{crew[p].k=k;crew[p].name=n||PARTY[k].name;if(chefs)chefs.wear(p,k)};
 /* put baker k in place p; whoever was there swaps over */
 function cast(p,k,n){const o=crew.findIndex(c=>c.k===k);if(o>=0&&o!==p)give(o,crew[p].k);give(p,k,n)}
@@ -786,7 +789,7 @@ async function padJoin(){const c=$('#jCode').value.toUpperCase().replace(/[^A-Z]
  enter('pad');me=-1;S=null;G=null;want=-1;try{pickK=clamp(+(sessionStorage.getItem('mkitchen_who')??-1),-1,PARTY.length-1)}catch(e){}rep=null;mist={};last1=null;uiK='';doneId=0;net=n;for(const e of['jCode','jGo','jName'])$('#'+e).hidden=true;$('#jSt').hidden=$('#jWho').hidden=$('#jQ').hidden=false;if(early)padHear(early);tell();tick=setInterval(()=>{tell();padUI()},400);padUI()}
 $('#joinB').onclick=()=>joinScreen('');$('#jGo').onclick=padJoin;$('#jCode').onkeydown=e=>{if(e.key==='Enter')padJoin()};$('#jBack').onclick=leave;$('#padX').onclick=leave;
 
-newGame();S.orders.length=1;demoS=S;S=null;cooksUI();requestAnimationFrame(loop);
+newGame();S.orders.length=1;demoS=S;S=null;cooksUI();if(chefs.is3D)chefs.ready.then(()=>{if(mode==='solo'&&!$('#menu').hidden)cooksUI();uiK='';if(mode==='tv')seatsUI()});requestAnimationFrame(loop);
 {let c='';try{c=(new URLSearchParams(location.search).get('code')||'').toUpperCase().replace(/[^A-Z]/g,'')}catch(e){}if(c.length===4)joinScreen(c)}
 window.__k={crew,seats,get chefs(){return chefs},K,crisis,cues,beat,limit,left,rush,find,needs,get S(){return S},get at(){return at},get G(){return G},get me(){return me},get mode(){return mode},get net(){return net},get doneId(){return doneId},finish,set me(v){me=v},step,newGame,view,setPaused(v){paused=v}};
 }
