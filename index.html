@@ -260,14 +260,15 @@ body.padmode #hudBtns{display:none!important}
                 It carries a reliable lane, plus a "fast" lane that never waits for a lost packet.
    2) relay   - Claude's live room, for signed-in people, when the page is opened on claude.ai (WebRTC is blocked there).
    Every message is complete, absolute state with a rising number, so a late or lost one can simply be ignored.
-   Each phone keeps one id for as long as its tab lives, so a phone that drops out gets its own player back. */
+   Each phone keeps one id for good (reloads and new tabs included), so a phone that drops out gets its own player back.
+   If two tabs of one phone join the same game, the newest one plays and the older one stops (`taken`). */
 window.PhoneLink=(()=>{
   const LANE={negotiated:true,id:100,ordered:false,maxRetransmits:0};
   const now=()=>performance.now();
   const limit=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
   const cleanId=s=>/^[a-z0-9]{6,24}$/.test(s)?s:'';
-  const me=(()=>{let t='';try{t=cleanId(sessionStorage.getItem('phonelink_id')||'')}catch(e){}
-    if(!t){t=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');try{sessionStorage.setItem('phonelink_id',t)}catch(e){}}return t;})();
+  const me=(()=>{let t='';try{t=cleanId(localStorage.getItem('phonelink_id')||'')}catch(e){}
+    if(!t){t=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');try{localStorage.setItem('phonelink_id',t)}catch(e){}}return t;})();
 
   let libP=null,roomP=null;
   function lib(){if(window.Peer)return Promise.resolve(window.Peer);if(libP)return libP;
@@ -323,6 +324,7 @@ window.PhoneLink=(()=>{
       ids:()=>[...links.keys()],
       /* every phone we know: quiet = ms since we last heard from it */
       phones:()=>[...links.values()].filter(l=>l.msg).map(l=>({id:l.id,msg:l.msg,quiet:now()-l.last,rtt:l.rtt,direct:!!(l.conn&&l.conn.open)})),
+      forget(id){const l=links.get(id);links.delete(id);if(l&&l.conn)try{l.conn.close()}catch(e){}},
       close(){shut=true;awake(false);if(unsub)unsub();if(room)room.leave().catch(()=>{});if(peer)try{peer.destroy()}catch(e){}}};
     [routes.direct,routes.relay]=await Promise.all([direct().catch(()=>false),relay().catch(()=>false)]);
     if(!shut)awake(true);
@@ -332,14 +334,16 @@ window.PhoneLink=(()=>{
   /* ---- a phone ----  o:{prefix,code,room,onState(msg),onExtra(msg),onLink()} ; resolves null if the big screen never answers */
   async function join(o){
     let peer=null,conn=null,fast=null,room=null,unsub=null,shut=false,dialing=false,q=Date.now(),hq=0,heard=-1e9,rtt=null,pinged=0,fails=0,next=0,signal=false,first;
-    const met=new Promise(r=>first=r);
+    const met=new Promise(r=>first=r),ownKey='phonelink_tab:'+o.prefix,tab=Math.random().toString(36).slice(2);let taken=false;
+    try{localStorage.setItem(ownKey,tab)}catch(e){}
+    const mine=()=>{try{const v=localStorage.getItem(ownKey);return !v||v===tab}catch(e){return true}};
     function hear(w){
       if(shut||!w||typeof w!=='object')return;
       if(typeof w.e==='number'){const r=now()-w.e;if(r>=0&&r<10000)rtt=rtt==null?r:rtt*.7+r*.3;heard=now();return;}
       if(w.x){o.onExtra&&o.onExtra(w.x);return;}
       if(!w.d||!(+w.q>hq))return;hq=+w.q;const was=now()-heard>2500;heard=now();first(true);o.onState(w.d);if(was)o.onLink&&o.onLink();}
     async function dial(){
-      if(dialing||shut||conn)return;dialing=true;
+      if(dialing||shut||conn||taken||!mine())return;dialing=true;
       try{const Peer=await lib();if(!Peer)throw new Error('no library');
         if(!peer||peer.destroyed){peer=mkPeer(Peer);await opened(peer,8000);peer.on('error',()=>{});signal=true;}
         else if(peer.disconnected){peer.reconnect();await limit(new Promise(ok=>peer.once('open',ok)),5000);}
@@ -356,14 +360,14 @@ window.PhoneLink=(()=>{
     async function relay(){const R=await limit(claudeRoom(),15000);if(!R||shut)return;
       room=await limit(R.join(o.room+o.code.toLowerCase()),12000);room.presence({role:'pad',id:me}).catch(()=>{});
       unsub=room.onPeers(ch=>{if(conn)return;const h=ch.peers.find(p=>!p.sameTab&&p.presence&&p.presence.role==='host');if(h)hear(h.presence.w);});}
-    const check=quiet=>{if(shut)return;const t=now();if(conn&&t-heard>quiet)drop(conn);
+    const check=quiet=>{if(shut||taken)return;if(!mine()){taken=true;const c=conn;conn=null;fast=null;if(c)try{c.close()}catch(e){}if(room){room.leave().catch(()=>{});room=null;}awake(false);o.onLink&&o.onLink();return;}const t=now();if(conn&&t-heard>quiet)drop(conn);
       if(!conn&&t>next&&!(room&&!signal&&fails>2))dial();};      // where direct links are blocked, stop trying and stay on the relay
     const timer=setInterval(()=>check(2500),400),wake=()=>{if(!document.hidden){next=0;check(1200);}};
     document.addEventListener('visibilitychange',wake);addEventListener('online',wake);
     const self={
-      get direct(){return !!(conn&&conn.open)},get rtt(){return rtt},get ok(){return now()-heard<2500},
+      get direct(){return !!(conn&&conn.open)},get rtt(){return rtt},get ok(){return !taken&&now()-heard<2500},get taken(){return taken},
       /* quick=true: use the lane that skips lost packets */
-      send(msg,quick){if(shut)return;const t=now(),w={q:++q,d:msg};if(rtt!=null)w.rt=Math.round(rtt);
+      send(msg,quick){if(shut||taken||!mine())return;const t=now(),w={q:++q,d:msg};if(rtt!=null)w.rt=Math.round(rtt);
         if(conn&&conn.open){if(t-pinged>500){pinged=t;w.p=t;}
           try{if(quick&&up(fast)){if(fast.bufferedAmount<1500)fast.send(JSON.stringify(w));}else conn.send(w);}catch(e){}}
         else if(room)room.presence({role:'pad',id:me,w}).catch(()=>{});},
@@ -1314,9 +1318,10 @@ function drive(k,dt){
     if(k.stuck>1.4){k.rev=.9;k.stuck=0;}
     if(k.rev>0){k.rev-=dt;thr=-1;st=-st;}
     if(k.ai&&state==='race'&&k.nitro>.05&&CURV[(k.idx+10)%N]<.55&&fs>MAX*.45&&(k.aiNos||Math.random()<.015))wantN=true;k.aiNos=wantN;
-    if(k!==P&&state==='race'&&!P.finished){const gap=(k.total-P.total)/N;k.rb=clamp(1-gap*.4,.82,1.05);}else k.rb=1;
+    const L=P.away?karts.find(q=>q.remote&&!q.away)||P:P;if(k!==P&&state==='race'&&!L.finished&&!L.away){const gap=(k.total-L.total)/N;k.rb=clamp(1-gap*.4,.82,1.05);}else k.rb=1;
   }else if(k.remote){
-    const ri=remoteIn.get(k.remote)||{};
+    const ri=k.away?{}:remoteIn.get(k.remote)||{};
+    if(k.away){const q=Math.exp(-7*dt);fs*=q;ls*=q;if(Math.abs(fs)<12)fs=ls=0;k.boost=k.spinT=0;}   // phone lost: stop here and wait for its driver
     if(ri.b)thr=-1;else if(+ri.g>0)thr=Math.min(1,+ri.g);
     wantN=!!ri.n;
     if(+ri.m>0){const diff=angN((+ri.a||0)-k.a);st=clamp(diff*3.2,-1,1);if(fs<-20)st=-st;}
@@ -1354,7 +1359,8 @@ function drive(k,dt){
       knob.style.boxShadow=`0 5px 14px rgba(0,0,0,.5),0 0 ${Math.round(4+22*tight)}px ${Math.round(2+8*tight)}px rgba(255,71,87,${(.2+.6*tight).toFixed(2)})`;}
     else if(!tk.steering||!tk.atMax)knob.style.boxShadow='';
   }
-  {const n=k.remote?(remoteIn.get(k.remote)||{}).i|0:k===P&&!k.ai?tk.item:0;if(k.itemN!=null&&(k.remote?n>k.itemN:n!==k.itemN))useItem(k);k.itemN=n;}
+  if(k.away)k.itemN=null;   // a phone that comes back restarts its press counter
+  else{const n=k.remote?(remoteIn.get(k.remote)||{}).i|0:k===P&&!k.ai?tk.item:0;if(k.itemN!=null&&(k.remote?n>k.itemN:n!==k.itemN))useItem(k);k.itemN=n;}
   if(state==='countdown'){thr=0;st=0;}
   if(k.spinT>0){k.spinT-=dt;thr=0;st=0;k.a+=11*dt*(k.spinDir||1);}
   const boosting=k.boost>0;
@@ -1388,7 +1394,7 @@ function drive(k,dt){
   updateProgress(k);
   // boost pads
   if(k.boost>0)k.boost-=dt;
-  for(const pi of PADS){if(Math.hypot(TX[pi]-k.x,TY[pi]-k.y)<125){if(k.boost<.3&&k===P&&state==='race')sweep(300,1200,.35,.08);k.boost=1.1;}}
+  if(!k.away)for(const pi of PADS){if(Math.hypot(TX[pi]-k.x,TY[pi]-k.y)<125){if(k.boost<.3&&k===P&&state==='race')sweep(300,1200,.35,.08);k.boost=1.1;}}
   // skids
   const sk=Math.abs(ls)>140||(thr<0&&fs>200&&!k.off);
   const w1x=k.x-fx*18*CS+rx*15*CS,w1y=k.y-fy*18*CS+ry*15*CS,w2x=k.x-fx*18*CS-rx*15*CS,w2y=k.y-fy*18*CS-ry*15*CS;
@@ -1423,7 +1429,7 @@ function drive(k,dt){
 function collide(){
   const P=karts[0];
   for(let i=0;i<karts.length;i++)for(let j=i+1;j<karts.length;j++){
-    const a=karts[i],b=karts[j],dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy,RR=a.rad+b.rad;
+    const a=karts[i],b=karts[j];if(a.away||b.away)continue;const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy,RR=a.rad+b.rad;
     if(d2<RR*RR&&d2>.01){const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,ov=RR-d,ia=1/a.m,ib=1/b.m,it=ia+ib;
       a.x-=nx*ov*ia/it;a.y-=ny*ov*ia/it;b.x+=nx*ov*ib/it;b.y+=ny*ov*ib/it;
       const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(rv<0){const J=1.4*rv/it;a.vx+=nx*J*ia;a.vy+=ny*J*ia;b.vx-=nx*J*ib;b.vy-=ny*J*ib;
@@ -1454,7 +1460,7 @@ const ITEMS={snow:{icon:'❄️',name:'SNOWBALL'},oil:{icon:'🛢️',name:'OIL 
 const forwardOf=k=>[Math.cos(k.a),Math.sin(k.a)];
 /* one place decides whether something can spin a kart out; returns true if it did */
 function hitKart(v,dmg){
-  if(v.star>0||v.safeT>0||v.finished)return false;
+  if(v.star>0||v.safeT>0||v.finished||v.away)return false;
   const mine=v===karts[0]&&!partyRace();
   if(v.shield>0){v.shield=0;v.safeT=.8;beep(1200,.12,'triangle',.1);beep(500,.2,'triangle',.08);if(mine){flash('🛡️ BLOCKED!',1,'#7bdff2');rumble(120,.3,.6);}
     for(let q=0;q<14;q++)puff(v.x,v.y,(Math.random()-.5)*600,(Math.random()-.5)*600,.45,4,'150,225,255',-2,true);return false;}
@@ -1480,15 +1486,15 @@ function updateItems(dt){
   for(const k of karts){aiItem(k,dt);if(k.shield>0)k.shield-=dt;if(k.safeT>0)k.safeT-=dt;}
   for(const b of shots){b.life-=dt;
     // gentle homing on whoever is nearest in front of the ball
-    let best=null,bd=950;for(const k of karts){if(k===b.own||k.finished)continue;const dx=k.x-b.x,dy=k.y-b.y,d=Math.hypot(dx,dy);if(d<bd&&(dx*b.vx+dy*b.vy)>.8*d*b.sp){bd=d;best=k;}}
+    let best=null,bd=950;for(const k of karts){if(k===b.own||k.finished||k.away)continue;const dx=k.x-b.x,dy=k.y-b.y,d=Math.hypot(dx,dy);if(d<bd&&(dx*b.vx+dy*b.vy)>.8*d*b.sp){bd=d;best=k;}}
     if(best){const h=Math.atan2(b.vy,b.vx),na=h+clamp(angN(Math.atan2(best.y-b.y,best.x-b.x)-h),-2.2*dt,2.2*dt);b.vx=Math.cos(na)*b.sp;b.vy=Math.sin(na)*b.sp;}
     b.x+=b.vx*dt;b.y+=b.vy*dt;if(Math.random()<.6)puff(b.x,b.y,0,0,.35,5,'235,245,255',3,true);
     let gone=b.x<0||b.y<0||b.x>W||b.y>H||solids.some(q=>contact({x:b.x,y:b.y,rad:36},q));
-    if(!gone)for(const k of karts){if(k===b.own||k.finished)continue;if(Math.hypot(k.x-b.x,k.y-b.y)<k.rad+36){gone=true;
+    if(!gone)for(const k of karts){if(k===b.own||k.finished||k.away)continue;if(Math.hypot(k.x-b.x,k.y-b.y)<k.rad+36){gone=true;
       if(hitKart(k,.06)&&b.own===karts[0]&&!partyRace()){flash('❄️ HIT '+k.r.name.toUpperCase()+'!',1.2,'#bfe9ff');beep(740,.15,'triangle',.1);}break;}}
     if(gone){b.life=0;for(let q=0;q<14;q++)puff(b.x,b.y,(Math.random()-.5)*500,(Math.random()-.5)*500,.5,5,'240,248,255',-2,true);}}
   shots=shots.filter(b=>b.life>0);
-  for(const o of slicks){o.life-=dt;o.born+=dt;for(const k of karts){if(k===o.own&&o.born<1.5)continue;if(Math.hypot(k.x-o.x,k.y-o.y)<k.rad*.6+62){if(k.star>0||k.safeT>0||k.finished)continue;hitKart(k,.03);o.life=0;break;}}}
+  for(const o of slicks){o.life-=dt;o.born+=dt;for(const k of karts){if(k===o.own&&o.born<1.5)continue;if(Math.hypot(k.x-o.x,k.y-o.y)<k.rad*.6+62){if(k.star>0||k.safeT>0||k.finished||k.away)continue;hitKart(k,.03);o.life=0;break;}}}
   slicks=slicks.filter(o=>o.life>0);
 }
 function drawSlick(o){const g=ctx,s=Math.min(1,o.born*4)*(o.life<2?o.life/2:1);g.save();g.translate(o.x,o.y);g.rotate(o.rot);g.scale(s,s);
@@ -1524,7 +1530,7 @@ function openPresent(k){
 function updatePresents(dt){
   if(presentsOn()){presentT-=dt;if(presentT<=0){if(presents.length<4)spawnPresent();presentT=2.5+Math.random()*2.5;}}
   for(const p of presents){p.life-=dt;p.born+=dt;if(p.born<.4)continue;
-    for(const k of karts){if(k.finished)continue;if(Math.hypot(k.x-p.x,k.y-p.y)<k.rad+26*CS){p.life=0;openPresent(k);break;}}}
+    for(const k of karts){if(k.finished||k.away)continue;if(Math.hypot(k.x-p.x,k.y-p.y)<k.rad+26*CS){p.life=0;openPresent(k);break;}}}
   presents=presents.filter(p=>p.life>0);
   for(const k of karts){if(k.star>0)k.star-=dt;if(k.gotT>0)k.gotT-=dt;}
 }
@@ -1557,6 +1563,7 @@ function updateDebris(dt){const P=karts[0];
       puff(d.x,d.y,(Math.random()-.5)*120,(Math.random()-.5)*120,.3,3,'255,220,120',-1,true);
       if(k===P&&!partyRace()){bump(160);rumble(90,.35,.5);}}}}
 function step(dt){
+  if(partyRace())partyAway();
   if(state==='countdown'){cdT+=dt;const n=3-Math.floor(cdT);if(n!==lastCd&&n>0){lastCd=n;beep(440,.18,'square',.1);}
     if(cdT>=3){state='race';flash('GO!',1,'#7bed9f');beep(880,.45,'square',.12);}}
   for(const k of karts)drive(k,dt);
@@ -1728,21 +1735,21 @@ function drawWorld(v,time){
   for(const k of ks)if(k.nos&&vis(k.x,k.y,300)){const fx=Math.cos(k.a),fy=Math.sin(k.a),bx=k.x-fx*34*CS,by=k.y-fy*34*CS,L=(40+Math.random()*26)*CS;
     const gr=g.createLinearGradient(bx,by,bx-fx*L,by-fy*L);gr.addColorStop(0,'rgba(220,240,255,.95)');gr.addColorStop(.4,'rgba(80,160,255,.8)');gr.addColorStop(1,'rgba(40,90,255,0)');
     g.fillStyle=gr;g.beginPath();g.moveTo(bx-fy*9*CS,by+fx*9*CS);g.lineTo(bx-fx*L,by-fy*L);g.lineTo(bx+fy*9*CS,by-fx*9*CS);g.closePath();g.fill();}
-  for(const k of ks)if(vis(k.x,k.y,60))drawKart(k);
+  for(const k of ks)if(vis(k.x,k.y,60)){g.globalAlpha=k.away?.5:1;drawKart(k);g.globalAlpha=1;}
   for(const k of ks)if((k.dmg||0)>.03&&vis(k.x,k.y,60)){g.save();g.translate(k.x,k.y);g.rotate(k.a);g.scale(CS,CS);const r=rng(k.i*7+3),n=1+Math.floor(k.dmg*12);
     g.strokeStyle='rgba(20,20,20,.55)';g.lineCap='round';
     for(let q=0;q<n;q++){const x=-26+r()*54,y=-14+r()*28,l=4+r()*9,a=r()*3.14;g.lineWidth=1+r()*1.5;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke();}
     if(k.dmg>.25){g.fillStyle='rgba(30,25,20,.35)';g.beginPath();g.ellipse(24,-10,7,5,.4,0,7);g.fill();}
     if(k.dmg>.45){g.fillStyle='rgba(30,25,20,.35)';g.beginPath();g.ellipse(-22,11,8,5,-.3,0,7);g.fill();}
     g.restore();}
-  for(const k of ks)if(vis(k.x,k.y,60))drawHead(k);
+  for(const k of ks)if(vis(k.x,k.y,60)){g.globalAlpha=k.away?.5:1;drawHead(k);g.globalAlpha=1;}
   // overhead furniture fades while a human driver is underneath, so nobody loses their kart
   for(const o of overs){const under=ks.some(k=>(k===karts[0]||k.remote)&&Math.abs(k.x-o.x)<o.w/2+60&&Math.abs(k.y-o.y)<o.h/2+60);o.al=(o.al??1)+((under&&o.t==='leaves'?.38:1)-(o.al??1))*.12;
     if(vis(o.x,o.y,o.r+60)){g.globalAlpha=o.al;drawProp(o);g.globalAlpha=1;}}
   for(const k of ks)if(k.shield>0&&vis(k.x,k.y,200))drawShield(k,time);
   for(const b of shots)if(vis(b.x,b.y,60))drawShot(b);
   if(isHost()&&party.phase!=='lobby')for(const k of ks){const fs=Math.round(17/cam.z);g.font=`900 ${fs}px ${FONT}`;g.textAlign='center';g.lineWidth=fs*.25;g.strokeStyle='rgba(0,0,0,.75)';g.fillStyle=k.r.color;
-    const tx=k.x,ty=k.y-34*CS*1.35;const nm=k.r.name+(k.item?' '+ITEMS[k.item].icon:'');g.strokeText(nm,tx,ty);g.fillText(nm,tx,ty);}
+    const tx=k.x,ty=k.y-34*CS*1.35;const nm=(k.away?'📵 ':'')+k.r.name+(k.item?' '+ITEMS[k.item].icon:'');g.strokeText(nm,tx,ty);g.fillText(nm,tx,ty);}
   for(const p of parts)if(p.top)drawPart(p);
 }
 function drawPart(p){const a=p.life/p.max;ctx.fillStyle=`rgba(${p.col},${a*.8})`;ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.5,(p.size+(1-a)*p.grow)*2.2),0,7);ctx.fill();}
@@ -1807,7 +1814,7 @@ function vignette(){if(!vign||vw!==CW||vh!==CH){vw=CW;vh=CH;vign=ctx.createRadia
 function render(dt,time){
   const P=karts[0];
   if(isHost()&&party.phase!=='lobby'&&karts.length){
-    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const k of karts){if(k.left)continue;x0=Math.min(x0,k.x);x1=Math.max(x1,k.x);y0=Math.min(y0,k.y);y1=Math.max(y1,k.y);}
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const inView=karts.some(k=>!k.away)?karts.filter(k=>!k.away):karts;for(const k of inView){x0=Math.min(x0,k.x);x1=Math.max(x1,k.x);y0=Math.min(y0,k.y);y1=Math.max(y1,k.y);}
     const m=700,zt=clamp(Math.min(CW/(x1-x0+m*2),CH/(y1-y0+m*2)),Math.min(CW,CH)/4600,clamp(Math.min(CW,CH)/1300,.22,.9)),f=Math.min(1,dt*3);
     cam.x+=((x0+x1)/2-cam.x)*f;cam.y+=((y0+y1)/2-cam.y)*f;cam.z+=(zt-cam.z)*Math.min(1,dt*2);
   }else{
@@ -1963,7 +1970,7 @@ function editJoinUrl(){const cur=joinUrl();const v=prompt('Short link players ty
 async function hostParty(){showJoinUrl();
   initAudio();show('party');syncPartyCup();$('#pCode').textContent='····';$('#pNote').textContent='Opening a room…';$('#pLinks').textContent='';$('#pList').innerHTML='';
   const code=newCode();
-  party={role:'host',code,net:null,phase:'lobby',slots:new Map(),order:new Map(),seen:0,autoT:0,cup:null};syncPartyCup();
+  party={role:'host',code,net:null,phase:'lobby',players:new Map(),seen:0,autoT:0,cup:null};syncPartyCup();
   $('#pCode').textContent=code;drawJoinQR();
   const net=await PhoneLink.host({...LINK,code,onInput:hostInput,onChange:hostRefresh,onOpen:sendRoster});
   if(!isHost()||party.code!==code){net.close();return;}
@@ -1980,58 +1987,67 @@ function hostSendRoster(){if(!isHost()||!party.net)return;const m=rosterMsgs();f
 const LINK={prefix:'mkmayhem-',room:'mk-'};
 /* what a phone sends is only ever read field by field, as numbers and short text */
 function hostInput(id,d){if(!isHost()||d.role!=='pad')return;
-  const pr={role:'pad',slot:+d.slot||0,nm:String(d.nm||'').slice(0,12),veh:String(d.veh||''),rdy:!!d.rdy,a:+d.a||0,m:+d.m||0,g:+d.g||0,b:d.b?1:0,n:d.n?1:0,i:d.i|0},was=remoteIn.get(id);
+  const pr={role:'pad',slot:+d.slot||0,nm:String(d.nm||'').slice(0,12),veh:String(d.veh||''),rdy:!!d.rdy,a:+d.a||0,m:+d.m||0,g:+d.g||0,b:d.b?1:0,n:d.n?1:0,i:d.i|0,aw:d.aw?1:0,t:+d.t||0},was=remoteIn.get(id);
   remoteIn.set(id,pr);if(!was||was.slot!==pr.slot||was.rdy!==pr.rdy||was.veh!==pr.veh||was.nm!==pr.nm)hostRefresh();}
-const AWAY=1200,GONE=20000;   // ms of silence before the autopilot drives, and before the player counts as gone
+const AWAY=1200;   // ms of silence before a player counts as away and their kart parks
 function padPeers(){if(!isHost()||!party.net)return [];
-  return party.net.phones().filter(p=>p.quiet<GONE&&remoteIn.has(p.id)).map(p=>({peer:p.id,presence:remoteIn.get(p.id),quiet:p.quiet,rtt:p.rtt,direct:p.direct}));}
-const linkText=p=>p.quiet>AWAY?'📶 reconnecting…':(p.direct?'📶 direct':'📶 via Claude')+(p.rtt!=null?' · '+p.rtt+' ms':'');
+  return party.net.phones().filter(p=>remoteIn.has(p.id)).map(p=>{const pr=remoteIn.get(p.id);return {peer:p.id,presence:pr,quiet:p.quiet,rtt:p.rtt,direct:p.direct,live:p.quiet<AWAY&&!pr.aw};});}
+const linkText=p=>!p.live?'📵 disconnected · car saved for them':(p.direct?'📶 direct':'📶 via Claude')+(p.rtt!=null?' · '+p.rtt+' ms':'');
+/* Every phone is locked to its car. party.players remembers phone id -> car for the whole party, so a car stays its driver's
+   through drops, reloads and new connections. It is only given up by tapping LEAVE, or by the host's Remove button. */
 function hostAssign(){
-  const pads=padPeers();for(const p of pads)if(!party.order.has(p.peer))party.order.set(p.peer,party.seen++);
-  pads.sort((a,b)=>party.order.get(a.peer)-party.order.get(b.peer));
-  const used=new Set(),asg={};
-  for(const p of pads){const want=Math.floor(+p.presence.slot),prev=party.slots.get(p.peer);let s=null;
-    if(want>=0&&want<racers.length&&!used.has(want))s=want;else if(prev!=null&&!used.has(prev))s=prev;else{for(let i=0;i<racers.length;i++)if(!used.has(i)){s=i;break;}}
-    if(s!=null){asg[p.peer]=s;used.add(s);}}
-  party.slots=new Map(Object.entries(asg));return {pads,asg};
+  const pads=padPeers(),P=party.players,asg={},free=s=>s>=0&&s<racers.length&&![...P.values()].some(o=>o.slot===s);
+  for(const o of P.values()){o.live=false;o.linked=false;}
+  for(const p of pads){const pr=p.presence,want=Math.floor(pr.slot);let o=P.get(p.peer);
+    if(!o){const s=free(want)?want:racers.findIndex((_,i)=>free(i));if(s<0)continue;P.set(p.peer,o={id:p.peer,slot:s,want,t:pr.t,order:party.seen++});}
+    else if(o.t!==pr.t){o.t=pr.t;o.want=want;}   // the page was reopened: same car as before, whatever it asks for first
+    else if(want!==o.want&&party.phase==='lobby'){o.want=want;if(free(want))o.slot=want;}   // cars can only be swapped in the lobby
+    o.live=p.live;o.linked=true;o.left=false;o.pr=pr;o.p=p;}
+  for(const [id,o] of P){if(!o.linked)o.left=true;if(o.left&&party.phase==='lobby')P.delete(id);else asg[id]=o.slot;}
+  return {asg,players:[...P.values()].sort((a,b)=>a.order-b.order)};
 }
+const lobbySig=pl=>pl.map(o=>o.id+o.slot+(o.live?1:0)).join();
 function hostRefresh(){
-  if(!isHost())return;const {pads,asg}=hostAssign();
-  if(party.phase!=='lobby')return;
+  if(!isHost())return;const {players}=hostAssign();
+  if(party.phase!=='lobby')return;party.sig=lobbySig(players);
   const list=$('#pList');list.innerHTML='';
-  if(!pads.length){const d=document.createElement('div');d.className='sub';d.textContent='Waiting for phones to join…';list.appendChild(d);}
-  for(const p of pads){const s=asg[p.peer];if(s==null)continue;const r=racers[s],pr=p.presence,veh=VEH[pr.veh]?pr.veh:r.veh;
-    const d=document.createElement('div');d.className='res';d.style.setProperty('--c',r.color);
-    d.innerHTML=`<div class="pl">P${s+1}</div><img alt=""><div class="n"><span class="nn"></span><span class="sub2"></span></div><div class="t">${pr.rdy?'✅ READY':'…'}</div>`;
+  if(!players.length){const d=document.createElement('div');d.className='sub';d.textContent='Waiting for phones to join…';list.appendChild(d);}
+  for(const o of players){const r=racers[o.slot],pr=o.pr,veh=VEH[pr.veh]?pr.veh:r.veh;
+    const d=document.createElement('div');d.className='res';d.style.setProperty('--c',r.color);if(!o.live)d.style.opacity=.7;
+    d.innerHTML=`<div class="pl">P${o.slot+1}</div><img alt=""><div class="n"><span class="nn"></span><span class="sub2"></span></div><div class="t">${!o.live?'<button class="ghost tiny">✕ Remove</button>':pr.rdy?'✅ READY':'…'}</div>`;
     d.querySelector('img').src=r.face.toDataURL('image/png');d.querySelector('.nn').textContent=cleanName(pr.nm)||r.name;
-    d.querySelector('.sub2').textContent=(VEH[veh]||VEH.kart).label;const sg=document.createElement('span');sg.className='sub2 sig';sg.dataset.p=p.peer;sg.textContent=linkText(p);d.querySelector('.n').appendChild(sg);list.appendChild(d);}
-  $('#pStart').disabled=!pads.length;
+    d.querySelector('.sub2').textContent=(VEH[veh]||VEH.kart).label;const sg=document.createElement('span');sg.className='sub2 sig';sg.dataset.p=o.id;sg.textContent=linkText(o.p);d.querySelector('.n').appendChild(sg);
+    const x=d.querySelector('button');if(x)x.addEventListener('click',()=>{party.net.forget(o.id);remoteIn.delete(o.id);party.players.delete(o.id);hostRefresh();});
+    list.appendChild(d);}
+  $('#pStart').disabled=!players.some(o=>o.live);
 }
 function hostBroadcast(){
-  if(!isHost())return;const {pads,asg}=hostAssign();
+  if(!isHost())return;const {asg,players}=hostAssign(),live=players.filter(o=>o.live);
+  if(party.phase==='lobby'&&lobbySig(players)!==party.sig)hostRefresh();
   const st={};
   if(party.phase!=='lobby'&&karts.length){standings().forEach((k,i)=>{if(k.remote)st[k.remote]=[i+1,Math.min(LAPS,Math.max(1,Math.floor(k.total/N)+1)),k.finished?1:0,k.finished?Math.round(k.finishTime*100)/100:0,Math.round(k.nitro*100),Math.round((k.dmg||0)/.6*100),k.star>0?1:0,k.gotT>0?(k.got==='star'?2:k.got==='fix'?1:3):0,Math.max(0,ITEM_IDS.indexOf(k.item||''))];});}
   const msg={role:'host',ph:party.phase,laps:LAPS||opt.laps,asg,st,n:karts.length};
   if(party.net)party.net.send(msg);
-  if(party.phase==='lobby')for(const p of pads){const e=document.querySelector('#pList .sig[data-p="'+CSS.escape(p.peer)+'"]');if(e)e.textContent=linkText(p);}
-  if(party.phase==='lobby'){const ready=pads.length>0&&pads.every(p=>p.presence.rdy);
+  if(party.phase==='lobby')for(const o of players){const e=document.querySelector('#pList .sig[data-p="'+CSS.escape(o.id)+'"]');if(e)e.textContent=linkText(o.p);}
+  if(party.phase==='lobby'){const ready=live.length>0&&live.every(o=>o.pr.rdy);
     if(ready){party.autoT+=.25;$('#pNote').textContent='Everyone is ready — starting in '+Math.max(0,Math.ceil(3-party.autoT))+'…';if(party.autoT>=3)partyStart();}
-    else{party.autoT=0;$('#pNote').textContent=pads.length?'Start when everyone has joined, or have every phone tap READY.':'';}}
+    else{party.autoT=0;$('#pNote').textContent=live.length?'Start when everyone has joined, or have every phone tap READY.':'';}}
 }
 function partyStart(){
-  if(!isHost())return;const {pads,asg}=hostAssign();
-  if(!pads.length){$('#pNote').textContent='⚠️ No phones are connected to this TV yet. On each phone: JOIN PARTY → code '+party.code+'. If a phone says "Waiting for the TV", leave and join again.';beep(220,.2,'square',.08);return;}
-  try{partyStartInner(pads,asg);}catch(e){$('#pNote').textContent='⚠️ Could not start: '+(e&&e.message||e);console.error(e);}
+  if(!isHost())return;const {players}=hostAssign();
+  if(!players.some(o=>o.live)){$('#pNote').textContent='⚠️ No phones are connected to this TV yet. On each phone: JOIN PARTY → code '+party.code+'. If a phone says "Waiting for the TV", leave and join again.';beep(220,.2,'square',.08);return;}
+  try{partyStartInner(players.filter(o=>!o.left));}catch(e){$('#pNote').textContent='⚠️ Could not start: '+(e&&e.message||e);console.error(e);}
 }
-function partyStartInner(pads,asg){
+function partyStartInner(players){
   if(opt.pmode==='cup'&&!cupLive(party.cup))party.cup=newCup();
   resetRace(opt.pmode==='cup'?party.cup:null);trial=false;
-  const field=pads.map(p=>({p,s:asg[p.peer]})).filter(o=>o.s!=null).sort((a,b)=>a.s-b.s);
+  // a player who is away still gets their car: it waits at the back of the grid
+  const field=players.map(o=>({p:{peer:o.id,presence:o.pr},s:o.slot,live:o.live})).sort((a,b)=>b.live-a.live||a.s-b.s);
   karts=field.map((o,n)=>{const base=racers[o.s],veh=VEH[o.p.presence.veh]?o.p.presence.veh:base.veh;
-    const r={...base,name:cleanName(o.p.presence.nm)||base.name,veh};const k=makeKart(r,o.s,n,false);k.remote=o.p.peer;return k;});
+    const r={...base,name:cleanName(o.p.presence.nm)||base.name,veh};const k=makeKart(r,o.s,n,false);k.remote=o.p.peer;k.away=!o.live;return k;});
   if(opt.partyCpu){const taken=new Set(field.map(o=>o.s));for(let i=0;i<racers.length&&karts.length<4;i++)if(!taken.has(i))karts.push(makeKart(racers[i],i,karts.length,true));}
   for(const o of field){const nm=cleanName(o.p.presence.nm);if(nm&&nm!==racers[o.s].name){racers[o.s].name=nm;persist(o.s,false);}}
-  party.phase='race';party.autoT=0;state='countdown';paused=false;
+  party.phase='race';party.autoT=0;party.empty=0;state='countdown';paused=false;
   show(null);setPlaying(true);hostBroadcast();
 }
 function partyResults(){
@@ -2048,30 +2064,34 @@ function partyResults(){
   show('results');hostBroadcast();
 }
 function partyLobby(){if(!isHost())return;party.phase='lobby';party.autoT=0;state='menu';newRace(true);setPlaying(false);show('party');syncPartyCup();hostRefresh();hostBroadcast();}
-function leaveParty(){if(party){clearInterval(hostTimer);if(party.net)party.net.close();}
+function leaveParty(){if(party){if(isPad())try{sessionStorage.removeItem('mkm_in')}catch(e){}clearInterval(hostTimer);if(party.net)party.net.close();}
   party=null;remoteIn.clear();lastHostPh=null;document.body.classList.remove('padmode');$('#padHud').hidden=true;setPlaying(false);toMenu();}
+// a phone that goes quiet parks its kart where it is; nobody else drives it, and its own phone gets it back the moment it returns
+function partyAway(){const live=new Map(padPeers().map(p=>[p.peer,p.live]));
+  for(const k of karts){if(!k.remote)continue;const away=!live.get(k.remote)&&!k.finished;if(away===!!k.away)continue;k.away=away;
+    if(away)flash('📵 '+k.r.name+' lost connection',2,'#ffb3a0');else if(!k.finished){k.safeT=2;flash('📱 '+k.r.name+' is back!',1.6,'#7bed9f');}}}
 function partyCheckEnd(dt){
-  // a phone that drops out hands its kart to the autopilot, and gets it back the moment it returns
-  const quiet=new Map(padPeers().map(p=>[p.peer,p.quiet]));
-  for(const k of karts)if(k.remote){const q=quiet.get(k.remote),away=!(q<AWAY);k.left=q===undefined;
-    if(away!==!!k.away){k.away=away;k.ai=away;flash(k.r.name+(k.left?': gone, autopilot on':away?': no signal, autopilot on':': back in control'),1.6,k.r.color);}}
-  const rk=karts.filter(k=>k.remote&&!k.left);if(karts.some(k=>k.remote&&k.finished))endT+=dt;
-  if((rk.length&&rk.every(k=>k.finished)&&endT>2)||endT>25||!rk.length)partyResults();
+  const mine=karts.filter(k=>k.remote),here=mine.filter(k=>!k.away),back=mine.some(k=>k.away&&!(party.players.get(k.remote)||{left:1}).left);
+  if(mine.some(k=>k.finished))endT+=dt;
+  party.empty=here.length?0:(party.empty||0)+dt;
+  // everyone still here is home: give a dropped player a little longer to return. Nobody here: wait a minute, or stop at once if they all chose to leave
+  if((here.length?here.every(k=>k.finished)&&endT>(back?10:2):party.empty>60||!back)||endT>25)partyResults();
 }
 
 // ---------- phone controller ----------
-const padSt={slot:0,nm:'',veh:'kart',rdy:false};let lastHostPh=null;
+const padSt={slot:0,nm:'',veh:'kart',rdy:false,pick:-1e9},BOOT=Date.now();/* BOOT tells the TV that this page was reopened */let lastHostPh=null;
 let joinNo=0,early=null;
 async function joinParty(){
   early=null;
   const code=($('#jCode').value||'').toUpperCase().replace(/[^A-Z]/g,'');if(code.length!==4){$('#jStatus').textContent='Enter the 4-letter code shown on the TV.';return;}
   initAudio();$('#jStatus').textContent='Connecting to the TV…';$('#jGo').disabled=true;
-  try{sessionStorage.setItem('mkm_code',code)}catch(e){}
+  
   joinNo++;const no=joinNo,net=await PhoneLink.join({...LINK,code,onState:d=>{if(d.role==='host'){if(isPad()&&party.code===code)party.hostState=d;else early=d;}},onExtra:d=>{if(d.role==='roster')takeRoster(d);},onLink:()=>padRefresh()}).catch(()=>null);
   if(no!==joinNo){if(net)net.close();return;}
   $('#jGo').disabled=false;
   if(!net){$('#jStatus').textContent='Couldn\'t reach the TV. Check the code, that the TV is showing the room, and that this phone is on the same Wi-Fi.';return;}
   party={role:'pad',code,net,hostState:early,lastSend:0,lastKey:''};
+  try{localStorage.setItem('mkm_code',code);sessionStorage.setItem('mkm_in',code)}catch(e){}
   padSt.slot=driver;padSt.nm=racers[driver].name;padSt.veh=racers[driver].veh;padSt.rdy=false;
   try{const m=JSON.parse(localStorage.getItem('mkm_pad')||'null');if(m){if(m.slot>=0&&m.slot<racers.length)padSt.slot=m.slot;if(m.nm)padSt.nm=cleanName(m.nm);if(VEH[m.veh])padSt.veh=m.veh;}}catch(e){}
   document.body.classList.add('padmode');$('#jStep1').hidden=true;$('#jStep2').hidden=false;$('#jName').value=padSt.nm;$('#jStatus').textContent='';
@@ -2085,7 +2105,7 @@ function takeRoster(d){if(!Array.isArray(d.list))return;
 const hostState=()=>isPad()?party.hostState:null,myPeer=()=>isPad()?PhoneLink.me:null;
 function padRemember(){try{localStorage.setItem('mkm_pad',JSON.stringify({slot:padSt.slot,nm:padSt.nm,veh:padSt.veh}))}catch(e){}}
 function padSend(force){if(!isPad())return;const ph=(hostState()||{}).ph;
-  const msg={role:'pad',slot:padSt.slot,nm:padSt.nm,veh:padSt.veh,rdy:padSt.rdy,
+  const msg={role:'pad',t:BOOT,aw:document.hidden?1:0,slot:padSt.slot,nm:padSt.nm,veh:padSt.veh,rdy:padSt.rdy,
     a:Math.round((tk.stickAng||0)*1000)/1000,m:Math.round((tk.stickMag||0)*100)/100,g:ph!=='race'?0:(opt.autoGas||tk.gas)?1:Math.round((tk.stickMag||0)*100)/100,b:tk.brake?1:0,n:tk.nitro?1:0,i:tk.item};
   /* send the moment something changes, repeat while racing in case a packet is lost, and back it all up on the reliable lane */
   const now=performance.now(),key=JSON.stringify(msg),since=now-party.lastSend;
@@ -2094,16 +2114,19 @@ function padSend(force){if(!isPad())return;const ph=(hostState()||{}).ph;
 function padRefresh(){
   if(!isPad())return;const hp=hostState()||{},me=myPeer();
   const net=party.net,sig=(net.direct?'direct':'via Claude')+(net.rtt!=null?' · '+Math.round(net.rtt)+' ms':'');
-  $('#jWait').textContent=net.ok?'✅ Connected to the TV ('+sig+') — room '+party.code:'📶 Lost the TV, reconnecting… check it still shows room '+party.code+'.';
+  $('#jWait').textContent=net.taken?'This player is now in another tab. Tap LEAVE to join again here.':net.ok?'✅ Connected to the TV ('+sig+') — room '+party.code:'📶 Lost the TV, reconnecting… Your car is saved. Check the TV still shows room '+party.code+'.';
   const asg=hp.asg||{},taken=new Set(Object.entries(asg).filter(([p])=>p!==me).map(([,s])=>s)),mine=asg[me];
   const ph=hp.ph||'lobby';
+  // follow the car the TV gave us (after giving a fresh tap time to reach it)
+  if(mine!=null&&mine!==padSt.slot&&performance.now()-padSt.pick>1500){padSt.slot=mine;let kept=null;try{kept=localStorage.getItem('mkm_pad')}catch(e){}
+    if(kept)padRemember();else{padSt.nm=racers[mine].name;$('#jName').value=padSt.nm;}}
   if(ph!==lastHostPh){lastHostPh=ph;
     if(ph==='race'){$('#join').classList.add('hidden');$('#padHud').hidden=false;setPlaying(true);$('#hudBtns').classList.remove('on');Hap.tick(20,'press');}
     else{setPlaying(false);$('#padHud').hidden=ph!=='done';$('#join').classList.toggle('hidden',ph==='done');if(ph==='lobby'){padSt.rdy=false;}}}
   const grid=$('#jSlots');
   if(!grid.children.length)racers.forEach((r,i)=>{const b=document.createElement('button');b.className='slot';b.style.setProperty('--c',r.color);
     const im=document.createElement('img');im.src=r.face.toDataURL('image/png');b.appendChild(im);const s=document.createElement('span');s.textContent='P'+(i+1);b.appendChild(s);
-    b.addEventListener('click',()=>{padSt.slot=i;padSt.nm=racers[i].name;padSt.veh=racers[i].veh;$('#jName').value=padSt.nm;padRemember();padSend(true);padRefresh();});grid.appendChild(b);});
+    b.addEventListener('click',()=>{padSt.slot=i;padSt.pick=performance.now();padSt.nm=racers[i].name;padSt.veh=racers[i].veh;$('#jName').value=padSt.nm;padRemember();padSend(true);padRefresh();});grid.appendChild(b);});
   [...grid.children].forEach((b,i)=>{b.classList.toggle('on',i===(mine??padSt.slot));b.disabled=taken.has(i);});
   document.querySelectorAll('#jVeh button').forEach(b=>b.classList.toggle('on',b.dataset.v===padSt.veh));
   $('#jReady').textContent=padSt.rdy?'✅ READY — waiting':'I\'M READY';$('#jReady').classList.toggle('on',padSt.rdy);
@@ -2114,9 +2137,10 @@ function padRefresh(){
   if(info&&info[7]&&!padRefresh.got){Hap.tick(30,'press');}padRefresh.got=info&&info[7];
   setItemBtn(info?ITEM_IDS[info[8]|0]:'');
   $('#padHud').classList.toggle('star',!!(info&&info[6]));
-  $('#padInfo').textContent=!net.ok&&ph==='race'?'📶 Reconnecting… autopilot is driving':info?(info[2]?`🏁 ${ord(info[0])} — ${fmt(info[3])}`:(info[6]?'⭐ STAR! ':info[7]===1?'🔧 FIXED! ':'')+`${ord(info[0])} of ${hp.n||'?'} · Lap ${info[1]}/${hp.laps}`+(info[5]>0?` · 🔧${info[5]}%`:'')):(ph==='race'?'Get ready…':ph==='done'?'Race over — look at the TV':'');
+  $('#padInfo').textContent=net.taken?'Playing in another tab':!net.ok&&ph==='race'?'📶 Reconnecting… your car is waiting':info?(info[2]?`🏁 ${ord(info[0])} — ${fmt(info[3])}`:(info[6]?'⭐ STAR! ':info[7]===1?'🔧 FIXED! ':'')+`${ord(info[0])} of ${hp.n||'?'} · Lap ${info[1]}/${hp.laps}`+(info[5]>0?` · 🔧${info[5]}%`:'')):(ph==='race'?'Get ready…':ph==='done'?'Race over — look at the TV':'');
 }
 setInterval(()=>{if(isPad())padSend(true);},400);
+document.addEventListener('visibilitychange',()=>{if(isPad())padSend(true);});   // tell the TV at once when the phone is locked or picked up again
 function padFrame(){padSend();if(!padFrame.t||performance.now()-padFrame.t>250){padFrame.t=performance.now();padRefresh();}
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#16110d';ctx.fillRect(0,0,cv.width,cv.height);}
 
@@ -2177,9 +2201,9 @@ $('#labVib').addEventListener('click',()=>{if(canVib)navigator.vibrate([60,40,60
 $('#labSnd').addEventListener('pointerdown',()=>{const o=opt.sound;opt.sound=true;clickSound('press');opt.sound=o;});
 $('#again').addEventListener('click',()=>isHost()?partyStart():startRace());
 $('#hostBtn').addEventListener('click',hostParty);
-$('#joinBtn').addEventListener('click',()=>{show('join');$('#jStep1').hidden=false;$('#jStep2').hidden=true;$('#jStatus').textContent='';try{const c=sessionStorage.getItem('mkm_code');if(c&&!$('#jCode').value)$('#jCode').value=c;}catch(e){}setTimeout(()=>$('#jCode').focus(),50);});
+$('#joinBtn').addEventListener('click',()=>{show('join');$('#jStep1').hidden=false;$('#jStep2').hidden=true;$('#jStatus').textContent='';try{const c=localStorage.getItem('mkm_code');if(c&&!$('#jCode').value)$('#jCode').value=c;}catch(e){}setTimeout(()=>$('#jCode').focus(),50);});
 $('#jGo').addEventListener('click',joinParty);$('#jCode').addEventListener('keydown',e=>{if(e.key==='Enter')joinParty();});
-$('#jBack').addEventListener('click',()=>{joinNo++;$('#jGo').disabled=false;if(party)leaveParty();else toMenu();});
+$('#jBack').addEventListener('click',()=>{joinNo++;$('#jGo').disabled=false;if(party)leaveParty();else{try{sessionStorage.removeItem('mkm_in')}catch(e){}toMenu();}});
 $('#pLeave').addEventListener('click',leaveParty);$('#pUrlEdit').addEventListener('click',editJoinUrl);$('#pStart').addEventListener('click',partyStart);
 $('#jName').addEventListener('input',()=>{padSt.nm=cleanName($('#jName').value);padRemember();padSend();});
 document.querySelectorAll('#jVeh button').forEach(b=>b.addEventListener('click',()=>{padSt.veh=b.dataset.v;padRemember();padSend();padRefresh();}));
@@ -2197,7 +2221,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='r
 
 loadCup();setTrack(opt.track);syncMode();loadSaved();newRace(true);requestAnimationFrame(frame);
 (()=>{let c='';try{const q=new URLSearchParams(location.search);c=(q.get('code')||q.get('join')||location.hash.slice(1)||'').toUpperCase().replace(/[^A-Z]/g,'');}catch(e){}
-  if(c.length===4){show('join');$('#jStep1').hidden=false;$('#jStep2').hidden=true;$('#jCode').value=c;$('#jStatus').textContent='Tap JOIN to connect to the TV.';}})();
+  let back='';try{back=sessionStorage.getItem('mkm_in')||''}catch(e){}   // this page was reloaded mid-party: go straight back in
+  const again=back.length===4&&(!c||c===back);if(again)c=back;
+  if(c.length===4){show('join');$('#jStep1').hidden=false;$('#jStep2').hidden=true;$('#jCode').value=c;$('#jStatus').textContent='Tap JOIN to connect to the TV.';if(again)joinParty();}})();
 })();
 </script>
 </body></html>
