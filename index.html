@@ -1168,8 +1168,8 @@ const VEH={
   kart:{top:1,  offTop:.5,  offDrag:1.1,offGrip:1,  turn:1,   grip:1,   steerRate:1,  m:1,  rad:24,label:'🏎 Kart',tag:''},
   van: {top:.97,offTop:.775,offDrag:.6, offGrip:1,  turn:1,   grip:1,   steerRate:1,  m:1.7,rad:30,label:'🚐 P Mobile', tag:' · P MOBILE'},
   jeep:{top:.92,offTop:.9,  offDrag:.42,offGrip:1.5,turn:1.3, grip:.72, steerRate:1.7,m:1.3,rad:27,label:'🚙 Crawler',tag:' · CRAWLER'},
-  // the motorcycle: fastest thing on the track, hopeless off it, and any knock from another vehicle throws the rider
-  bike:{top:1.28,offTop:.15,offDrag:3,  offGrip:.8, turn:1.12,grip:1.05,steerRate:1.25,m:.5,rad:19,label:'🏍️ Bike',tag:' · BIKE'}};
+  // the motorcycle: fastest thing on the track, with the best grip, about like a kart off it, and any knock from another vehicle throws the rider
+  bike:{top:1.28,offTop:.42,offDrag:1.1,offGrip:1.4,turn:1.25,grip:1.6, steerRate:1.4,m:.5,rad:19,label:'🏍️ Bike',tag:' · BIKE'}};
 const vehOf=k=>VEH[k.veh]||VEH.kart;
 
 /* ---------------- TIME TRIAL GHOSTS ---------------- */
