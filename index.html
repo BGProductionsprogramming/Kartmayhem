@@ -460,7 +460,7 @@ addEventListener('resize',resize);resize();
 let RW=460,LANES=2,LANE=230;
 const TRACKS={
   // simple loop: long top straight, two wide right-hand corners, one gentle dip between the candles and the books
-  coffee:{name:'Coffee Table',icon:'☕',ground:'dark',kerb:'#d62828',width:736,lanes:3,start:78,pads:[.06,.24,.49,.74],
+  coffee:{name:'Coffee Table',icon:'☕',ground:'dark',kerb:'#d62828',width:736,lanes:3,ice:true,edge:true,start:78,pads:[.06,.24,.49,.74],
     pts:[[.14,.30],[.32,.25],[.55,.27],[.78,.24],[.88,.38],[.88,.62],[.81,.84],[.65,.87],[.50,.795],[.35,.87],[.19,.85],[.11,.62]],
     solids:[{t:'vase',x:W*.55,y:H*.12,r:150*1.25,rot:0,ext:640},
       {t:'tray',x:W*.33,y:H*.47,box:true,hw:200*1.25,hh:200*1.25,r:300*1.25,rot:.03,ext:300},
@@ -1212,7 +1212,7 @@ function makeKart(r,i,slot,ai){
     skill:[1,.93,.96,.985,.95][i]||(.91+((i*37)%8)/100),nitro:1,dmg:0,nos:false,veh:r.veh,rad:(VEH[r.veh]||VEH.kart).rad*CS,m:(VEH[r.veh]||VEH.kart).m,roll:0,rb:1,off:false,wrong:0,lsk:null,bob:Math.random()*6,stuck:0,rev:0,lapStart:0,best:Infinity,fs:0};
 }
 let trial=false;
-function resetRace(c){raceCup=c||null;setTrack(c?c.order[c.round]:opt.track);LAPS=c?c.laps:opt.laps;skids=[];parts=[];debris=[];presents=[];presentT=4;shots=[];slicks=[];raceTime=0;finishOrder=[];endT=0;msg=null;lastCd=-1;cdT=0;ghosts=[];}
+function resetRace(c){raceCup=c||null;setTrack(c?c.order[c.round]:opt.track);LAPS=c?c.laps:opt.laps;skids=[];parts=[];debris=[];presents=[];presentT=4;shots=[];slicks=[];helis=[];raceTime=0;finishOrder=[];endT=0;msg=null;lastCd=-1;cdT=0;ghosts=[];}
 function newRace(attract){
   resetRace(!attract&&opt.mode==='cup'?cup:null);setItemBtn('');rec=null;trialInfo=null;
   trial=!attract&&opt.mode==='trial';
@@ -1359,9 +1359,10 @@ function updateProgress(k){
   if(dist>RW/2+70){let gb=1e18,gi=bi;for(let i=0;i<N;i++){const dx=TX[i]-k.x,dy=TY[i]-k.y,d=dx*dx+dy*dy;if(d<gb){gb=d;gi=i}}
     let del=gi-k.idx;if(del<-N/2)del+=N;if(del>N/2)del-=N;if(Math.abs(del)<=40)k.total+=del;else if(del>0&&k===karts[0]&&state==='race'&&!partyRace())flash('✋ NO SHORTCUTS!',1.4,'#ff6b6b');k.idx=gi;dist=Math.sqrt(gb);}
   else{let del=bi-k.idx;if(del<-N/2)del+=N;if(del>N/2)del-=N;k.total+=del;k.idx=bi;}
-  k.off=dist>RW/2+4;
+  k.off=dist>RW/2+4;if(!k.off)k.lastOn=k.idx;
 }
 function drive(k,dt){
+  if(k.drop)return dropStep(k,dt);
   if(k.fall)return fallStep(k,dt);
   const P=karts[0];let thr=0,st=0,wantN=false;
   const auto=k.ai||k.finished||state!=='race';
@@ -1406,7 +1407,7 @@ function drive(k,dt){
       if(opt.ctrl==='stick'&&pad.mag>0){const diff=angN(pad.ang-k.a);st=clamp(diff*3.2,-1,1);if(fs<-20)st=-st;}
       else if(opt.ctrl!=='stick'&&pad.lx)st=Math.sign(pad.lx)*Math.pow(Math.abs(pad.lx),1.22);
       if(pad.brake>.12)thr=-pad.brake;else if(pad.gas>.05)thr=Math.max(thr>0?thr:0,pad.gas);
-      if(k.off&&Math.hypot(k.vx,k.vy)>150&&state==='race'){pad.offT-=dt;if(pad.offT<=0){pad.offT=.13;rumble(110,.15,.45);}}
+      if(k.off&&!TRACKS[trackId].ice&&Math.hypot(k.vx,k.vy)>150&&state==='race'){pad.offT-=dt;if(pad.offT<=0){pad.offT=.13;rumble(110,.15,.45);}}
     }
     const stickOn=opt.ctrl==='stick'&&(tk.stickMag>0||(pad.on&&pad.mag>0));
     // mild assist: a gentle pull toward the road ahead that fades out the harder you steer
@@ -1437,19 +1438,19 @@ function drive(k,dt){
   const nosHeld=wantN&&k.nitro>0&&state==='race'&&thr>=0;
   if(nosHeld)k.nitro=Math.max(0,k.nitro-dt/1.6);
   k.nos=nosHeld&&!k.off;
-  const V=vehOf(k);
-  let max=MAX*V.top*(k.off?(k.star>0?Math.max(.85,V.offTop):V.offTop):1)*(boosting?1.38:1)*(k.star>0?1.25:1);
+  const V=vehOf(k),ice=k.off&&TRACKS[trackId].ice;   // ice: you keep your speed but can barely steer, speed up or brake
+  let max=MAX*V.top*(k.off&&!ice?(k.star>0?Math.max(.85,V.offTop):V.offTop):1)*(boosting?1.38:1)*(k.star>0?1.25:1);
   if(k.ai&&state!=='menu')max*=k.skill*opt.diff*k.rb*(k.veh==='bike'?(LANES===3?.72:.76):1);else if(auto)max*=.93;
   if(k.nos)max*=1.35;
   if(k.star>0){if(Math.random()<.7)puff(k.x+(Math.random()-.5)*50*CS,k.y+(Math.random()-.5)*50*CS,0,0,.5,4,`${Math.random()*255|0},${Math.random()*255|0},${150+Math.random()*105|0}`,2,true);}
   max*=1-.4*(k.dmg||0);   // damage slows the car
-  if(thr>0){if(fs<max)fs=Math.min(max,fs+ACC*(V.acc||1)*(boosting?1.7:1)*(k.nos?1.9:1)*(1-.3*(k.dmg||0))*dt);}
-  else if(thr<0){if(fs>20)fs-=BRAKE*Math.min(1,-thr)*dt;else fs=Math.max(-MAX*.35,fs-ACC*.6*dt);}
-  if(fs>max)fs-=(fs-max)*2.5*dt;
-  fs*=1-(k.off?V.offDrag:.3)*dt;
+  if(thr>0){if(fs<max)fs=Math.min(max,fs+ACC*(ice?.45:1)*(V.acc||1)*(boosting?1.7:1)*(k.nos?1.9:1)*(1-.3*(k.dmg||0))*dt);}
+  else if(thr<0){if(fs>20)fs-=BRAKE*(ice?.25:1)*Math.min(1,-thr)*dt;else fs=Math.max(-MAX*.35,fs-ACC*.6*dt);}
+  if(fs>max)fs-=(fs-max)*(ice?.5:2.5)*dt;
+  fs*=1-(ice?.1:k.off?V.offDrag:.3)*dt;
   let grip=k.off?(auto?4:5):(auto?9:11.5);if(thr<0&&fs>180)grip=2.4;
   {const x0=clamp((Math.abs(k.steer)-1)/.7,0,1);if(x0>.25&&fs>275)grip=Math.min(grip,(auto?9:11.5)-(auto?4.5:6)*x0);}
-  grip*=k.off?V.offGrip:V.grip;
+  grip*=k.off?V.offGrip:V.grip;if(ice)grip=1.05*Math.sqrt(V.offGrip);
   ls*=Math.exp(-grip*dt);
   k.roll+=(clamp(-ls/260,-1,1)-k.roll)*Math.min(1,dt*8);   // body lean for drawing
   k.steer+=(st-k.steer)*Math.min(1,dt*(auto?10:23)*V.steerRate);
@@ -1458,8 +1459,11 @@ function drive(k,dt){
   k.a+=k.steer*(auto?TURN:TURN*1.15)*V.turn*(1-(auto?.22:.16)*clamp(fs/MAX,0,1)*(1-xs))*sf*dt;
   k.vx=fx*fs+rx*ls;k.vy=fy*fs+ry*ls;k.fs=fs;
   k.x+=k.vx*dt;k.y+=k.vy*dt;
+  if(TRACKS[trackId].edge&&state==='race'&&!k.away){if(k.x<-12||k.x>W+12||k.y<-12||k.y>H+12)return startDrop(k);}
+  else{
   if(k.x<KR){k.x=KR;k.vx=Math.abs(k.vx)*.4}if(k.x>W-KR){k.x=W-KR;k.vx=-Math.abs(k.vx)*.4}
   if(k.y<KR){k.y=KR;k.vy=Math.abs(k.vy)*.4}if(k.y>H-KR){k.y=H-KR;k.vy=-Math.abs(k.vy)*.4}
+  }
   updateProgress(k);
   // boost pads
   if(k.boost>0)k.boost-=dt;
@@ -1471,7 +1475,7 @@ function drive(k,dt){
     k.lsk=[w1x,w1y,w2x,w2y];if(Math.random()<.25)puff(w1x,w1y,0,0,.6,6,'220,220,220',14);}
   else k.lsk=null;
   const sp=Math.hypot(k.vx,k.vy);
-  if(k.off&&sp>90&&Math.random()<.5)puff(k.x-fx*20+(Math.random()-.5)*20,k.y-fy*20+(Math.random()-.5)*20,-k.vx*.1,-k.vy*.1,.7,7,'150,100,55',18);
+  if(k.off&&sp>90&&Math.random()<.5)puff(k.x-fx*20+(Math.random()-.5)*20,k.y-fy*20+(Math.random()-.5)*20,-k.vx*.1,-k.vy*.1,.7,ice?4:7,ice?'205,232,255':'150,100,55',ice?10:18);
   if(k.nos){for(let q=0;q<2;q++)puff(k.x-fx*36*CS+(Math.random()-.5)*20,k.y-fy*36*CS+(Math.random()-.5)*20,-fx*260+(Math.random()-.5)*80,-fy*260+(Math.random()-.5)*80,.28,6,Math.random()<.5?'120,190,255':'210,235,255',-4,true);
     if(k===P&&!partyRace()&&Math.random()<.2)rumble(60,.15,.35);}
   if((k.dmg||0)>.18&&Math.random()<k.dmg*.5)puff(k.x+(Math.random()-.5)*30,k.y+(Math.random()-.5)*30,(Math.random()-.5)*30,(Math.random()-.5)*30-20,1.1,5,k.dmg>.4?'50,50,50':'110,110,110',22,true);
@@ -1498,7 +1502,7 @@ function drive(k,dt){
 function collide(){
   const P=karts[0];
   for(let i=0;i<karts.length;i++)for(let j=i+1;j<karts.length;j++){
-    const a=karts[i],b=karts[j];if(a.away||b.away||a.fall||b.fall)continue;const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy,RR=a.rad+b.rad;
+    const a=karts[i],b=karts[j];if(a.away||b.away||a.fall||b.fall||a.drop||b.drop)continue;const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy,RR=a.rad+b.rad;
     if(d2<RR*RR&&d2>.01){const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,ov=RR-d,ia=1/a.m,ib=1/b.m,it=ia+ib;
       a.x-=nx*ov*ia/it;a.y-=ny*ov*ia/it;b.x+=nx*ov*ib/it;b.y+=ny*ov*ib/it;
       const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(rv<0){const J=1.4*rv/it;a.vx+=nx*J*ia;a.vy+=ny*J*ia;b.vx-=nx*J*ib;b.vy-=ny*J*ib;
@@ -1508,7 +1512,7 @@ function collide(){
         const imp=-rv;if(imp>250&&state==='race'&&!sa&&!sb&&!(a.hitT>0&&b.hitT>0)){a.hitT=b.hitT=.6;const add=Math.min(.15,(imp-250)/1200);if(!(a.shield>0)&&a.veh!=='bike')a.dmg=Math.min(.6,(a.dmg||0)+add*clamp(b.m/a.m,.7,1.4));if(!(b.shield>0)&&b.veh!=='bike')b.dmg=Math.min(.6,(b.dmg||0)+add*clamp(a.m/b.m,.7,1.4));
           const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,np=1+Math.min(3,Math.floor(imp/260));for(let q=0;q<np;q++)spawnPart(cx,cy,(q%2?a:b),a,b);}
         if((a===P||b===P)&&-rv>110){bump(-rv);rumble(140,clamp(-rv/500,.3,1),.6);shake=Math.min(10,-rv/40);for(let s=0;s<6;s++)puff(a.x+nx*a.rad,a.y+ny*a.rad,(Math.random()-.5)*300,(Math.random()-.5)*300,.35,3,'255,230,120',-2,true);}}}}
-  for(const k of karts)for(const s of solids){const c=contact(k,s);if(!c)continue;const [nx,ny,pen]=c;
+  for(const k of karts)if(!k.drop)for(const s of solids){const c=contact(k,s);if(!c)continue;const [nx,ny,pen]=c;
     k.x+=nx*pen;k.y+=ny*pen;const vn=k.vx*nx+k.vy*ny;
     if(vn<0){k.vx-=1.5*vn*nx;k.vy-=1.5*vn*ny;k.vx*=.82;k.vy*=.82;
       if(-vn>120){for(let q=0;q<8;q++)puff(k.x-nx*k.rad,k.y-ny*k.rad,(Math.random()-.5)*340,(Math.random()-.5)*340,.4,3,'255,220,100',-2,true);
@@ -1539,6 +1543,48 @@ function spinStep(k,dt){
   if(k.spinT<=0){k.spinT=0;k.spinLeft=null;
     const v=Math.hypot(k.vx,k.vy);k.vx=Math.cos(k.a)*v;k.vy=Math.sin(k.a)*v;}   // roll away forwards, not sideways
 }
+/* Off the table: the car drops to the floor, then a helicopter carries it back to the last bit of road it was on. */
+const DROP={fall:1,fly:1.5,lower:.7};let helis=[];   // helis: the ones flying home
+function startDrop(k){
+  const mine=k===karts[0]&&!partyRace(),v=Math.hypot(k.vx,k.vy)||1,sp=Math.max(v,260);
+  k.drop={t:0,vx:k.vx/v*sp,vy:k.vy/v*sp,spin:(Math.random()<.5?-1:1)*(3+Math.random()*3),from:null};
+  k.boost=k.spinT=k.wobT=0;k.nos=false;k.lsk=null;k.off=false;k.fs=0;k.wrong=0;
+  if(mine){flash('😱 FALLING!',1.4,'#9bdcff');rumble(300,.5,.8);}else if(partyRace()&&k.remote)flash('😱 '+k.r.name+' fell off the table!',1.6,k.r.color);
+  if(mine||k.remote)sweep(900,110,.9,.1);
+}
+function dropStep(k,dt){
+  const d=k.drop,loud=k===karts[0]||k.remote;d.t+=dt;k.itemN=null;k.steer=k.roll=k.stuck=k.rev=k.fs=0;k.bob+=dt*4;
+  if(d.t<DROP.fall){const q=Math.exp(-1.5*dt);k.x+=d.vx*dt;k.y+=d.vy*dt;d.vx*=q;d.vy*=q;k.a+=d.spin*dt;return;}
+  if(!d.from){
+    const i=k.lastOn??k.idx;let del=i-k.idx;if(del<-N/2)del+=N;if(del>N/2)del-=N;k.total+=del;k.idx=i;   // no ground gained by falling
+    let best=-1,side=0;for(const q of LANES===3?[0,-LANE,LANE]:[0]){const x=TX[i]+NX[i]*q,y=TY[i]+NY[i]*q;let near=600;for(const o of karts)if(o!==k)near=Math.min(near,Math.hypot(o.x-x,o.y-y));if(near>best+1){best=near;side=q;}}
+    k.x=TX[i]+NX[i]*side;k.y=TY[i]+NY[i]*side;k.a=TA[i];k.vx=k.vy=0;
+    const a=Math.atan2(k.y-H/2,k.x-W/2);d.from=[Math.cos(a)*1900,Math.sin(a)*1900];d.ha=a+Math.PI;   // flies in from outside the table
+  }
+  if(loud&&(d.chop=(d.chop||0)-dt)<=0){d.chop=.085;beep(62,.05,'square',.035);}
+  if(d.t>=DROP.fall+DROP.fly+DROP.lower){helis.push({x:k.x,y:k.y,a:d.ha,t:0});k.drop=null;k.safeT=2.2;for(let q=0;q<12;q++){const a=q/12*6.283;puff(k.x,k.y,Math.cos(a)*420,Math.sin(a)*420,.5,5,'220,225,230',14);}
+    if(loud)beep(520,.12,'triangle',.1);}
+}
+const HOVER=300;   // how far up the screen the helicopter hangs above its load
+function drawHeli(x,y,a,time){const g=ctx;
+  g.save();g.translate(x+150,y+HOVER+130);g.rotate(a);g.scale(CS*1.25,CS*1.25);g.fillStyle='rgba(0,0,0,.16)';g.beginPath();g.ellipse(0,0,34,15,0,0,7);g.fill();g.fillRect(-72,-3,44,6);g.restore();   // shadow on the table
+  g.save();g.translate(x,y);g.rotate(a);g.scale(CS*1.25,CS*1.25);
+  g.strokeStyle='#2a2f36';g.lineWidth=3;for(const q of [-17,17]){g.beginPath();g.moveTo(-20,q);g.lineTo(24,q);g.stroke();for(const u of [-9,12]){g.beginPath();g.moveTo(u,q);g.lineTo(u,q*.4);g.stroke();}}   // skids
+  g.fillStyle='#e0a800';g.beginPath();g.moveTo(-20,-6);g.lineTo(-74,-2.5);g.lineTo(-74,2.5);g.lineTo(-20,6);g.fill();g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=1.4;g.stroke();
+  g.fillStyle='#22304a';g.fillRect(-80,-9,9,18);
+  const b=g.createLinearGradient(0,-16,0,16);b.addColorStop(0,'#c78f00');b.addColorStop(.45,'#ffd23f');b.addColorStop(1,'#b98300');g.fillStyle=b;g.beginPath();g.ellipse(2,0,31,15.5,0,0,7);g.fill();g.stroke();
+  g.fillStyle='#22304a';g.fillRect(-14,-15,6,30);
+  g.fillStyle='#8fd0f0';g.beginPath();g.ellipse(18,0,13,11,0,-1.45,1.45);g.fill();g.stroke();g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.ellipse(21,-4,5,2.4,-.4,0,7);g.fill();
+  g.fillStyle='rgba(30,35,45,.10)';g.beginPath();g.arc(0,0,60,0,7);g.fill();g.save();g.rotate(time*31);g.fillStyle='rgba(25,28,34,.62)';for(let q=0;q<2;q++){g.rotate(Math.PI/2);rr(g,-60,-2.6,120,5.2,2.5);g.fill();}g.restore();   // rotor
+  g.fillStyle='#14171c';g.beginPath();g.arc(0,0,5,0,7);g.fill();
+  g.save();g.translate(-76,9);g.rotate(time*47);g.fillStyle='rgba(25,28,34,.7)';g.fillRect(-11,-1.4,22,2.8);g.restore();g.restore();}
+function drawDrop(k,time){const g=ctx,d=k.drop,at=(x,y,z,rot)=>{g.save();g.translate(x,y);g.rotate(rot);g.scale(z,z);g.translate(-k.x,-k.y);drawKart(k);g.restore();g.save();g.translate(x,y);g.scale(z,z);g.translate(-k.x,-k.y);drawHead(k);g.restore();};
+  if(!d.from){const p=clamp(d.t/DROP.fall,0,1);g.globalAlpha=1-clamp((p-.65)/.35,0,1);at(k.x,k.y,1-.74*p*(.4+.6*p),0);g.globalAlpha=1;return;}
+  const u=clamp((d.t-DROP.fall)/DROP.fly,0,1),e=1-Math.pow(1-u,3),w=clamp((d.t-DROP.fall-DROP.fly)/DROP.lower,0,1),x=k.x+d.from[0]*(1-e),y=k.y+d.from[1]*(1-e),up=(1-w)*70,z=1.22-.22*w,sway=Math.sin(d.t*5)*.12*(1-w);
+  g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x+up*.8,y+up*1.1,70+up*.2,46+up*.15,0,0,7);g.fill();
+  g.strokeStyle='#d8dde3';g.lineWidth=5;g.beginPath();for(const q of [-62,62]){g.moveTo(x+q,y-up);g.lineTo(x,y-HOVER+40);}g.stroke();
+  at(x,y-up,z,sway);
+  drawHeli(x,y-HOVER,d.ha,time);}
 /* Coming off the bike: the rider is thrown, runs back, picks the bike up and rides off down the track.
    k.x,k.y stays with the bike, so position, camera and laps follow the bike. */
 const FALL={throw:.75,run:1.25,lift:.7};
@@ -1565,7 +1611,7 @@ function fallStep(k,dt){
 }
 /* one place decides whether something can spin a kart out; returns true if it did */
 function hitKart(v,dmg){
-  if(v.star>0||v.safeT>0||v.finished||v.away||v.fall)return false;
+  if(v.star>0||v.safeT>0||v.finished||v.away||v.fall||v.drop)return false;
   const mine=v===karts[0]&&!partyRace();
   if(v.shield>0){v.shield=0;v.safeT=.8;beep(1200,.12,'triangle',.1);beep(500,.2,'triangle',.08);if(mine){flash('🛡️ BLOCKED!',1,'#7bdff2');rumble(120,.3,.6);}
     for(let q=0;q<14;q++)puff(v.x,v.y,(Math.random()-.5)*600,(Math.random()-.5)*600,.45,4,'150,225,255',-2,true);return false;}
@@ -1597,11 +1643,11 @@ function updateItems(dt){
   for(const k of karts){aiItem(k,dt);if(k.shield>0)k.shield-=dt;if(k.safeT>0)k.safeT-=dt;}
   for(const b of shots){b.life-=dt;
     // gentle homing on whoever is nearest in front of the ball
-    let best=null,bd=950;for(const k of karts){if(k===b.own||k.finished||k.away)continue;const dx=k.x-b.x,dy=k.y-b.y,d=Math.hypot(dx,dy);if(d<bd&&(dx*b.vx+dy*b.vy)>.8*d*b.sp){bd=d;best=k;}}
+    let best=null,bd=950;for(const k of karts){if(k===b.own||k.finished||k.away||k.drop)continue;const dx=k.x-b.x,dy=k.y-b.y,d=Math.hypot(dx,dy);if(d<bd&&(dx*b.vx+dy*b.vy)>.8*d*b.sp){bd=d;best=k;}}
     if(best){const h=Math.atan2(b.vy,b.vx),na=h+clamp(angN(Math.atan2(best.y-b.y,best.x-b.x)-h),-2.2*dt,2.2*dt);b.vx=Math.cos(na)*b.sp;b.vy=Math.sin(na)*b.sp;}
     b.x+=b.vx*dt;b.y+=b.vy*dt;if(Math.random()<.6)puff(b.x,b.y,0,0,.35,5,'235,245,255',3,true);
     let gone=b.x<0||b.y<0||b.x>W||b.y>H||solids.some(q=>contact({x:b.x,y:b.y,rad:36},q));
-    if(!gone)for(const k of karts){if(k===b.own||k.finished||k.away)continue;if(Math.hypot(k.x-b.x,k.y-b.y)<k.rad+36){gone=true;
+    if(!gone)for(const k of karts){if(k===b.own||k.finished||k.away||k.drop)continue;if(Math.hypot(k.x-b.x,k.y-b.y)<k.rad+36){gone=true;
       if(hitKart(k,.06)&&b.own===karts[0]&&!partyRace()){flash('❄️ HIT '+k.r.name.toUpperCase()+'!',1.2,'#bfe9ff');beep(740,.15,'triangle',.1);}break;}}
     if(gone){b.life=0;for(let q=0;q<14;q++)puff(b.x,b.y,(Math.random()-.5)*500,(Math.random()-.5)*500,.5,5,'240,248,255',-2,true);}}
   shots=shots.filter(b=>b.life>0);
@@ -1641,7 +1687,7 @@ function openPresent(k){
 function updatePresents(dt){
   if(presentsOn()){presentT-=dt;if(presentT<=0){if(presents.length<4)spawnPresent();presentT=2.5+Math.random()*2.5;}}
   for(const p of presents){p.life-=dt;p.born+=dt;if(p.born<.4)continue;
-    for(const k of karts){if(k.finished||k.away)continue;if(Math.hypot(k.x-p.x,k.y-p.y)<k.rad+26*CS){p.life=0;openPresent(k);break;}}}
+    for(const k of karts){if(k.finished||k.away||k.drop)continue;if(Math.hypot(k.x-p.x,k.y-p.y)<k.rad+26*CS){p.life=0;openPresent(k);break;}}}
   presents=presents.filter(p=>p.life>0);
   for(const k of karts){if(k.star>0)k.star-=dt;if(k.gotT>0)k.gotT-=dt;}
 }
@@ -1678,6 +1724,7 @@ function step(dt){
   if(state==='countdown'){cdT+=dt;const n=3-Math.floor(cdT);if(n!==lastCd&&n>0){lastCd=n;beep(440,.18,'square',.1);}
     if(cdT>=3){state='race';flash('GO!',1,'#7bed9f');beep(880,.45,'square',.12);}}
   for(const k of karts)drive(k,dt);
+  for(const h of helis){h.t+=dt;const v=300+h.t*1500;h.x+=Math.cos(h.a)*v*dt;h.y+=Math.sin(h.a)*v*dt;}helis=helis.filter(h=>h.t<2.2);
   collide();
   updateDebris(dt);
   updatePresents(dt);
@@ -1844,7 +1891,7 @@ function drawHead(k){
 function shade(hex,p){const shadeCache=shade.c||(shade.c={});const key=hex+p;if(shadeCache[key])return shadeCache[key];const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;
   if(p<0){r*=1+p;g*=1+p;b*=1+p}else{r+=(255-r)*p;g+=(255-g)*p;b+=(255-b)*p}return shadeCache[key]=`rgb(${r|0},${g|0},${b|0})`;}
 
-let tableSheen=null;
+let tableSheen=null,iceLines=null;
 function drawWorld(v,time){
   const g=ctx;
   const T=TRACKS[trackId];
@@ -1858,6 +1905,9 @@ function drawWorld(v,time){
   if(!tableSheen){tableSheen=g.createRadialGradient(W*.42,H*.33,50,W*.42,H*.33,W*.75);tableSheen.addColorStop(0,'rgba(255,255,255,.075)');tableSheen.addColorStop(.6,'rgba(255,255,255,.02)');tableSheen.addColorStop(1,'rgba(0,0,0,.12)');}
   g.fillStyle=tableSheen;g.fillRect(0,0,W,H);
   g.globalAlpha=.5;g.fillStyle=noisePat;g.fillRect(0,0,W,H);g.globalAlpha=1;
+  if(T.ice){if(!iceLines){iceLines=new Path2D();const q=rng(41);for(let i=0;i<150;i++){const x=q()*W,y=q()*H,a=q()*6.283,l=60+q()*300,b=(q()-.5)*.5;iceLines.moveTo(x,y);iceLines.quadraticCurveTo(x+Math.cos(a+b)*l*.5,y+Math.sin(a+b)*l*.5,x+Math.cos(a)*l,y+Math.sin(a)*l);}}
+    g.fillStyle='rgba(150,208,250,.36)';g.fillRect(0,0,W,H);g.strokeStyle='rgba(235,248,255,.34)';g.lineWidth=3;g.stroke(iceLines);
+    for(let w=190;w>8;w-=18){g.strokeStyle='rgba(232,246,255,.045)';g.lineWidth=w;g.strokeRect(w/2,w/2,W-w,H-w);}}
   if(!T.room){g.strokeStyle='#0b0909';g.lineWidth=10;g.strokeRect(-5,-5,W+10,H+10);
   g.strokeStyle='rgba(255,255,255,.14)';g.lineWidth=2.5;g.strokeRect(2,2,W-4,H-4);}
   const vis=(x,y,r)=>x+r>v.x0&&x-r<v.x1&&y+r>v.y0&&y-r<v.y1;
@@ -1900,7 +1950,7 @@ function drawWorld(v,time){
   if(skids.length){g.strokeStyle='rgba(15,15,15,.3)';g.lineWidth=18;g.beginPath();for(const s of skids){g.moveTo(s[0],s[1]);g.lineTo(s[2],s[3])}g.stroke();}
   for(const p of parts)if(!p.top)drawPart(p);
   for(const s of solids)if(vis(s.x,s.y,(s.cext||s.r)+60))drawProp(s);
-  const ks=karts.slice().sort((a,b)=>a.y-b.y);
+  const ks=karts.filter(k=>!k.drop).sort((a,b)=>a.y-b.y);
   if(trial)for(const gh of ghosts){if(gh.done||!vis(gh.x,gh.y,300))continue;g.save();g.globalAlpha=.42;drawKart(gh);drawHead(gh);g.restore();
     const fs=Math.round(15/cam.z);g.font=`800 ${fs}px ${FONT}`;g.textAlign='center';g.lineWidth=fs*.22;g.strokeStyle='rgba(0,0,0,.6)';g.fillStyle='rgba(255,255,255,.85)';
     g.strokeText('👻 '+gh.r.name,gh.x,gh.y-34*CS*1.3);g.fillText('👻 '+gh.r.name,gh.x,gh.y-34*CS*1.3);}
@@ -1921,6 +1971,8 @@ function drawWorld(v,time){
   for(const o of overs){const under=ks.some(k=>(k===karts[0]||k.remote)&&Math.abs(k.x-o.x)<o.w/2+60&&Math.abs(k.y-o.y)<o.h/2+60);o.al=(o.al??1)+((under&&o.t==='leaves'?.38:1)-(o.al??1))*.12;
     if(vis(o.x,o.y,o.r+60)){g.globalAlpha=o.al;drawProp(o);g.globalAlpha=1;}}
   for(const k of ks)if(k.shield>0&&vis(k.x,k.y,200))drawShield(k,time);
+  for(const k of karts)if(k.drop)drawDrop(k,time);
+  for(const h of helis)drawHeli(h.x,h.y-HOVER,h.a,time);
   for(const b of shots)if(vis(b.x,b.y,60))drawShot(b);
   if(isHost()&&party.phase!=='lobby')for(const k of ks){const fs=Math.round(17/cam.z);g.font=`900 ${fs}px ${FONT}`;g.textAlign='center';g.lineWidth=fs*.25;g.strokeStyle='rgba(0,0,0,.75)';g.fillStyle=k.r.color;
     const tx=k.x,ty=k.y-34*CS*1.35;const nm=(k.away?'📵 ':'')+k.r.name+(k.item?' '+ITEMS[k.item].icon:'');g.strokeText(nm,tx,ty);g.fillText(nm,tx,ty);}
