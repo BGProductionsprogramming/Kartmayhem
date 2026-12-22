@@ -1736,6 +1736,10 @@ function drawJeep(k){
   if(k.boost>0){g.fillStyle=`rgba(255,${150+Math.random()*80|0},40,.9)`;g.beginPath();g.moveTo(-52,-6);g.lineTo(-68-Math.random()*14,0);g.lineTo(-52,6);g.fill();}
   g.restore();
 }
+/* a tapered arm or leg from one joint to the next, with a dark outline so it reads against the bike */
+function limb(g,x1,y1,r1,x2,y2,r2,col){const a=Math.atan2(y2-y1,x2-x1);g.beginPath();g.arc(x1,y1,r1,a+Math.PI/2,a-Math.PI/2);g.arc(x2,y2,r2,a-Math.PI/2,a+Math.PI/2);g.closePath();
+  g.fillStyle=col;g.fill();g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=1.2;g.stroke();}
+const JEANS='#33415c',SHOE='#17191d';
 function drawBike(k){
   const g=ctx,c=k.r.color,f=k.fall,lift=f?clamp((f.t-FALL.throw-FALL.run)/FALL.lift,0,1):1;
   if(f){   // lying on its side: from above you see the whole profile, which narrows as it is stood up
@@ -1755,15 +1759,29 @@ function drawBike(k){
   g.save();g.translate(25,0);g.rotate((k.steer||0)*.4);rr(g,-11,-4,23,8,4);g.fill();g.restore();   // front wheel
   g.translate(0,lean*.5);
   g.fillStyle='#9aa5b1';rr(g,-34,7,24,5,2);g.fill();rr(g,-34,-12,24,5,2);g.fill();                 // exhausts
-  g.save();g.translate(17,0);g.rotate((k.steer||0)*.4);g.strokeStyle='#30343a';g.lineWidth=4;g.beginPath();g.moveTo(-5,-20);g.lineTo(2,-9);g.lineTo(2,9);g.lineTo(-5,20);g.stroke();
-  g.fillStyle='#111';rr(g,-10,-23,10,5,2);g.fill();rr(g,-10,18,10,5,2);g.fill();g.restore();
+  /* Riding position, taken from photos of riders seen from above: thighs run forward along the tank with the knees gripping it,
+     shins fold back to boots on the footpegs, and bent arms reach the grips. In a corner the inside knee drops out. */
+  const kneeY=q=>q*(14.5+Math.max(0,q*lean)*.75),pegX=-13;
+  for(const q of [-1,1]){
+    g.fillStyle='#8a949e';g.fillRect(pegX+1,q>0?9:-19,3,10);                                       // footpeg
+    limb(g,9,kneeY(q),4.6,pegX+3,q*16.5,3.4,shade(JEANS,-.3));                                      // shin, folded back
+    g.save();g.translate(pegX+2,q*18);g.rotate(q*.12);g.fillStyle=SHOE;rr(g,-7,-3.6,17,7.2,3.4);g.fill();g.strokeStyle='#4a515a';g.lineWidth=1;g.stroke();g.restore();}
   const gr=g.createLinearGradient(0,-11,0,11);gr.addColorStop(0,shade(c,-.35));gr.addColorStop(.5,shade(c,.3));gr.addColorStop(1,shade(c,-.35));
   g.fillStyle=gr;g.beginPath();g.moveTo(-32,-5);g.lineTo(-10,-8);g.quadraticCurveTo(6,-13,20,-9);g.quadraticCurveTo(31,-4,31,0);g.quadraticCurveTo(31,4,20,9);g.quadraticCurveTo(6,13,-10,8);g.lineTo(-32,5);g.closePath();g.fill();
   g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=1.5;g.stroke();
   g.fillStyle='#8fb3c9';g.beginPath();g.moveTo(19,-7);g.quadraticCurveTo(27,0,19,7);g.quadraticCurveTo(22,0,19,-7);g.fill();
   g.fillStyle='#fff6d0';g.beginPath();g.ellipse(30,0,3,4,0,0,7);g.fill();g.fillStyle='#ff2a2a';g.fillRect(-34,-3,3,6);
-  g.translate(0,lean*.6);g.strokeStyle=shade(c,-.5);g.lineWidth=8;g.lineCap='round';g.beginPath();g.moveTo(-6,-13);g.lineTo(10,-19);g.moveTo(-6,13);g.lineTo(10,19);g.stroke();g.lineCap='butt';   // arms
-  g.fillStyle=shade(c,-.4);g.beginPath();g.ellipse(-8,0,11,16,0,0,7);g.fill();                     // shoulders
+  g.save();g.translate(17,0);g.rotate((k.steer||0)*.4);g.lineJoin='round';for(const [w,col] of [[5.6,'#15181c'],[3.2,'#b4bec9']]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(-6,-24);g.lineTo(-3,-15);g.lineTo(2,-6);g.lineTo(2,6);g.lineTo(-3,15);g.lineTo(-6,24);g.stroke();}   // handlebar, over the tank
+  g.fillStyle='#111';rr(g,-10,-26,9,8,3);g.fill();rr(g,-10,18,9,8,3);g.fill();g.lineJoin='miter';g.restore();
+  g.fillStyle='#1b1b1b';g.beginPath();g.ellipse(-20,0,13,7.5,0,0,7);g.fill();                      // seat
+  for(const q of [-1,1]){limb(g,-19,q*6.5,6.6,9,kneeY(q),5,JEANS);                                  // thigh, hip to knee
+    g.fillStyle='rgba(255,255,255,.16)';g.beginPath();g.ellipse(8,kneeY(q)+q*.6,4,3.2,0,0,7);g.fill();}   // knee
+  g.translate(0,lean*.45);
+  const jk=shade(c,-.28),st=(k.steer||0)*.4,cs=Math.cos(st),sn=Math.sin(st);
+  g.fillStyle=jk;g.beginPath();g.moveTo(-23,-9);g.quadraticCurveTo(-12,-15,-3,-14);g.quadraticCurveTo(3,0,-3,14);g.quadraticCurveTo(-12,15,-23,9);g.closePath();g.fill();g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=1.2;g.stroke();   // back and shoulders
+  for(const q of [-1,1]){const hx=17-5*cs-20.5*q*sn,hy=-5*sn+20.5*q*cs-lean*.45,ex=(hx-4)/2-1,ey=q*21+lean*.1;   // hands stay on the grips as the bars turn
+    limb(g,-5,q*11.5,5.4,ex,ey,4.4,jk);limb(g,ex,ey,4.4,hx,hy,3.3,jk);
+    g.fillStyle='#17191d';g.beginPath();g.ellipse(hx+.5,hy,4,4.3,0,0,7);g.fill();g.strokeStyle='#4a515a';g.lineWidth=1;g.stroke();}
   if(k.boost>0||k.nos){g.fillStyle=`rgba(255,${150+Math.random()*80|0},40,.9)`;for(const y of [-9.5,9.5]){g.beginPath();g.moveTo(-34,y-3);g.lineTo(-48-Math.random()*14,y);g.lineTo(-34,y+3);g.fill();}}
   g.restore();g.restore();
 }
@@ -1772,7 +1790,7 @@ function drawRunner(k){
   const g=ctx,f=k.fall,c=k.r.color,air=f.t<FALL.throw,h=air?Math.sin(f.t/FALL.throw*Math.PI)*46*CS:0,running=!air&&f.t<FALL.throw+FALL.run,sw=running?Math.sin(f.t*22):.5;
   g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(f.x+4*CS+h*.25,f.y+8*CS+h*.4,17*CS,13*CS,0,0,7);g.fill();
   g.save();g.translate(f.x,f.y-h);g.rotate(f.a+(air?f.t*13:0));g.scale(CS,CS);g.lineCap='round';
-  g.strokeStyle='#22262c';g.lineWidth=9;g.beginPath();g.moveTo(-3,-7);g.lineTo(-3+sw*18,-8);g.moveTo(-3,7);g.lineTo(-3-sw*18,8);g.stroke();
+  for(const q of [-1,1]){const fx=-3-q*sw*19;limb(g,-3,q*7,5.6,fx,q*8,4,JEANS);g.fillStyle=SHOE;rr(g,fx-4,q*8-3.8,14,7.6,3.6);g.fill();}
   g.strokeStyle=shade(c,-.4);g.lineWidth=8;g.beginPath();
   if(air){g.moveTo(0,-13);g.lineTo(12,-27);g.moveTo(0,13);g.lineTo(12,27);}else if(running){g.moveTo(0,-14);g.lineTo(-sw*15,-19);g.moveTo(0,14);g.lineTo(sw*15,19);}else{g.moveTo(0,-12);g.lineTo(20,-10);g.moveTo(0,12);g.lineTo(20,10);}g.stroke();
   g.fillStyle=c;g.beginPath();g.ellipse(0,0,11,17,0,0,7);g.fill();g.restore();g.lineCap='butt';
