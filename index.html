@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Micro Kart Mayhem</title>
+<title>Domestic Drift</title>
 <meta name="claude:search" content="A top-down cartoon kart racing game with tiny cars on a coffee table, a living room floor and a yoga studio. Pick a racer and vehicle, then race time-trial ghosts or CPU rivals, or host a party where phones are the controllers. Has nitro, presents, snowballs, oil slicks and shields. Similar to Micro Machines or a mini Mario Kart.">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -11,8 +11,7 @@ canvas#c{display:block;position:fixed;inset:0}
 .screen{position:fixed;inset:0;display:flex;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:radial-gradient(ellipse at center,rgba(25,12,4,.45),rgba(8,4,2,.85));overflow-y:auto;z-index:30;touch-action:pan-y}
 .screen.hidden{display:none}
 .inner{margin:auto;display:flex;flex-direction:column;align-items:center;gap:14px;max-width:1100px;width:100%}
-h1{margin:0;font-weight:900;font-size:clamp(34px,8vw,70px);line-height:.9;text-align:center;font-style:italic;letter-spacing:.5px;text-shadow:0 4px 0 #b3261e,0 9px 20px rgba(0,0,0,.6);transform:rotate(-3deg)}
-h1 span{color:#ffd23f;display:block;text-shadow:0 4px 0 #c45a00,0 9px 20px rgba(0,0,0,.6)}
+h1{margin:0;line-height:0;width:100%;text-align:center;transform:rotate(-3deg)}h1 .tStack{width:min(500px,86vw);height:auto;overflow:visible}h1 .tLine{display:none;width:min(620px,86vw);height:auto;overflow:visible}
 h2{margin:0;font-weight:900;font-style:italic;font-size:clamp(30px,7vw,52px);text-shadow:0 4px 0 #c45a00,0 8px 18px rgba(0,0,0,.6);color:#ffd23f}
 .sub{margin:0;opacity:.85;font-size:15px;text-align:center}
 #racers{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;width:100%}
@@ -156,7 +155,7 @@ body.padmode #hudBtns{display:none!important}
   #touch:not(.stickmode) #tN{bottom:calc(232px + env(safe-area-inset-bottom))}
 }
 
-@media (max-height:500px){.face{width:70px;height:70px}h1{font-size:34px}.card{padding:10px 8px;gap:6px}.inner{gap:10px}}
+@media (max-height:500px){.vehSel{gap:3px}.vehSel button{font-size:9px!important;letter-spacing:-.35px;padding:3px 0!important;border-width:1px}.face{width:70px;height:70px}h1 .tStack{display:none}h1 .tLine{display:inline-block;width:min(400px,80vw)}.card{padding:10px 8px;gap:6px}.inner{gap:10px}}
 #hudBtns{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 122px);z-index:20;display:none;flex-direction:column;gap:8px}
 #hudBtns.on{display:flex}
 #hudBtns button{width:44px;height:44px;border-radius:12px;border:none;background:rgba(0,0,0,.45);color:#fff;font-size:20px;cursor:pointer}
@@ -166,7 +165,7 @@ body.padmode #hudBtns{display:none!important}
 .deck .noDeck,.deck #hudBtns,.deck #joinBtn,.deck #ctrlSeg,.deck #sndSeg,.deck #menu .sub,.deck .face .cam{display:none!important}
 .deck body:not(.trial) #viewTimes,.deck body:not(.trial) #clearTimes{display:none}.deck #menu .row{align-items:center}
 .deck .inner{gap:12px;max-width:1220px}
-.deck h1{font-size:46px;transform:rotate(-2deg)}.deck h1 span{display:inline;margin-left:14px}
+.deck h1{transform:rotate(-1.5deg)}.deck h1 .tStack{display:none}.deck h1 .tLine{display:inline-block;width:520px}
 .deck #racers{grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 12px}
 .deck #racers .card{flex-direction:row;flex-wrap:wrap;gap:8px;padding:16px 9px 10px;border-radius:16px}
 .deck #racers .face{width:50px;height:50px;border-width:3px;box-shadow:0 0 0 2px #fff}
@@ -187,7 +186,13 @@ body.padmode #hudBtns{display:none!important}
 <div id="probe"></div>
 
 <div id="menu" class="screen"><div class="inner">
-  <h1>MICRO KART<span>MAYHEM</span></h1>
+  <h1 aria-label="Domestic Drift"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <linearGradient id="ttChrome" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".46" stop-color="#b9c4d2"/><stop offset=".5" stop-color="#4b5768"/><stop offset=".62" stop-color="#8d9aac"/><stop offset="1" stop-color="#f4f7fb"/></linearGradient>
+    <linearGradient id="ttHot" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe45c"/><stop offset=".48" stop-color="#ff9a1f"/><stop offset=".52" stop-color="#e2401b"/><stop offset="1" stop-color="#ff6a2b"/></linearGradient>
+    <linearGradient id="ttStreak"><stop offset="0" stop-color="#ff7a1f" stop-opacity="0"/><stop offset="1" stop-color="#ffc23d"/></linearGradient>
+    <g id="ttDom" fill-rule="evenodd"><path transform="translate(0)" d="M0 0H52L72 20V80L52 100H0ZM25 23V77H42L47 72V28L42 23Z"/><path transform="translate(81)" d="M18 0H56L74 18V82L56 100H18L0 82V18ZM25 28V72L30 77H44L49 72V28L44 23H30Z"/><path transform="translate(164)" d="M0 0H27L46 38L65 0H92V100H68V45L52 76H40L24 45V100H0Z"/><path transform="translate(265)" d="M0 0H66L60 23H25V39H56L51 61H25V77H64L58 100H0Z"/><path transform="translate(338)" d="M18 0H70L64 23H30L25 28V34L30 39H54L70 55V82L52 100H0L6 77H40L45 72V66L40 61H16L0 45V18Z"/><path transform="translate(417)" d="M0 0H74L68 23H50V100H25V23H0Z"/><path transform="translate(500)" d="M0 0H25V100H0Z"/><path transform="translate(534)" d="M18 0H68L62 23H30L25 28V72L30 77H66L60 100H18L0 82V18Z"/></g><g id="ttDri" fill-rule="evenodd"><path transform="translate(0)" d="M0 0H52L72 20V80L52 100H0ZM25 23V77H42L47 72V28L42 23Z"/><path transform="translate(81)" d="M0 0H52L70 18V46L58 58L74 100H47L34 64H25V100H0ZM25 23V43H40L45 38V28L40 23Z"/><path transform="translate(163)" d="M0 0H25V100H0Z"/><path transform="translate(197)" d="M0 0H68L62 23H25V41H56L50 63H25V100H0Z"/><path transform="translate(272)" d="M0 0H74L68 23H50V100H25V23H0Z"/></g></defs></svg>
+    <svg class="tStack" viewBox="0 0 700 282" aria-hidden="true"><path d="M0 162.5L150 158H158L155 167H150Z" fill="url(#ttStreak)"/><path d="M40 193.0L140 186H148L144 200H140Z" fill="url(#ttStreak)"/><path d="M10 219.5L128 216H136L134 223H128Z" fill="url(#ttStreak)"/><path d="M66 245.5L122 240H130L127 251H122Z" fill="url(#ttStreak)"/><use href="#ttDom" transform="translate(3.0 8.0) translate(55 16) skewX(-16) scale(1.0)" fill="#000" stroke="#000" stroke-width="13" stroke-linejoin="round" opacity=".55"/><use href="#ttDom" transform="translate(55 16) skewX(-16) scale(1.0)" fill="#0c0f14" stroke="#0c0f14" stroke-width="13" stroke-linejoin="round"/><use href="#ttDom" transform="translate(55 16) skewX(-16) scale(1.0)" fill="url(#ttChrome)"/><use href="#ttDri" transform="translate(4.3 11.4) translate(174 128) skewX(-16) scale(1.42)" fill="#000" stroke="#000" stroke-width="11" stroke-linejoin="round" opacity=".55"/><use href="#ttDri" transform="translate(174 128) skewX(-16) scale(1.42)" fill="#0c0f14" stroke="#0c0f14" stroke-width="11" stroke-linejoin="round"/><use href="#ttDri" transform="translate(174 128) skewX(-16) scale(1.42)" fill="url(#ttHot)"/></svg>
+    <svg class="tLine" viewBox="0 0 1066 130" aria-hidden="true"><use href="#ttDom" transform="translate(3.0 8.0) translate(40 12) skewX(-16) scale(1)" fill="#000" stroke="#000" stroke-width="13" stroke-linejoin="round" opacity=".55"/><use href="#ttDom" transform="translate(40 12) skewX(-16) scale(1)" fill="#0c0f14" stroke="#0c0f14" stroke-width="13" stroke-linejoin="round"/><use href="#ttDom" transform="translate(40 12) skewX(-16) scale(1)" fill="url(#ttChrome)"/><use href="#ttDri" transform="translate(3.0 8.0) translate(698 12) skewX(-16) scale(1)" fill="#000" stroke="#000" stroke-width="13" stroke-linejoin="round" opacity=".55"/><use href="#ttDri" transform="translate(698 12) skewX(-16) scale(1)" fill="#0c0f14" stroke="#0c0f14" stroke-width="13" stroke-linejoin="round"/><use href="#ttDri" transform="translate(698 12) skewX(-16) scale(1)" fill="url(#ttHot)"/></svg></h1>
   <p class="sub">Tap a face to load a photo — every racer can be you, your friends, your cat…</p>
   <div id="racers"></div>
   <div class="opts">
