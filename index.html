@@ -2417,7 +2417,7 @@ function render(dt,time){
 let last=performance.now(),clock=0;
 /* ---------------- CONTROLLER (Steam Deck / Xbox / PlayStation) ---------------- */
 const pad={on:false,gp:null,mag:0,ang:0,lx:0,gas:0,brake:0,prev:[],navT:0,edge:false,offT:0};
-const BUILD='Dec 23, 3:25 PM';   // keep build.txt the same
+const BUILD='Dec 23, 4:55 PM';   // keep build.txt the same
 let lastInput=DECK?'pad':isTouch?'touch':'keys',playing=false,padFocus=null;
 function rumble(dur,strong,weak){const gp=pad.gp;if(!gp||!opt.haptics)return;const va=gp.vibrationActuator;
   if(va&&va.playEffect){try{va.playEffect('dual-rumble',{startDelay:0,duration:dur,strongMagnitude:clamp(strong,0,1),weakMagnitude:clamp(weak,0,1)})}catch(e){}}}
@@ -2694,6 +2694,9 @@ function sendView(t){
   if(presents.length)m.p=presents.map(p=>[R(p.x),R(p.y),p.col]);if(slicks.length)m.s=slicks.map(p=>[R(p.x),R(p.y)]);if(shots.length)m.b=shots.map(p=>[R(p.x),R(p.y)]);
   for(const k of karts)if(k.remote&&(remoteIn.get(k.remote)||{}).vw)party.net.fastTo(k.remote,m);
 }
+/* Where the driver's eyes are. Low down, the ground rushes by and the road looks narrow; higher up the same speed feels calmer and more of the road shows.
+   eye: height of the eyes, the same in every vehicle and low enough to pass under the tables. back: how far behind the seat. pit: looking down a little. dash: how far the dashboard slides down out of the way. kick: how much a boost widens the view */
+const SEE={eye:240,back:60,pit:-.24,dash:-.24,kick:.05,shake:.4};
 const InCar=(()=>{
   let cvs=null,gl=null,pr=null,U={},bad='',scene=null,live=false,snaps=[],off=null,late=0,got=-1e9,scale=0,atlas=null,atlasKey='',meshes={},lastT=0,slow=0,frames=0,fpsT=0,cy=null,cx3=null,ph3=null,wrong=0,mapT=0,idx=0,wheelA=0,fov=1,yawS=null,shapes=null,roll=0,oldX=0;
   const TOP=3072,ON=$('#padHud'),MSG=$('#carMsg'),MAP=$('#carMap');
@@ -2719,7 +2722,7 @@ const InCar=(()=>{
   /* ---- the cars; own=true is the driver's own car, seen from the seat ---- */
   function carMesh(veh,c,own){const o=[],D=shade(c,-.45);
     if(veh==='van'){c='#a0352a';hull(o,-48,50,23,7,-48,50,23,27,c);hull(o,48,52,22,8,48,52,22,13,'#20242a');for(const s of [-1,1]){box(o,49,51.2,s*15-4,s*15+4,16,23,'#fff6d0');box(o,-49.4,-48,s*17-4,s*17+4,16,24,'#ff2a2a');for(const x of [-28,28])wheel(o,x,s*22,9,9,7);}
-      if(own){for(const s of [-1,1])block(o,32,34,s*21.5-.9,s*21.5+.9,26,18,20,s*18.5-.9,s*18.5+.9,49,'#7d271e');block(o,14,21,-19,19,48,12,21,-19,19,51,'#7d271e');hull(o,24,34,21,26,25,33,20,29,'#1d2025');}
+      if(own){for(const s of [-1,1])block(o,32,34,s*21.5-.8,s*21.5+.8,26,12,14,s*17.5-.8,s*17.5+.8,66,'#7d271e');hull(o,24,34,21,24,25,33,20,26,'#1d2025');}
       else{hull(o,-48,35,22.5,27,-47,20,19.5,48,c);hull(o,-40,14,22.9,30,-39,10,20.3,44,'#1b2838');hull(o,0,34.2,18.5,29,0,21.8,17,45,'#2c435f');hull(o,-48.6,-20,17,31,-47.8,-20,16,44,'#1b2838');hull(o,-40,14,17,48,-40,14,17,50,shade(c,.12));}}
     else if(veh==='jeep'){for(const s of [-1,1]){for(const x of [-24,24]){wheel(o,x,s*23,12,12,13);box(o,x-14,x+14,s*21-5,s*21+5,25,28,'#1d1d1d');}ball(o,41,s*14,22,4,'#fff6d0',8);box(o,-38,-36,s*16-3,s*16+3,18,25,'#ff2a2a');}
       hull(o,-36,40,20,12,-36,40,20,24,c);hull(o,12,40,18,24,13,38,16,31,shade(c,.1));hull(o,39,42,16,8,39,42,15,13,'#333');box(o,40,41,-10,10,16,28,'#1a1a1a');
@@ -2861,10 +2864,10 @@ const InCar=(()=>{
     // the view turns smoothly, and only slowly while the car itself is spinning round
     if(yawS===null||(cx3!==null&&Math.hypot(me.x-cx3,me.y-cy)>900)){yawS=me.a;ph3=null;}cx3=me.x;cy=me.y;
     yawS+=angN(me.a-yawS)*(1-Math.exp(-dt*(me.f&(VF.drop|VF.spin|VF.fall)?2.2:20)));
-    const want=me.f&VF.boost?1.13:1;fov+=(want-fov)*Math.min(1,dt*5);const steer=!carSteer()?me.st:tk.stickMag>0?rel():0;wheelA+=(clamp(steer,-1,1)*1.5-wheelA)*Math.min(1,dt*14);roll+=((me.veh==='bike'?clamp(me.st,-1,1)*.16:clamp(me.st,-1,1)*.025)*clamp(me.sp/500,0,1)-roll)*Math.min(1,dt*7);
+    const want=me.f&VF.boost?1+SEE.kick:1;fov+=(want-fov)*Math.min(1,dt*5);const steer=!carSteer()?me.st:tk.stickMag>0?rel():0;wheelA+=(clamp(steer,-1,1)*1.5-wheelA)*Math.min(1,dt*14);roll+=((me.veh==='bike'?clamp(me.st,-1,1)*.16:clamp(me.st,-1,1)*.025)*clamp(me.sp/500,0,1)-roll)*Math.min(1,dt*7);
     const ca=Math.cos(yawS),sa=Math.sin(yawS);let ex,ey,ez,pit,ro=0;
-    const bk=me.z<-5?130:430,T=[me.x-ca*bk,me.y-sa*bk,Math.max(me.z,-520)+290];if(out){ph3=ph3||[me.x,me.y,V.z*CS];const e=1-Math.exp(-dt*4);for(let i=0;i<3;i++)ph3[i]+=(T[i]-ph3[i])*e;[ex,ey,ez]=ph3;const d=Math.hypot(me.x-ex,me.y-ey);pit=Math.atan2(me.z+60-ez,Math.max(60,d));if(TRACKS[trackId].room){ex=clamp(ex,30,W-30);ey=clamp(ey,30,H-30);}}
-    else{ph3=null;const bump=Math.sin(now*.031)*Math.min(1,me.sp/900)*1.1;ex=me.x+ca*V.x*CS;ey=me.y+sa*V.x*CS;ez=me.z+V.z*CS+bump;pit=-.11;ro=roll;}
+    const bk=me.z<-5?130:430,T=[me.x-ca*bk,me.y-sa*bk,Math.max(me.z,-520)+290];if(out){ph3=ph3||[me.x,me.y,SEE.eye];const e=1-Math.exp(-dt*4);for(let i=0;i<3;i++)ph3[i]+=(T[i]-ph3[i])*e;[ex,ey,ez]=ph3;const d=Math.hypot(me.x-ex,me.y-ey);pit=Math.atan2(me.z+60-ez,Math.max(60,d));if(TRACKS[trackId].room){ex=clamp(ex,30,W-30);ey=clamp(ey,30,H-30);}}
+    else{ph3=null;const bump=Math.sin(now*.031)*Math.min(1,me.sp/900)*SEE.shake,b=V.x*CS-SEE.back;ex=me.x+ca*b;ey=me.y+sa*b;ez=me.z+SEE.eye+bump;pit=SEE.pit;ro=roll*.7;if(TRACKS[trackId].room){ex=clamp(ex,25,W-25);ey=clamp(ey,25,H-25);}}
     const tall=asp<1,vf=(tall?1.02:1.0)*fov,tx=tall?.56*fov:Math.min(1.75,Math.tan(vf/2)*asp),ty=tx/asp,fy=1/ty,fx=1/tx,sy=tall?.2:.02;
     const C=scene.fog;gl.clearColor(C[0],C[1],C[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.useProgram(pr);gl.uniform3f(U.fog,C[0],C[1],C[2]);gl.uniform1f(U.far,scene.far);for(const i of [0,1,2])gl.enableVertexAttribArray(i);
     const Q=view(ex,ey,ez,yawS,pit,ro,fx,fy,sy,16,scene.clip);for(const p of scene.parts)draw(p);
@@ -2876,12 +2879,12 @@ const InCar=(()=>{
       if(k.f&VF.boost)draw(shapes.flame,{x:k.x,y:k.y,z:k.z,a:k.a,s:.8+Math.random()*.4});
       if(k.f&VF.heli){draw(shapes.heli,{x:k.x,y:k.y,z:k.z+330,a:k.a});draw(shapes.rotor,{x:k.x,y:k.y,z:k.z+330,a:now*.03});draw(shapes.rope,{x:k.x,y:k.y,z:k.z+90,sz:230});}
       let x=k.x,y=k.y,z=k.z+(k.veh==='van'?61:k.veh==='bike'?57:k.veh==='jeep'?47:39)*CS;if(k.f&VF.fall&&isFinite(k.fx)){x=k.fx;y=k.fy;z=165;draw(shapes.runner,{x,y,z:0,a:Math.atan2(k.y-y,k.x-x),tint:[...rgb(c),1]});}
-      const near=Math.hypot(x-ex,y-ey);if(near>60){const s=43*CS*clamp(near/1500,1,1.7),r=Q.r,i=k.i%12,u0=(i%4)/4,v0=(i/4|0)/3,b=z-s*.24,p=(m,q)=>[x+r[0]*s/2*m,y+r[1]*s/2*m,b+s*q];quad(R,[p(-1,1),p(1,1),p(1,0),p(-1,0)],[[u0+.002,v0+.002],[u0+.248,v0+.002],[u0+.248,v0+.331],[u0+.002,v0+.331]],[1,1,1]);}}
+      const near=Math.hypot(x-ex,y-ey);if(near>60){const s=43*CS*clamp(near/1500,1,1.7)*clamp(near/420,.4,1),r=Q.r,i=k.i%12,u0=(i%4)/4,v0=(i/4|0)/3,b=z-s*.24,p=(m,q)=>[x+r[0]*s/2*m,y+r[1]*s/2*m,b+s*q];quad(R,[p(-1,1),p(1,1),p(1,0),p(-1,0)],[[u0+.002,v0+.002],[u0+.248,v0+.002],[u0+.248,v0+.331],[u0+.002,v0+.331]],[1,1,1]);}}
     if(R.length)draw({b:buf(R,dyn),n:R.length/9,t:atlas});
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
     for(const [x,y] of S.s)draw(shapes.shadow,{x,y,z:3,s:118,tint:[1,1,1,.85]});for(const k of seen)if(k.z>-1)draw(shapes.shadow,{x:k.x,y:k.y,z:2.2,s:(k.veh==='bike'?26:36)*CS,tint:[1,1,1,.34]});gl.depthMask(true);gl.disable(gl.BLEND);
     // own car, drawn last so nothing in the room can poke through it
-    if(!out){gl.clear(gl.DEPTH_BUFFER_BIT);const seat=V.z*CS+(tall?0:3);view(V.x*CS,0,seat,0,pit,ro*.4,fx,fy,sy,4,900);gl.uniform1f(U.far,1e6);let t=[1,1,1,1];if(me.f&VF.star){const q=now*.012;t=[1.1+.5*Math.sin(q),1.1+.5*Math.sin(q+2.1),1.1+.5*Math.sin(q+4.2),1];}else if(me.f&VF.shield)t=[.75,1.05,1.5,1];
+    if(!out){gl.clear(gl.DEPTH_BUFFER_BIT);const seat=V.z*CS+(tall?0:3);view(V.x*CS,0,seat,0,-.11,ro*.4,fx,fy,sy+(tall?SEE.dash*1.15:SEE.dash),4,900);gl.uniform1f(U.far,1e6);let t=[1,1,1,1];if(me.f&VF.star){const q=now*.012;t=[1.1+.5*Math.sin(q),1.1+.5*Math.sin(q+2.1),1.1+.5*Math.sin(q+4.2),1];}else if(me.f&VF.shield)t=[.75,1.05,1.5,1];
       draw(mesh(me.veh,(racers[me.i]||racers[0]).color,true),{tint:t});wheelDraw(me,V);}
     // count-in, wrong way, little map
     const s=S.cd?String(S.cd):wrong>1.1&&!out?'WRONG WAY!':'';if(MSG.textContent!==s){MSG.textContent=s;MSG.className=S.cd?'n':'w';}
