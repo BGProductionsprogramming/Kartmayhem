@@ -292,6 +292,7 @@ body.padmode #hudBtns{display:none!important}
     <input id="jName" class="nm" maxlength="12" style="max-width:260px" placeholder="Your name">
     <div class="vehSel" id="jVeh" style="max-width:300px"><button data-v="kart"><b>🏎</b>Kart</button><button data-v="van"><b>🚐</b>P Mobile</button><button data-v="jeep"><b>🚙</b>Crawler</button><button data-v="bike"><b>🏍️</b>Bike</button></div>
     <button class="big" id="jReady">I'M READY</button>
+    <button class="ghost" id="jSnd" style="font-size:14px;padding:8px 14px">🔊 Car sounds: on</button>
   </div>
   <p class="help" id="jStatus"></p>
   <button class="ghost" id="jBack">LEAVE</button>
@@ -1091,14 +1092,14 @@ $('#modeSeg').addEventListener('click',()=>setTimeout(syncMode));$('#lapsSeg').a
 
 /* ---------------- AUDIO ---------------- */
 let AC=null,eng=null,muted=false;
-function initAudio(){if(AC){if(AC.state==='suspended')AC.resume();return}
+function initAudio(){if(AC){if(AC.state!=='running')AC.resume().catch(()=>{});return}
   try{AC=new (window.AudioContext||window.webkitAudioContext)();
     const o1=AC.createOscillator(),o2=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();
     o1.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=700;f.Q.value=4;g.gain.value=0;
     o1.connect(f);o2.connect(f);f.connect(g);g.connect(AC.destination);o1.start();o2.start();eng={o1,o2,f,g};
   }catch(e){AC=null}}
-function engineUpdate(sp,on){if(!eng)return;const t=AC.currentTime,fr=48+Math.abs(sp)*.2;
-  eng.o1.frequency.setTargetAtTime(fr,t,.05);eng.o2.frequency.setTargetAtTime(fr*.502,t,.05);eng.f.frequency.setTargetAtTime(500+Math.abs(sp)*2.2,t,.08);
+function engineUpdate(sp,on,ease=.05){if(!eng)return;const t=AC.currentTime,fr=48+Math.abs(sp)*.2;
+  eng.o1.frequency.setTargetAtTime(fr,t,ease);eng.o2.frequency.setTargetAtTime(fr*.502,t,ease);eng.f.frequency.setTargetAtTime(500+Math.abs(sp)*2.2,t,.08);
   eng.g.gain.setTargetAtTime(on&&!muted?0.045:0,t,.12);}
 function beep(fr,dur,type,vol){if(!AC||muted)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type||'square';o.frequency.value=fr;
   g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur);}
@@ -1164,8 +1165,10 @@ function scheduleBar(t0){
   MUS.bar=(b+1)%SONG.length;if(MUS.bar===0)MUS.loop++;
 }
 function musTick(){if(!AC||!MUS.on)return;const spb=60/MUS.bpm;while(MUS.next<AC.currentTime+.25){scheduleBar(MUS.next);MUS.next+=spb*4;}}
-function musicUpdateGain(){if(!MUS.bus)return;MUS.bus.gain.setTargetAtTime(opt.music&&!muted&&!document.hidden?.28:0,AC.currentTime,.15);}
-function startMusic(){if(!AC||!opt.music)return;musBus();if(!MUS.on){MUS.on=true;MUS.bar=0;MUS.loop=0;MUS.next=AC.currentTime+.1;MUS.timer=setInterval(musTick,40);}musicUpdateGain();}
+/* In a party the music plays on the main screen only; a phone that is joining or driving stays quiet. */
+const musHere=()=>!isPad()&&$('#join').classList.contains('hidden');
+function musicUpdateGain(){if(!MUS.bus)return;MUS.bus.gain.setTargetAtTime(opt.music&&!muted&&musHere()&&!document.hidden?.28:0,AC.currentTime,.15);}
+function startMusic(){if(!AC||!opt.music||!musHere())return;musBus();if(!MUS.on){MUS.on=true;MUS.bar=0;MUS.loop=0;MUS.next=AC.currentTime+.1;MUS.timer=setInterval(musTick,40);}musicUpdateGain();}
 function stopMusic(){MUS.on=false;clearInterval(MUS.timer);musicUpdateGain();}
 const _kick=()=>{initAudio();if(opt.music)startMusic();};document.addEventListener('pointerdown',_kick,{passive:true});document.addEventListener('keydown',_kick);
 document.addEventListener('visibilitychange',()=>{if(AC)musicUpdateGain();});
@@ -1174,6 +1177,11 @@ let lastBump=0;
 function bump(v){if(!AC||muted)return;const now=AC.currentTime;if(now-lastBump<.12)return;lastBump=now;
   const len=Math.floor(AC.sampleRate*.12),b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**2;
   const s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=900;s.buffer=b;g.gain.value=clamp(v/600,.05,.35);s.connect(f);f.connect(g);g.connect(AC.destination);s.start();}
+/* Sounds a car makes. In a party they come out of the phone that is driving it, never the main screen. */
+const SFX={hit:v=>bump(v),boost(){sweep(300,1200,.35,.08)},fall(){sweep(900,110,.9,.1)},heli(){for(let i=0;i<25;i++)setTimeout(()=>beep(62,.05,'square',.035),i*85)},land(){beep(520,.12,'triangle',.1)},up(){beep(620,.12,'triangle',.1)},
+  block(){beep(1200,.12,'triangle',.1);beep(500,.2,'triangle',.08)},snow(){sweep(900,240,.22,.09)},oil(){sweep(260,70,.3,.1)},shield(){beep(660,.12,'triangle',.1);beep(990,.22,'triangle',.09)},
+  gotcha(){beep(740,.15,'triangle',.1)},star(){starJingle()},item(){beep(700,.1,'triangle',.1);beep(1050,.16,'triangle',.08)},fix(){beep(880,.15,'triangle',.1);beep(1320,.2,'triangle',.08)}};
+function snd(k,name,v,any){if(isHost()){if(k.remote&&party.phase==='race')carSound(k,name,v);return;}if(any||k===karts[0])SFX[name](v);}
 
 /* ---------------- VEHICLES ---------------- */
 // top: road top speed · offTop/offDrag/offGrip: off-track behaviour · turn/grip/steerRate: handling · m: weight
@@ -1484,7 +1492,7 @@ function drive(k,dt){
   updateProgress(k);
   // boost pads
   if(k.boost>0)k.boost-=dt;
-  if(!k.away)for(const pi of PADS){if(Math.hypot(TX[pi]-k.x,TY[pi]-k.y)<125){if(k.boost<.3&&k===P&&state==='race')sweep(300,1200,.35,.08);k.boost=1.1;}}
+  if(!k.away)for(const pi of PADS){if(Math.hypot(TX[pi]-k.x,TY[pi]-k.y)<125){if(k.boost<.3&&state==='race')snd(k,'boost');k.boost=1.1;}}
   // skids
   const sk=Math.abs(ls)>140||(thr<0&&fs>200&&!k.off);
   const w1x=k.x-fx*18*CS+rx*15*CS,w1y=k.y-fy*18*CS+ry*15*CS,w2x=k.x-fx*18*CS-rx*15*CS,w2y=k.y-fy*18*CS-ry*15*CS;
@@ -1528,12 +1536,14 @@ function collide(){
         if(sa!==sb&&state==='race'){const v=sa?b:a,s0=sa?a:b;if(hitKart(v,.06)){v.vx+=(v.x-s0.x)*2;v.vy+=(v.y-s0.y)*2;}}
         const imp=-rv;if(imp>250&&state==='race'&&!sa&&!sb&&!(a.hitT>0&&b.hitT>0)){a.hitT=b.hitT=.6;const add=Math.min(.15,(imp-250)/1200);if(!(a.shield>0)&&a.veh!=='bike')a.dmg=Math.min(.6,(a.dmg||0)+add*clamp(b.m/a.m,.7,1.4));if(!(b.shield>0)&&b.veh!=='bike')b.dmg=Math.min(.6,(b.dmg||0)+add*clamp(a.m/b.m,.7,1.4));
           const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,np=1+Math.min(3,Math.floor(imp/260));for(let q=0;q<np;q++)spawnPart(cx,cy,(q%2?a:b),a,b);}
-        if((a===P||b===P)&&-rv>110){bump(-rv);rumble(140,clamp(-rv/500,.3,1),.6);shake=Math.min(10,-rv/40);for(let s=0;s<6;s++)puff(a.x+nx*a.rad,a.y+ny*a.rad,(Math.random()-.5)*300,(Math.random()-.5)*300,.35,3,'255,230,120',-2,true);}}}}
+        if(-rv>110){snd(a,'hit',-rv);snd(b,'hit',-rv);}
+        if((a===P||b===P)&&-rv>110){rumble(140,clamp(-rv/500,.3,1),.6);shake=Math.min(10,-rv/40);for(let s=0;s<6;s++)puff(a.x+nx*a.rad,a.y+ny*a.rad,(Math.random()-.5)*300,(Math.random()-.5)*300,.35,3,'255,230,120',-2,true);}}}}
   for(const k of karts)if(!k.drop)for(const s of solids){const c=contact(k,s);if(!c)continue;const [nx,ny,pen]=c;
     k.x+=nx*pen;k.y+=ny*pen;const vn=k.vx*nx+k.vy*ny;
     if(vn<0){k.vx-=1.5*vn*nx;k.vy-=1.5*vn*ny;k.vx*=.82;k.vy*=.82;
       if(-vn>120){for(let q=0;q<8;q++)puff(k.x-nx*k.rad,k.y-ny*k.rad,(Math.random()-.5)*340,(Math.random()-.5)*340,.4,3,'255,220,100',-2,true);
-        if(k===P){bump(-vn*1.2);rumble(180,clamp(-vn/400,.4,1),.7);shake=Math.min(14,-vn/30);}}}}
+        snd(k,'hit',-vn*1.2);
+        if(k===P){rumble(180,clamp(-vn/400,.4,1),.7);shake=Math.min(14,-vn/30);}}}}
 }
 function contact(k,s){
   const dx=k.x-s.x,dy=k.y-s.y;
@@ -1567,20 +1577,20 @@ function startDrop(k){
   k.drop={t:0,vx:k.vx/v*sp,vy:k.vy/v*sp,spin:(Math.random()<.5?-1:1)*(3+Math.random()*3),from:null};
   k.boost=k.spinT=k.wobT=0;k.cutEnd=null;k.nos=false;k.lsk=null;k.off=false;k.fs=0;k.wrong=0;
   if(mine){flash('😱 FALLING!',1.4,'#9bdcff');rumble(300,.5,.8);}else if(partyRace()&&k.remote)flash('😱 '+k.r.name+' fell off the table!',1.6,k.r.color);
-  if(mine||k.remote)sweep(900,110,.9,.1);
+  snd(k,'fall');
 }
 function dropStep(k,dt){
-  const d=k.drop,loud=k===karts[0]||k.remote;d.t+=dt;k.itemN=null;k.steer=k.roll=k.stuck=k.rev=k.fs=0;k.bob+=dt*4;
+  const d=k.drop,loud=k===karts[0]&&!isHost();d.t+=dt;k.itemN=null;k.steer=k.roll=k.stuck=k.rev=k.fs=0;k.bob+=dt*4;
   if(d.t<DROP.fall){const q=Math.exp(-1.5*dt);k.x+=d.vx*dt;k.y+=d.vy*dt;d.vx*=q;d.vy*=q;k.a+=d.spin*dt;return;}
   if(!d.from){
     const i=k.lastOn??k.idx;let del=i-k.idx;if(del<-N/2)del+=N;if(del>N/2)del-=N;k.total+=del;k.idx=i;   // no ground gained by falling
     let best=-1,side=0;for(const q of LANES===3?[0,-LANE,LANE]:[0]){const x=TX[i]+NX[i]*q,y=TY[i]+NY[i]*q;let near=600;for(const o of karts)if(o!==k)near=Math.min(near,Math.hypot(o.x-x,o.y-y));if(near>best+1){best=near;side=q;}}
     k.x=TX[i]+NX[i]*side;k.y=TY[i]+NY[i]*side;k.a=TA[i];k.vx=k.vy=0;
-    const a=Math.atan2(k.y-H/2,k.x-W/2);d.from=[Math.cos(a)*1900,Math.sin(a)*1900];d.ha=a+Math.PI;   // flies in from outside the table
+    const a=Math.atan2(k.y-H/2,k.x-W/2);d.from=[Math.cos(a)*1900,Math.sin(a)*1900];d.ha=a+Math.PI;if(isHost())snd(k,'heli');   // flies in from outside the table
   }
   if(loud&&(d.chop=(d.chop||0)-dt)<=0){d.chop=.085;beep(62,.05,'square',.035);}
   if(d.t>=DROP.fall+DROP.fly+DROP.lower){helis.push({x:k.x,y:k.y,a:d.ha,t:0});k.drop=null;k.safeT=2.2;for(let q=0;q<12;q++){const a=q/12*6.283;puff(k.x,k.y,Math.cos(a)*420,Math.sin(a)*420,.5,5,'220,225,230',14);}
-    if(loud)beep(520,.12,'triangle',.1);}
+    snd(k,'land');}
 }
 const HOVER=300;   // how far up the screen the helicopter hangs above its load
 function drawHeli(x,y,a,time){const g=ctx;
@@ -1624,29 +1634,30 @@ function fallStep(k,dt){
     f.x=f.from[0]+(bx-f.from[0])*q;f.y=f.from[1]+(by-f.from[1])*q;
     if(q>=1){const to=aheadOf(k),e=1-Math.exp(-9*dt);k.a+=angN(to-k.a)*e;f.a=Math.atan2(k.y-f.y,k.x-f.x);}   // swing it round to face the right way while lifting
   }
-  if(f.t>=FALL.throw+FALL.run+FALL.lift){k.fall=null;k.a=aheadOf(k);k.vx=Math.cos(k.a)*60;k.vy=Math.sin(k.a)*60;k.safeT=2;if(k===karts[0]&&!partyRace())beep(620,.12,'triangle',.1);}
+  if(f.t>=FALL.throw+FALL.run+FALL.lift){k.fall=null;k.a=aheadOf(k);k.vx=Math.cos(k.a)*60;k.vy=Math.sin(k.a)*60;k.safeT=2;snd(k,'up');}
 }
 /* one place decides whether something can spin a kart out; returns true if it did */
 function hitKart(v,dmg){
   if(v.star>0||v.safeT>0||v.finished||v.away||v.fall||v.drop)return false;
   const mine=v===karts[0]&&!partyRace();
-  if(v.shield>0){v.shield=0;v.safeT=.8;beep(1200,.12,'triangle',.1);beep(500,.2,'triangle',.08);if(mine){flash('🛡️ BLOCKED!',1,'#7bdff2');rumble(120,.3,.6);}
+  if(v.shield>0){v.shield=0;v.safeT=.8;snd(v,'block',0,true);if(mine){flash('🛡️ BLOCKED!',1,'#7bdff2');rumble(120,.3,.6);}
     for(let q=0;q<14;q++)puff(v.x,v.y,(Math.random()-.5)*600,(Math.random()-.5)*600,.45,4,'150,225,255',-2,true);return false;}
   if(v.veh==='bike'&&!v.wob){   // first knock: a wobble and a warning. The second one throws the rider.
     v.wob=true;v.wobT=.8;v.safeT=1;v.vx*=.8;v.vy*=.8;   // the short grace stops one crash counting twice
-    if(mine){flash('⚠️ 1 HIT LEFT!',1.2,'#ffd23f');bump(250);rumble(180,.6,.6);shake=6;}
+    snd(v,'hit',250);
+    if(mine){flash('⚠️ 1 HIT LEFT!',1.2,'#ffd23f');rumble(180,.6,.6);shake=6;}
     else if(partyRace()&&v.remote)flash('⚠️ '+v.r.name+': 1 hit left!',1.1,v.r.color);
     return true;}
-  if(v.veh==='bike'){v.wob=false;v.wobT=0;startFall(v,mine);v.dmg=Math.min(.6,(v.dmg||0)+dmg);spawnPart(v.x,v.y,v,v,v);if(mine){bump(400);rumble(260,.9,.7);shake=10;}return true;}
+  if(v.veh==='bike'){v.wob=false;v.wobT=0;startFall(v,mine);v.dmg=Math.min(.6,(v.dmg||0)+dmg);spawnPart(v.x,v.y,v,v,v);snd(v,'hit',400);if(mine){rumble(260,.9,.7);shake=10;}return true;}
   v.spinT=.8;v.spinLeft=null;v.spinDir=Math.random()<.5?-1:1;v.vx*=.45;v.vy*=.45;v.safeT=2;v.dmg=Math.min(.6,(v.dmg||0)+dmg);spawnPart(v.x,v.y,v,v,v);
-  if(mine){bump(400);rumble(260,.9,.7);shake=10;}
+  snd(v,'hit',400);if(mine){rumble(260,.9,.7);shake=10;}
   return true;}
 function useItem(k){
   const it=k.item;if(!it||state!=='race'||k.finished||k.spinT>0)return;k.item=null;k.itemT=0;
-  const [fx,fy]=forwardOf(k),near=k===karts[0]||k.remote;
-  if(it==='snow'){const sp=Math.max(0,k.vx*fx+k.vy*fy)+900;shots.push({x:k.x+fx*(k.rad+40),y:k.y+fy*(k.rad+40),vx:fx*sp,vy:fy*sp,sp,life:1.8,own:k});if(near)sweep(900,240,.22,.09);}
-  else if(it==='oil'){slicks.push({x:k.x-fx*(k.rad+75),y:k.y-fy*(k.rad+75),life:24,born:0,own:k,rot:Math.random()*6.28});if(slicks.length>10)slicks.shift();if(near)sweep(260,70,.3,.1);}
-  else if(it==='shield'){k.shield=8;if(near){beep(660,.12,'triangle',.1);beep(990,.22,'triangle',.09);}}
+  const [fx,fy]=forwardOf(k);
+  if(it==='snow'){const sp=Math.max(0,k.vx*fx+k.vy*fy)+900;shots.push({x:k.x+fx*(k.rad+40),y:k.y+fy*(k.rad+40),vx:fx*sp,vy:fy*sp,sp,life:1.8,own:k});snd(k,'snow');}
+  else if(it==='oil'){slicks.push({x:k.x-fx*(k.rad+75),y:k.y-fy*(k.rad+75),life:24,born:0,own:k,rot:Math.random()*6.28});if(slicks.length>10)slicks.shift();snd(k,'oil');}
+  else if(it==='shield'){k.shield=8;snd(k,'shield');}
 }
 /* CPU drivers hold an item for a moment, then use it when it makes sense (or after 9 s regardless) */
 function aiItem(k,dt){
@@ -1665,7 +1676,7 @@ function updateItems(dt){
     b.x+=b.vx*dt;b.y+=b.vy*dt;if(Math.random()<.6)puff(b.x,b.y,0,0,.35,5,'235,245,255',3,true);
     let gone=b.x<0||b.y<0||b.x>W||b.y>H||solids.some(q=>contact({x:b.x,y:b.y,rad:36},q));
     if(!gone)for(const k of karts){if(k===b.own||k.finished||k.away||k.drop)continue;if(Math.hypot(k.x-b.x,k.y-b.y)<k.rad+36){gone=true;
-      if(hitKart(k,.06)&&b.own===karts[0]&&!partyRace()){flash('❄️ HIT '+k.r.name.toUpperCase()+'!',1.2,'#bfe9ff');beep(740,.15,'triangle',.1);}break;}}
+      if(hitKart(k,.06)){snd(b.own,'gotcha');if(b.own===karts[0]&&!partyRace())flash('❄️ HIT '+k.r.name.toUpperCase()+'!',1.2,'#bfe9ff');}break;}}
     if(gone){b.life=0;for(let q=0;q<14;q++)puff(b.x,b.y,(Math.random()-.5)*500,(Math.random()-.5)*500,.5,5,'240,248,255',-2,true);}}
   shots=shots.filter(b=>b.life>0);
   for(const o of slicks){o.life-=dt;o.born+=dt;for(const k of karts){if(k===o.own&&o.born<1.5)continue;if(Math.hypot(k.x-o.x,k.y-o.y)<k.rad*.6+62){if(k.star>0||k.safeT>0||k.finished||k.away)continue;hitKart(k,.03);o.life=0;break;}}}
@@ -1696,9 +1707,9 @@ function openPresent(k){
   const star=Math.random()<.08+.4*rf,fix=!star&&Math.random()<((k.dmg||0)>.25?.45:.15),it=star||fix?null:(()=>{const a=.2+.5*rf,b=.5-.35*rf,r=Math.random();return r<a?'snow':r<a+b?'oil':'shield';})();
   for(let q=0;q<18;q++)puff(k.x,k.y,(Math.random()-.5)*600,(Math.random()-.5)*600,.6,4,star?`${200+Math.random()*55|0},${180+Math.random()*75|0},60`:'120,255,160',-2,true);
   const mine=k===P&&!partyRace();if(fix)k.wob=false;   // a repair also gives a bike its second chance back
-  if(star){k.star=6;k.dmg=Math.max(0,(k.dmg||0)-.15);if(mine||partyRace())starJingle();if(mine){flash('⭐ STAR POWER!',1.6,'#ffd23f');rumble(300,.6,.8);}else if(partyRace())flash('⭐ '+k.r.name+' has STAR POWER!',1.6,'#ffd23f');}
-  else if(it){k.item=it;k.itemT=0;const I=ITEMS[it];if(mine){flash(I.icon+' '+I.name,1.2,'#bfe9ff');beep(700,.1,'triangle',.1);beep(1050,.16,'triangle',.08);rumble(120,.3,.5);}}
-  else{k.dmg=0;k.nitro=1;if(mine){flash('🔧 REPAIRED + NITRO',1.4,'#7bed9f');beep(880,.15,'triangle',.1);beep(1320,.2,'triangle',.08);rumble(150,.3,.5);}else if(partyRace())flash('🔧 '+k.r.name+' repaired',1.2,'#7bed9f');}
+  if(star){k.star=6;k.dmg=Math.max(0,(k.dmg||0)-.15);snd(k,'star');if(mine){flash('⭐ STAR POWER!',1.6,'#ffd23f');rumble(300,.6,.8);}else if(partyRace())flash('⭐ '+k.r.name+' has STAR POWER!',1.6,'#ffd23f');}
+  else if(it){k.item=it;k.itemT=0;const I=ITEMS[it];snd(k,'item');if(mine){flash(I.icon+' '+I.name,1.2,'#bfe9ff');rumble(120,.3,.5);}}
+  else{k.dmg=0;k.nitro=1;snd(k,'fix');if(mine){flash('🔧 REPAIRED + NITRO',1.4,'#7bed9f');rumble(150,.3,.5);}else if(partyRace())flash('🔧 '+k.r.name+' repaired',1.2,'#7bed9f');}
   k.gotT=1.2;k.got=star?'star':it||'fix';
 }
 function updatePresents(dt){
@@ -1735,7 +1746,7 @@ function updateDebris(dt){const P=karts[0];
       if(!(k.star>0)){k.vx*=.84;k.vy*=.84;}   // running over a part slows you down
       const n=dist||1;d.vx=k.vx*.8+dx/n*220+(Math.random()-.5)*120;d.vy=k.vy*.8+dy/n*220+(Math.random()-.5)*120;d.spin=(Math.random()-.5)*20;
       puff(d.x,d.y,(Math.random()-.5)*120,(Math.random()-.5)*120,.3,3,'255,220,120',-1,true);
-      if(k===P&&!partyRace()){bump(160);rumble(90,.35,.5);}}}}
+      snd(k,'hit',160);if(k===P&&!partyRace()){rumble(90,.35,.5);}}}}
 function step(dt){
   if(partyRace())partyAway();
   if(state==='countdown'){cdT+=dt;const n=3-Math.floor(cdT);if(n!==lastCd&&n>0){lastCd=n;beep(440,.18,'square',.1);}
@@ -2140,7 +2151,7 @@ function frame(t){
   padPoll(Math.min(.05,(t-last)/1000));
   let dt=Math.min(.034,(t-last)/1000);last=t;if(paused)dt=0;clock+=dt;
   if(dt>0){step(dt/2);step(dt/2);}
-  const P=karts[0];engineUpdate(P?P.fs:0,(state==='race'||state==='countdown')&&!paused);
+  const P=karts[0];engineUpdate(P?P.fs:0,(state==='race'||state==='countdown')&&!paused&&!isHost());if(partyRace())carSpeeds(t);
   render(dt,clock);
 }
 
@@ -2151,7 +2162,7 @@ const isHost=()=>!!(party&&party.role==='host');
 const isPad=()=>!!(party&&party.role==='pad');
 const partyRace=()=>isHost()&&party.phase==='race';
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
-function show(id){for(const s of ['menu','results','pause','lab','tv','full','party','join'])$('#'+s).classList.toggle('hidden',s!==id);}
+function show(id){for(const s of ['menu','results','pause','lab','tv','full','party','join'])$('#'+s).classList.toggle('hidden',s!==id);if(!musHere())stopMusic();}
 function newCode(){const L='BCDFGHJKLMNPQRSTVWXZ';let c='';for(let i=0;i<4;i++)c+=L[(Math.random()*L.length)|0];return c;}
 const cleanName=s=>String(s||'').replace(/[^\p{L}\p{N} ._'-]/gu,'').trim().slice(0,12);
 
@@ -2273,11 +2284,19 @@ function hostRefresh(){
     list.appendChild(d);}
   $('#pStart').disabled=!players.some(o=>o.live);
 }
+/* car sounds for the phones: knocks and pick-ups go out the moment they happen, engine speed ten times a second.
+   Both are repeated in the normal update, for phones that are linked through Claude. */
+function carSound(k,name,v){const t=performance.now();if(name==='hit'){if(t-(k.sndHit||0)<120)return;k.sndHit=t;}
+  const e=[party.sndN=(party.sndN||0)+1,name,Math.round(v)||0];(k.snds=(k.snds||[]).filter(o=>t-o.t<700).slice(-3)).push({t,e});
+  if(party.net)party.net.sendTo(k.remote,{role:'snd',e});}
+const carSpeed=k=>(state==='race'||state==='countdown')&&!paused&&!k.away?(k.drop||k.fall?0:Math.round(Math.abs(k.fs||0))):-1;
+function carSpeeds(t){if(!party.net||t-(party.spdT||0)<100)return;party.spdT=t;
+  for(const k of karts)if(k.remote){const v=carSpeed(k);if(k.spdS==null||Math.abs(v-k.spdS)>5||(v<0)!==(k.spdS<0)){k.spdS=v;party.net.sendTo(k.remote,{role:'spd',v});}}}
 function hostBroadcast(){
   if(!isHost())return;const {asg,players}=hostAssign(),live=players.filter(o=>o.live);
   if(party.phase==='lobby'&&lobbySig(players)!==party.sig)hostRefresh();
   const st={};
-  if(party.phase!=='lobby'&&karts.length){standings().forEach((k,i)=>{if(k.remote)st[k.remote]=[i+1,Math.min(LAPS,Math.max(1,Math.floor(k.total/N)+1)),k.finished?1:0,k.finished?Math.round(k.finishTime*100)/100:0,Math.round(k.nitro*100),Math.round((k.dmg||0)/.6*100),k.star>0?1:0,k.gotT>0?(k.got==='star'?2:k.got==='fix'?1:3):0,Math.max(0,ITEM_IDS.indexOf(k.item||''))];});}
+  if(party.phase!=='lobby'&&karts.length){standings().forEach((k,i)=>{if(k.remote)st[k.remote]=[i+1,Math.min(LAPS,Math.max(1,Math.floor(k.total/N)+1)),k.finished?1:0,k.finished?Math.round(k.finishTime*100)/100:0,Math.round(k.nitro*100),Math.round((k.dmg||0)/.6*100),k.star>0?1:0,k.gotT>0?(k.got==='star'?2:k.got==='fix'?1:3):0,Math.max(0,ITEM_IDS.indexOf(k.item||'')),carSpeed(k),(k.snds||[]).filter(o=>performance.now()-o.t<700).map(o=>o.e)];});}
   const msg={role:'host',ph:party.phase,laps:LAPS||opt.laps,asg,st,n:karts.length};
   if(party.net)party.net.send(msg);
   if(party.phase==='lobby')for(const o of players){const e=document.querySelector('#pList .sig[data-p="'+CSS.escape(o.id)+'"]');if(e)e.textContent=linkText(o.p);}
@@ -2338,7 +2357,7 @@ async function joinParty(){
   const code=($('#jCode').value||'').toUpperCase().replace(/[^A-Z]/g,'');if(code.length!==4){$('#jStatus').textContent='Enter the 4-letter code shown on the TV.';return;}
   initAudio();$('#jStatus').textContent='Connecting to the TV…';$('#jGo').disabled=true;
   
-  joinNo++;const no=joinNo,net=await PhoneLink.join({...LINK,code,onState:d=>{if(d.role==='host'){if(isPad()&&party.code===code)party.hostState=d;else early=d;}},onExtra:d=>{if(d.role==='roster')takeRoster(d);},onLink:()=>padRefresh()}).catch(()=>null);
+  joinNo++;const no=joinNo,net=await PhoneLink.join({...LINK,code,onState:d=>{if(d.role==='host'){if(isPad()&&party.code===code){party.hostState=d;const i=(d.st||{})[PhoneLink.me];if(i){takeSpeed(i[9]);if(Array.isArray(i[10]))i[10].forEach(takeSound);}}else early=d;}},onExtra:d=>{if(d.role==='roster')takeRoster(d);else if(d.role==='snd')takeSound(d.e);else if(d.role==='spd')takeSpeed(d.v);},onLink:()=>padRefresh()}).catch(()=>null);
   if(no!==joinNo){if(net)net.close();return;}
   $('#jGo').disabled=false;
   if(!net){$('#jStatus').textContent='Couldn\'t reach the TV. Check the code, that the TV is showing the room, and that this phone is on the same Wi-Fi.';return;}
@@ -2346,9 +2365,11 @@ async function joinParty(){
   try{localStorage.setItem('mkm_code',code);sessionStorage.setItem('mkm_in',code)}catch(e){}
   padSt.slot=driver;padSt.nm=racers[driver].name;padSt.veh=racers[driver].veh;padSt.rdy=false;
   try{const m=JSON.parse(localStorage.getItem('mkm_pad')||'null');if(m){if(m.slot>=0&&m.slot<racers.length)padSt.slot=m.slot;if(m.nm)padSt.nm=cleanName(m.nm);if(VEH[m.veh])padSt.veh=m.veh;}}catch(e){}
-  document.body.classList.add('padmode');$('#jStep1').hidden=true;$('#jStep2').hidden=false;$('#jName').value=padSt.nm;$('#jStatus').textContent='';
+  stopMusic();document.body.classList.add('padmode');$('#jStep1').hidden=true;$('#jStep2').hidden=false;$('#jName').value=padSt.nm;$('#jStatus').textContent='';
   padSend(true);padRefresh();
 }
+function takeSpeed(v){if(isPad()&&typeof v==='number'&&isFinite(v))party.spd=clamp(v,-1,2500);}
+function takeSound(e){if(!isPad()||!Array.isArray(e)||!(e[0]>(party.sndIn||0))||!Object.hasOwn(SFX,e[1]))return;party.sndIn=e[0];if(!document.hidden)SFX[e[1]](clamp(+e[2]||0,0,900));}
 function takeRoster(d){if(!Array.isArray(d.list))return;
   d.list.slice(0,racers.length).forEach((o,q)=>{const i=q+(d.at|0);if(!o||!racers[i])return;const nm=cleanName(o.nm);if(nm)racers[i].name=nm;
     if(typeof o.f==='string'&&o.f.startsWith('data:image/')){const im=new Image();im.onload=()=>{const c=mk(FS);c.getContext('2d').drawImage(im,0,0,FS,FS);racers[i].face=c;$('#padFace').dataset.s='';$('#jSlots').innerHTML='';padRefresh();};im.src=o.f;}});
@@ -2392,8 +2413,8 @@ function padRefresh(){
   $('#padInfo').textContent=net.taken?'Playing in another tab':!net.ok&&ph==='race'?'📶 Reconnecting… your car is waiting':info?(info[2]?`🏁 ${ord(info[0])} — ${fmt(info[3])}`:(info[6]?'⭐ STAR! ':info[7]===1?'🔧 FIXED! ':'')+`${ord(info[0])} of ${hp.n||'?'} · Lap ${info[1]}/${hp.laps}`+(info[5]>0?` · 🔧${info[5]}%`:'')):(ph==='race'?'Get ready…':ph==='done'?'Race over — look at the TV':'');
 }
 setInterval(()=>{if(isPad())padSend(true);},400);
-document.addEventListener('visibilitychange',()=>{if(isPad())padSend(true);});   // tell the TV at once when the phone is locked or picked up again
-function padFrame(){padSend();if(!padFrame.t||performance.now()-padFrame.t>250){padFrame.t=performance.now();padRefresh();}
+document.addEventListener('visibilitychange',()=>{if(isPad()){padSend(true);if(document.hidden)engineUpdate(0,false);}});   // tell the TV at once when the phone is locked or picked up again
+function padFrame(){padSend();const sp=party.spd??-1;engineUpdate(Math.max(0,sp),sp>=0&&(hostState()||{}).ph==='race'&&party.net.ok&&!document.hidden,.1);if(!padFrame.t||performance.now()-padFrame.t>250){padFrame.t=performance.now();padRefresh();}
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#16110d';ctx.fillRect(0,0,cv.width,cv.height);}
 
 /* ---------------- SCREENS ---------------- */
@@ -2443,7 +2464,7 @@ function showResults(){
   karts.forEach(k=>k.ai=true);
 }
 function togglePause(){if(state!=='race'&&state!=='countdown')return;paused=!paused;$('#pause').classList.toggle('hidden',!paused);setPlaying(!paused);if(paused)$('#hudBtns').classList.remove('on');}
-function toggleMute(){muted=!muted;$('#bMute').textContent=muted?'🔇':'🔊';musicUpdateGain();}
+function toggleMute(){muted=!muted;$('#bMute').textContent=muted?'🔇':'🔊';$('#jSnd').textContent=muted?'🔇 Car sounds: off':'🔊 Car sounds: on';musicUpdateGain();}
 $('#go').addEventListener('click',startRace);
 // a web page can't start screen mirroring itself, so this explains both ways; the phone's own kind is listed first
 $('#tvBtn').addEventListener('click',()=>{const own=defaultJoinUrl();$('#tvUrl').textContent=/tinyurl/.test(own)?'bgproductionsprogramming.github.io/Kartmayhem':own;
@@ -2483,7 +2504,7 @@ $('#resume').addEventListener('click',togglePause);
 $('#restart').addEventListener('click',startRace);
 $('#quit').addEventListener('click',toMenu);
 $('#bPause').addEventListener('click',togglePause);
-$('#bMute').addEventListener('click',toggleMute);$('#dMute').addEventListener('click',toggleMute);$('#dMus').addEventListener('click',()=>$('#bMus').click());
+$('#bMute').addEventListener('click',toggleMute);$('#jSnd').addEventListener('click',toggleMute);$('#dMute').addEventListener('click',toggleMute);$('#dMus').addEventListener('click',()=>$('#bMus').click());
 if(DECK){$('#hostBtn').parentNode.prepend($('#go'));$('#hostBtn').parentNode.append($('#tvBtn'),...$('#trialRow').children);$('#hapSeg .lbl').textContent='RUMBLE';new MutationObserver(()=>{const l=$('#resList');l.style.setProperty('--rows',Math.ceil(l.children.length/2));}).observe($('#resList'),{childList:true});}
 $('#bMus').addEventListener('click',()=>{opt.music=!opt.music;$('#bMus').style.opacity=opt.music?1:.4;document.querySelectorAll('#musSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===opt.music));if(opt.music)startMusic();else stopMusic();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='race'&&!paused)togglePause();});
