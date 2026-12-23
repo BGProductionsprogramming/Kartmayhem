@@ -2418,7 +2418,7 @@ function render(dt,time){
 let last=performance.now(),clock=0;
 /* ---------------- CONTROLLER (Steam Deck / Xbox / PlayStation) ---------------- */
 const pad={on:false,gp:null,mag:0,ang:0,lx:0,gas:0,brake:0,prev:[],navT:0,edge:false,offT:0};
-const BUILD='Dec 23, 5:30 PM';   // keep build.txt the same
+const BUILD='Dec 23, 5:50 PM';   // keep build.txt the same
 let lastInput=DECK?'pad':isTouch?'touch':'keys',playing=false,padFocus=null;
 function rumble(dur,strong,weak){const gp=pad.gp;if(!gp||!opt.haptics)return;const va=gp.vibrationActuator;
   if(va&&va.playEffect){try{va.playEffect('dual-rumble',{startDelay:0,duration:dur,strongMagnitude:clamp(strong,0,1),weakMagnitude:clamp(weak,0,1)})}catch(e){}}}
@@ -2911,9 +2911,10 @@ const InCar=(()=>{
   let lost=0;function again(){if(bad)return;if(++lost>3)return fail('context lost');stop();cvs.remove();gl=scene=shapes=atlas=null;atlasKey='';meshes={};aniso=white=dyn=null;}
   function fail(why){if(bad)return;bad=why||'error';live=false;ON.classList.remove('drive');try{if(gl){const e=gl.getExtension('WEBGL_lose_context');if(e&&!gl.isContextLost())e.loseContext();}}catch(e){}scene=null;gl=null;if(cvs)cvs.remove();toast('In-car view off. Watch the TV to steer.');}
   function stop(){live=false;ON.classList.remove('drive');snaps=[];off=null;yawS=null;ph3=null;lastT=0;slow=0;frames=0;fpsT=0;wrong=0;MSG.textContent='';}
+  const avail=hp=>!!(!bad&&hp.vw&&party&&party.net&&party.net.direct&&TRACKS[hp.tr]);   // could this phone show the 3D view right now?
   /* once a frame on a phone: true when the view is up */
   function frame(hp){
-    const want=!bad&&hp.vw&&hp.ph==='race'&&party.net.direct&&TRACKS[hp.tr];
+    const want=hp.ph==='race'&&avail(hp)&&steerBy.view==='car';   // on BIG SCREEN the phone is a plain controller
     if(!want||document.hidden){if(live)stop();return false;}
     try{
       if(!setup())return false;const now=performance.now();
@@ -2925,7 +2926,7 @@ const InCar=(()=>{
       if(!fpsT){fpsT=now;frames=0;}frames++;if(now-fpsT>2000){const f=frames*1000/(now-fpsT);api.fps=f;fpsT=now;frames=0;if(f<26&&scale>1){scale=Math.max(1,scale-.5);}else if(f<SLOW){if(++slow>=2)fail('slow');}else slow=0;}
     }catch(e){console.warn('in-car view',e);fail('error');}
     return live;}
-  const SLOW=13,api={frame,push,rel,get live(){return live},get ok(){return !bad},get why(){return bad},fps:0,stop};return api;
+  const SLOW=13,api={frame,push,rel,avail,get live(){return live},get ok(){return !bad},get why(){return bad},fps:0,stop};return api;
 })();
 
 // ---------- phone controller ----------
@@ -2960,7 +2961,7 @@ function padRemember(){try{localStorage.setItem('mkm_pad',JSON.stringify({slot:p
 const thumbOn=()=>stickId!==null||tk.stickMag>0;
 function padSend(force){if(!isPad())return;const ph=(hostState()||{}).ph;
   const msg={role:'pad',t:BOOT,aw:document.hidden?1:0,slot:padSt.slot,nm:padSt.nm,veh:padSt.veh,rdy:padSt.rdy,
-    a:Math.round((tk.stickAng||0)*1000)/1000,m:Math.round((tk.stickMag||0)*100)/100,g:ph!=='race'?0:(opt.autoGas?thumbOn()||tk.nitro:tk.gas)?1:Math.round((tk.stickMag||0)*100)/100,b:tk.brake?1:0,n:tk.nitro?1:0,i:tk.item,vw:InCar.ok&&!document.hidden?1:0};
+    a:Math.round((tk.stickAng||0)*1000)/1000,m:Math.round((tk.stickMag||0)*100)/100,g:ph!=='race'?0:(opt.autoGas?thumbOn()||tk.nitro:tk.gas)?1:Math.round((tk.stickMag||0)*100)/100,b:tk.brake?1:0,n:tk.nitro?1:0,i:tk.item,vw:InCar.ok&&steerBy.view==='car'&&!document.hidden?1:0};
   if(carSteer()){msg.v=1;msg.s=Math.round(InCar.rel()*100)/100;}
   /* send the moment something changes, repeat while racing in case a packet is lost, and back it all up on the reliable lane */
   const now=performance.now(),key=JSON.stringify(msg),since=now-party.lastSend;
@@ -2994,12 +2995,12 @@ function padRefresh(){
   $('#padHud').classList.toggle('star',!!(info&&info[6]));
   $('#padInfo').textContent=net.taken?'Playing in another tab':!net.ok&&ph==='race'?'📶 Reconnecting… your car is waiting':info?(info[2]?`🏁 ${ord(info[0])} — ${fmt(info[3])}`:(info[6]?'⭐ STAR! ':info[7]===1?'🔧 FIXED! ':'')+`${ord(info[0])} of ${hp.n||'?'} · Lap ${info[1]}/${hp.laps}`+(info[5]>0?` · 🔧${info[5]}%`:'')):(ph==='race'?'Get ready…':ph==='done'?'Race over — look at the TV':'');
 }
-/* The player can pick how the stick steers. One choice is kept for driving with the in-car view and one for the plain controller,
-   so a phone that loses its view goes back to steering by the big screen. */
+/* The player picks IN-CAR (3D view on the phone, steering from the driver's seat) or BIG SCREEN (plain controller, steering by the TV).
+   A phone that can't show the 3D view keeps a separate choice for the steering alone, which starts on BIG SCREEN. */
 const steerBy={view:'car',plain:'tv'};try{const v=JSON.parse(localStorage.getItem('mkm_steer')||'{}');for(const k in steerBy)if(v[k]==='car'||v[k]==='tv')steerBy[k]=v[k];}catch(e){}
-const steerKey=()=>InCar.live?'view':'plain',carSteer=()=>steerBy[steerKey()]==='car';
-function steerShow(){const el=$('#padSteer'),on=isPad()&&lastHostPh==='race',c=carSteer(),key=on+'|'+c;if(el.dataset.k===key)return;el.dataset.k=key;el.classList.toggle('on',on);
-  el.querySelectorAll('button[data-v]').forEach(b=>{const y=(b.dataset.v==='car')===c;b.classList.toggle('on',y);b.setAttribute('aria-pressed',y);});$('.padTip').textContent=c?'Hold the stick to go · push it left or right to turn':'Hold the stick to go · point it where you want to drive on the TV';}
+const steerKey=()=>InCar.avail(hostState()||{})?'view':'plain',carSteer=()=>steerBy[steerKey()]==='car'&&(InCar.live||steerKey()==='plain');
+function steerShow(){const el=$('#padSteer'),on=isPad()&&lastHostPh==='race',c=steerBy[steerKey()]==='car',key=on+'|'+c;if(el.dataset.k===key)return;el.dataset.k=key;el.classList.toggle('on',on);
+  el.querySelectorAll('button[data-v]').forEach(b=>{const y=(b.dataset.v==='car')===c;b.classList.toggle('on',y);b.setAttribute('aria-pressed',y);});$('.padTip').textContent=c?'Hold the stick to go · left or right to turn':'Hold the stick to go · watch the TV';}
 $('#padSteer').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();
   if(b.id==='padView'){SEE.behind=!SEE.behind;try{localStorage.setItem('mkm_cam',SEE.behind?'behind':'seat')}catch(_){}Hap.tick(14,'press');return toast(SEE.behind?'🎥 Behind the car':'🎥 Driver\'s seat');}
   steerBy[steerKey()]=b.dataset.v;try{localStorage.setItem('mkm_steer',JSON.stringify(steerBy))}catch(_){}steerShow();Hap.tick(14,'press');padSend(true);});
