@@ -26,11 +26,13 @@ window.PhoneLink=(()=>{
   const up=d=>!!d&&d.readyState==='open';
 
   /* keep the screen on while playing; browsers drop the lock when the page is hidden */
-  let lock=null,wantLock=false;
-  async function relock(){if(!wantLock||lock||document.hidden||!navigator.wakeLock)return;try{lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null;});if(!wantLock){lock.release();}}catch(e){lock=null;}}
+  let lock=null,wantLock=false,asking=false;
+  async function relock(){if(!wantLock||lock||asking||document.hidden||!navigator.wakeLock)return;asking=true;try{lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null;});if(!wantLock){lock.release();}}catch(e){lock=null;}asking=false;}
   let holders=0;
   function awake(on){holders=Math.max(0,holders+(on?1:-1));if(!on&&holders)return;wantLock=on;if(on)relock();else if(lock){try{lock.release()}catch(e){}lock=null;}}
   document.addEventListener('visibilitychange',relock);
+  /* a refusal or a lost lock is not the end: ask again on the next tap (some browsers insist on one) and every few seconds */
+  addEventListener('pointerup',relock,{passive:true});setInterval(relock,5000);
 
   /* ---- the big screen ----  o:{prefix,code,onInput(id,msg),onChange(),onOpen(id)} */
   async function host(o){
@@ -119,7 +121,7 @@ window.PhoneLink=(()=>{
     if(!await Promise.race([met,new Promise(r=>setTimeout(()=>r(false),16000))])){self.close();return null;}
     lit=true;awake(true);return self;
   }
-  return {me,host,join};
+  return {me,host,join,get awake(){return !!lock}};
 })();
 
 /* ---- tiny QR code generator (byte mode, error level M, versions 1–10) ---- */

@@ -139,7 +139,7 @@ body[data-team] #game.tv #pts{margin-right:auto}body[data-team=red] #party #pGo{
 <div id="party" class="screen" hidden><div class="in">
   <h1 id="pT">Cook together</h1><div id="vsBox" hidden><strong class="lil"></strong><span></span></div>
   <div id="how"><div><canvas id="pQR" width="10" height="10"></canvas><span id="pH1">Scan, or open on each phone</span><strong id="pUrl"></strong></div><div><span id="pH2">Tap Join with this phone and enter</span><span id="pCode" class="lil">····</span></div></div>
-  <p id="pNote" role="status">Opening a room…</p>
+  <p id="pNote" role="status">Opening a room…</p><p id="pSleep" hidden></p>
   <div id="teams" hidden></div>
   <div id="seats"></div>
   <p id="stfP"></p><div class="row"><div class="seg stf" role="group" aria-label="Cooks in the kitchen"></div></div>
@@ -907,7 +907,9 @@ async function tvHost(){audio();enter('tv');try{staff=clamp(+localStorage.getIte
  $('#menu').hidden=true;$('#party').hidden=false;$('#pCode').textContent=code;$('#pUrl').textContent=u.replace(/\/$/,'');$('#pNote').textContent='Opening a room…';qrBase=own?location.protocol+'//'+u:'';howK=teamK='';seatsUI();howUI();
  const n=await PhoneLink.host({...LINK,code,onInput:heard,onChange(){if(net&&mode==='tv'){const live=new Set(net.ids());for(const[id,s]of seats)if(!live.has(id)){if(s.p>=0)crew[s.p].name=base(s.p);seats.delete(id)}news();seatsUI()}}});
  if(v!==visit)return n.close();net=n;$('#pNote').textContent=n.routes.direct?'Any phone can join. It is quickest on the same Wi-Fi as this screen.':n.routes.relay?'This copy reaches phones through Claude, so everyone must be signed in and invited to this page.':'Could not open a room. Check that this screen is online, then go back and try again.';
- tick=setInterval(()=>{news();seatsUI();if(vs){if(vs.theirs&&!rivalUp())theirPause(false);if(S&&S.over)vsEnd()}},250);seatsUI()}
+ tick=setInterval(()=>{news();seatsUI();sleepUI();if(vs){if(vs.theirs&&!rivalUp())theirPause(false);if(S&&S.over)vsEnd()}},250);seatsUI()}
+/* say plainly whether this screen will stay on by itself */
+function sleepUI(){const e=$('#pSleep'),on=PhoneLink.awake;e.hidden=phase!=='lobby';e.textContent=on?'This screen will stay on while you play.':'This screen may go to sleep. Turn off sleep or Auto-Lock in its settings.';e.style.cssText=on?'':'background:#ffd766;color:#0e1f45;border-radius:14px;padding:8px 14px;font-weight:900'}
 function tvLobby(){phase='lobby';if(vs){vs.K=null;vs.told=false;vs.st='phones';vs.theirs=vs.mine=false;$('#rival').hidden=true;$('#vsEnd').hidden=true}paused=true;S=null;for(const s of['end','pause'])$('#'+s).hidden=true;$('#party').hidden=false;news();seatsUI()}
 $('#hostB').onclick=()=>tvHost();$('#vsB').onclick=vsScreen;$('#vBack').onclick=()=>{visit++;delete document.body.dataset.team;$('#versus').hidden=true;$('#menu').hidden=false};$('#vBlue').onclick=()=>{vsMake(0);tvHost()};$('#vRed').onclick=()=>{$('#vCodeB').hidden=false;$('#vCode').focus()};$('#vGo').onclick=vsJoin;$('#vCode').oninput=()=>$('#vNote').textContent='';$('#vCode').onkeydown=e=>{if(e.key==='Enter')vsJoin()};$('#pBack').onclick=leave;$('#pGo').onclick=()=>{if(vs&&vs.team===0&&!rivalUp()){vs.st='link';vsUI();$('#party').scrollTop=0;return}start()};$('#pPh').onclick=()=>{if(vs){vs.st='phones';vsUI()}};
 
