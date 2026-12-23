@@ -139,25 +139,26 @@ body.padmode #hudBtns{display:none!important}
 .labRow button{background:#ffd23f;color:#3a2200;border:none;border-radius:10px;padding:10px 14px;font-weight:900;font-size:14px;cursor:pointer;white-space:nowrap}
 #labInfo{font-size:12px;opacity:.7;text-align:center}
 #tG{right:calc(14px + env(safe-area-inset-right));width:98px;height:98px;background:rgba(46,196,110,.3);font-size:18px}
-#tB{right:calc(124px + env(safe-area-inset-right));font-size:15px;background:rgba(230,57,70,.25)}
+#tB{right:calc(124px + env(safe-area-inset-right));bottom:calc(18px + 100px + env(safe-area-inset-bottom));font-size:15px;background:rgba(230,57,70,.25)}
 #tG.hide{display:none}
-#tN{right:calc(124px + env(safe-area-inset-right));bottom:calc(18px + 100px + env(safe-area-inset-bottom));font-size:14px;letter-spacing:.5px;
+#tN{right:calc(124px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));font-size:14px;letter-spacing:.5px;
   background:linear-gradient(to top,rgba(70,160,255,.8) calc(var(--n,1)*100%),rgba(255,255,255,.1) calc(var(--n,1)*100%));border-color:rgba(140,200,255,.8)}
 #tN.p{transform:scale(.92);box-shadow:0 0 26px rgba(80,170,255,.9)}
-#touch.auto #tN{right:calc(19px + env(safe-area-inset-right));bottom:calc(18px + 110px + env(safe-area-inset-bottom))}
+#touch.auto #tN{right:calc(19px + env(safe-area-inset-right))}
 #touch.stickmode #tB,#touch.stickmode #tN,#touch.stickmode #tG{right:auto;width:96px;height:96px}
-#touch.stickmode #tB{left:calc(16px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom))}
-#touch.stickmode #tN{left:calc(16px + env(safe-area-inset-left));bottom:calc(16px + 110px + env(safe-area-inset-bottom))}
+#touch.stickmode.stickmode #tB{left:calc(16px + env(safe-area-inset-left));bottom:calc(16px + 110px + env(safe-area-inset-bottom))}
+#touch.stickmode #tN{left:calc(16px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom))}
 #touch.stickmode #tG{left:calc(16px + 112px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom))}
 #tI{right:calc(234px + env(safe-area-inset-right));font-size:40px;background:rgba(255,210,63,.4);border-color:#ffd23f;box-shadow:0 0 22px rgba(255,210,63,.5)}
 #touch.auto #tI{right:calc(124px + env(safe-area-inset-right))}
 #touch.stickmode #tI{right:auto;left:calc(16px + 112px + env(safe-area-inset-left));bottom:calc(16px + 110px + env(safe-area-inset-bottom));width:96px;height:96px}
-#touch.auto #tB{right:calc(14px + env(safe-area-inset-right));width:96px;height:96px}
+#touch.auto #tB{right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + 96px + env(safe-area-inset-bottom));width:96px;height:96px}
 #touch.manual #steer{width:min(calc(46vw + 94px),454px)}
 @media (orientation:portrait){
   #steer,#touch.manual #steer{width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom))}
   .tb{bottom:calc(122px + env(safe-area-inset-bottom))}
-  #touch:not(.stickmode) #tN{bottom:calc(232px + env(safe-area-inset-bottom))}
+  #touch:not(.stickmode) #tN{bottom:calc(122px + env(safe-area-inset-bottom))}
+  #touch:not(.stickmode) #tB{bottom:calc(222px + env(safe-area-inset-bottom))}
 }
 
 @media (max-height:500px){.vehSel{gap:3px}.vehSel button{font-size:9px!important;letter-spacing:-.35px;padding:3px 0!important;border-width:1px}.face{width:70px;height:70px}h1 .tStack{display:none}h1 .tLine{display:inline-block;width:min(400px,80vw)}.card{padding:10px 8px;gap:6px}.inner{gap:10px}}
@@ -2008,7 +2009,7 @@ function hud(time){
   const pw=pr?-1e4:ctx.measureText(String(pos)).width;
   txt((['th','st','nd','rd'][pos]||'th')+' / '+st.length,L+pw+4,T+30,20,'#fff');
   // standings
-  const cmp=CH<500||CH>CW,RH=cmp?30:40,SC=RH/40,tnr=document.body.classList.contains('stickctl')?$('#tN').getBoundingClientRect().top:CH-140+T,maxR=Math.max(2,Math.min(st.length,Math.floor((tnr-8-(cmp?72:84)-T)/RH)));
+  const cmp=CH<500||CH>CW,RH=cmp?30:40,SC=RH/40,tnr=document.body.classList.contains('stickctl')?$('#tB').getBoundingClientRect().top:CH-140+T,maxR=Math.max(2,Math.min(st.length,Math.floor((tnr-8-(cmp?72:84)-T)/RH)));
   let rows=st.map((k,i)=>({k,i}));if(rows.length>maxR){rows=rows.slice(0,maxR);if(!rows.some(o=>o.k===P))rows[maxR-1]={k:P,i:st.indexOf(P)};}
   rows.forEach(({k,i},ri)=>{const y=T+(cmp?72:84)+ri*RH;ctx.save();ctx.translate(L,y);ctx.scale(SC,SC);ctx.translate(-L,-y);ctx.fillStyle=k===P?'rgba(255,210,63,.35)':'rgba(0,0,0,.42)';rr(ctx,L,y,148,34,17);ctx.fill();
     ctx.font=`italic 900 15px ${FONT}`;ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(String(i+1),L+10,y+23);
