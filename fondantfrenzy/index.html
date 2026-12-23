@@ -159,7 +159,7 @@ body[data-team] #game.tv #pts{margin-right:auto}body[data-team=red] #party #pGo{
   <button class="big" id="jGo">Join</button>
   <div id="jTeam" hidden><button class="team"><strong class="lil">Blue team</strong><span></span></button><button class="team red"><strong class="lil">Red team</strong><span></span></button></div>
   <div id="jWho" hidden><h2 class="q lil">Who are you?</h2><div class="who"></div></div><h2 class="q lil" id="jQ" hidden>Pick a station</h2><div id="jSt" hidden></div>
-  <div class="row"><button class="plain" id="jSwap" hidden>Change team</button><button class="plain" id="jBack">Leave</button></div>
+  <div class="row"><button class="plain" id="jSwap" hidden>Change team</button><button class="plain" id="jBack">Back to menu</button></div>
 </div></div>
 <div id="red" style="position:fixed;inset:0;z-index:4;pointer-events:none;background:#e0142b;opacity:0"></div>
 <canvas id="splat" hidden style="position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none"></canvas>
@@ -787,8 +787,8 @@ const pack=p=>{let o='';for(let i=0;i<p.length;i+=2)for(const v of p[i]){const n
 const unpack=s=>{if(typeof s!=='string'||s.length!==NP*2||/[^\w-]/.test(s))return null;const o=[],n=i=>(A64.indexOf(s[i])*64+A64.indexOf(s[i+1]))/1023-2;for(let i=0;i<s.length;i+=4)o.push([n(i),n(i+2)]);return o};
 const num=(v,a,b,d=a)=>Number.isFinite(+v)?clamp(+v,a,b):d,tidy=s=>String(s||'').replace(/[^\p{L}\p{N} ._'-]/gu,'').trim().slice(0,10);
 let net=null,home=null,visit=0;
-const enter=m=>{if(!home)home={me,staff,lim,ok:1};mode=m;$('#game').className=m};
-function leave(){visit++;vsDrop();delete document.body.dataset.team;if(net)net.close();net=null;clearInterval(tick);seats.clear();mode='solo';$('#game').className='';$('#hold').hidden=true;if(home){me=home.me;staff=home.staff;lim=home.lim;crew.forEach((c,i)=>c.name=base(i));home=null}S=null;G=null;paused=true;for(const s of['party','join','end','pause'])$('#'+s).hidden=true;cooksUI();$('#menu').hidden=false}
+const enter=m=>{$('#jBack').textContent=m==='pad'?'Leave':'Back to menu';if(!home)home={me,staff,lim,ok:1};mode=m;$('#game').className=m};
+function leave(){$('#jBack').textContent='Back to menu';visit++;vsDrop();delete document.body.dataset.team;if(net)net.close();net=null;clearInterval(tick);seats.clear();mode='solo';$('#game').className='';$('#hold').hidden=true;if(home){me=home.me;staff=home.staff;lim=home.lim;crew.forEach((c,i)=>c.name=base(i));home=null}S=null;G=null;paused=true;for(const s of['party','join','end','pause'])$('#'+s).hidden=true;cooksUI();$('#menu').hidden=false}
 
 /* ---------- team against team ----------
  Each team's screen runs its own kitchen exactly as before. The two screens swap the same short description that phones already get,
@@ -983,15 +983,17 @@ async function padJoin(){const c=$('#jCode').value.toUpperCase().replace(/[^A-Z]
  if(!n){$('#jNote').textContent='Could not reach the big screen. Check the code, and that this phone is on the same Wi-Fi.';return}
  try{localStorage.setItem('mkitchen_name',$('#jName').value);sessionStorage.setItem('mkitchen_code',c)}catch(e){}
  enter('pad');me=-1;S=null;G=null;want=-1;myT=-1;homeC='';hopping=false;hopAt=0;hpN=0;try{const x=sessionStorage.getItem('mkitchen_team')||'';if(x.slice(0,4)===c)myT=x[4]==='1'?1:0}catch(e){}try{pickK=clamp(+(sessionStorage.getItem('mkitchen_who')??-1),-1,PARTY.length-1)}catch(e){}rep=null;mist={};last1=null;uiK='';doneId=0;net=n;for(const e of['jCode','jGo','jName'])$('#'+e).hidden=true;if(early)padHear(early);tell();tick=setInterval(()=>{tell();padUI();padWatch()},400);padUI()}
-$('#joinB').onclick=()=>joinScreen('');$('#jGo').onclick=padJoin;$('#jCode').onkeydown=e=>{if(e.key==='Enter')padJoin()};$('#jBack').onclick=leave;$('#padX').onclick=()=>askClose();
+$('#joinB').onclick=()=>joinScreen('');$('#jGo').onclick=padJoin;$('#jCode').onkeydown=e=>{if(e.key==='Enter')padJoin()};$('#jBack').onclick=()=>{if(mode==='pad')$('#askYes').click();else leave()};$('#padX').onclick=()=>askClose();
 /* the X on every screen: asks first, then goes to the menu or shuts the game down */
 let askHeld=false;
+// Browsers only let a page close its own window in some cases (such as a tab that has shown nothing but the game); the closed screen covers the rest.
+const shut=()=>{const go=()=>{try{window.close()}catch(e){}};setTimeout(()=>{if(!closed)return;go();setTimeout(()=>{if(closed&&window.top===window){try{window.open('','_self')}catch(e){}go()}},150)},150)};
 function askClose(){const on=!!S&&!S.over&&$('#menu').hidden&&mode!=='pad'&&phase==='play';askHeld=on&&!paused;if(askHeld)$('#pauseB').click();
- $('#askMenu').hidden=!$('#menu').hidden;$('#askNo').textContent=on||mode==='pad'&&S?'Keep cooking':'Stay';$('#askP').textContent=mode==='tv'?'This is the big screen, so leaving ends the game for every phone.':mode==='pad'?'You will leave the kitchen. The others can keep cooking.':on?'This game will end.':'';$('#ask').hidden=false}
+ $('#askYes').textContent=mode==='pad'?'Leave':'Close game';$('#askMenu').hidden=mode==='pad'||!$('#menu').hidden;$('#askNo').textContent=on||mode==='pad'&&S?'Keep cooking':'Stay';$('#askP').textContent=mode==='tv'?'This is the big screen, so leaving ends the game for every phone.':mode==='pad'?'You will leave the kitchen. The others can keep cooking.':on?'This game will end.':'';$('#ask').hidden=false}
 function askMenu(){askHeld=false;$('#ask').hidden=true;if(!$('#versus').hidden)$('#vBack').click();if(mode==='solo'&&$('#join').hidden)toMenu();else leave()}
 document.querySelectorAll('.screen').forEach(e=>{if(['ask','closed','crop'].includes(e.id))return;const b=document.createElement('button');b.className='xb';b.textContent='✕';b.setAttribute('aria-label','Close');b.onclick=askClose;e.append(b)});$('#hudX').onclick=askClose;
 $('#askNo').onclick=()=>{$('#ask').hidden=true;if(askHeld)$('#resume').click();askHeld=false};$('#askMenu').onclick=askMenu;
-$('#askYes').onclick=()=>{askMenu();closed=true;if(ac)ac.suspend().catch(()=>{});$('#closedP').textContent=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches?'Everything is stopped. Go to your Home Screen to leave.':'Everything is stopped. You can close this tab.';$('#closed').hidden=false;try{window.close()}catch(e){}};
+$('#askYes').onclick=()=>{askMenu();closed=true;if(ac)ac.suspend().catch(()=>{});$('#closedP').textContent=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches?'Everything is stopped. Go to your Home Screen to leave.':'Everything is stopped. You can close this tab.';$('#closed').hidden=false;shut()};
 $('#reopen').onclick=()=>{closed=false;$('#closed').hidden=true;audio()};
 document.querySelectorAll('#jTeam button').forEach((b,i)=>b.onclick=()=>{setTeam(i);beep(500,.06);tell();padUI()});$('#jSwap').onclick=()=>{const t=1-(myT<0?0:myT);setTeam(t);want=-1;hopAt=0;beep(500,.06);tell();if(last1&&last1.tm===1&&t===0&&homeC)hop(homeC);padUI()};
 $('#padH').onclick=()=>{const b=$('#padH');if(!S||paused||me<0||S.ready>0||b.disabled)return;b.disabled=true;cue('help');pop('Calling everyone!');setTimeout(()=>b.disabled=false,4000)};

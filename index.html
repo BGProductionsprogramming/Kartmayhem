@@ -165,6 +165,7 @@ body.padmode #hudBtns{display:none!important}
 #hudBtns{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 122px);z-index:20;display:none;flex-direction:column;gap:8px}
 #hudBtns.on{display:flex}
 .xb{position:fixed;z-index:2;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:46px;height:46px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(20,10,4,.72);color:#fff;font:900 20px/1 system-ui,sans-serif;cursor:pointer}
+body.padmode #jBack,body:not(.padmode) #jLeave{display:none}
 #padClose{display:none;z-index:20}#padHud:not([hidden])~#padClose{display:block}
 #ask,#closed{z-index:60;background:rgba(18,10,5,.95)}#closed{background:#120a05}#ask p,#closed p{margin:0;max-width:34ch;text-align:center;font-weight:700;line-height:1.4}
 @media (max-width:700px){#menu .inner{padding-top:34px}}
@@ -299,7 +300,7 @@ body.padmode #hudBtns{display:none!important}
     <button class="ghost" id="jSnd" style="font-size:14px;padding:8px 14px">🔊 Car sounds: on</button>
   </div>
   <p class="help" id="jStatus"></p>
-  <button class="ghost" id="jBack">LEAVE</button>
+  <button class="ghost" id="jBack">BACK</button><button class="ghost" id="jLeave">LEAVE</button>
 </div></div>
 <div id="padHud" hidden><img id="padFace" alt=""><div id="padName"></div><div id="padInfo"></div><div class="padTip">Point the stick where you want to go · watch the TV</div></div>
 <div id="pause" class="screen hidden"><div class="inner">
@@ -508,15 +509,13 @@ const TRACKS={
   // the finale: a narrow road round the island, into the sink corner, through three switchbacks and under the dining table
   kitchen:{name:'Kitchen',icon:'🍳',ground:'walnut',kerb:'#3f7a52',wall:'#7d8678',room:roomKitchen,light:lightKitchen,width:370,start:60,pads:[.045,.40,.70],
     pts:[[.925,.72],[.925,.55],[.925,.36],[.905,.19],[.80,.095],[.67,.125],[.575,.215],[.46,.225],[.37,.12],[.24,.065],[.095,.10],[.085,.215],[.21,.285],[.275,.41],[.245,.56],[.185,.70],[.225,.815],[.35,.80],[.445,.785],[.505,.885],[.60,.915],[.665,.82],[.665,.64],[.665,.47],[.73,.375],[.795,.47],[.795,.64],[.795,.80],[.86,.885],[.925,.82]],
-    puddles:[{x:W*.205,y:H*.785,r:120},{x:W*.565,y:H*.905,r:105}],
     solids:[{t:'tall',x:270,y:1950,w:540,h:1300,box:true,hw:270,hh:650,r:705,rot:0},
       {t:'counter',x:250,y:3550,w:500,h:1900,box:true,hw:250,hh:950,r:985,rot:0},
       {t:'peninsula',x:1080,y:4270,w:1160,h:460,box:true,hw:580,hh:230,r:625,rot:0},
       {t:'island',x:2170,y:2420,w:900,h:1480,box:true,hw:450,hh:740,r:870,rot:0},
       {t:'pedestal',x:2330,y:690,w:230,h:230,r:95,rot:0},
       {t:'chair',x:2000,y:215,w:330,h:330,r:125,rot:.12},{t:'chair',x:2640,y:215,w:330,h:330,r:125,rot:-.1},{t:'chair',x:2010,y:1385,w:330,h:330,r:125,rot:3.0},{t:'chair',x:2560,y:1385,w:330,h:330,r:125,rot:3.3},
-      ...[[.73,.52,0],[.73,.60,1],[.73,.79,2],[.86,.33,3],[.86,.46,1],[.86,.72,0]].map(([x,y,k])=>({t:'fruit',x:W*x,y:H*y,w:120,h:120,r:50,rot:x*9+y*20,k})),
-      {t:'vac',x:W*.795,y:H*.68,w:270,h:270,r:118,rot:0,move:{x0:W*.735,x1:W*.855,T:9}}],
+      ...[[.73,.52,0],[.73,.60,1],[.73,.79,2],[.86,.33,3],[.86,.46,1],[.86,.72,0]].map(([x,y,k])=>({t:'fruit',x:W*x,y:H*y,w:120,h:120,r:50,rot:x*9+y*20,k}))],
     overs:[{t:'dining',x:2330,y:690,w:1420,h:900,rot:0,r:850}]}};
 let N,TX,TY,TA,NX,NY,CURV,roadPath,lanePaths=[],PADS=[],trackId=null;
 const solids=[],decor=[],overs=[];   // overs = things karts drive underneath
@@ -799,7 +798,6 @@ const BIGFN={
     g.fillStyle=woodFill(g,-115,-100,230,220,'#c6a67c','#8d6e49');g.beginPath();g.moveTo(-96,-92);g.quadraticCurveTo(0,-112,96,-92);g.lineTo(120,96);g.quadraticCurveTo(0,140,-120,96);g.closePath();g.fill();const gr=g.createRadialGradient(-20,-10,10,0,10,120);gr.addColorStop(0,'#f6efdf');gr.addColorStop(1,'#d8cbb0');g.fillStyle=gr;g.beginPath();g.moveTo(-78,-74);g.quadraticCurveTo(0,-90,78,-74);g.lineTo(98,80);g.quadraticCurveTo(0,116,-98,80);g.closePath();g.fill();
     g.lineCap='round';for(const [c,l,o] of [['rgba(0,0,0,.35)',34,8],['#a8875f',32,0],['#d9bd95',10,-7]]){g.strokeStyle=c;g.lineWidth=l;g.beginPath();g.moveTo(-104,-84+o);g.quadraticCurveTo(0,-150+o,104,-84+o);g.stroke();}},
   fruit(g,p){fruit(g,0,0,50,p.k,0);},
-  vac(g){g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.arc(12,16,118,0,7);g.fill();g.strokeStyle='#d8dadd';g.lineWidth=5;for(const a of [.6,.95,1.3]){g.beginPath();g.moveTo(76,64);g.lineTo(76+Math.cos(a)*56,64+Math.sin(a)*56);g.stroke();}let gr=g.createRadialGradient(-35,-40,10,0,0,120);gr.addColorStop(0,'#5a5f67');gr.addColorStop(1,'#1a1c20');g.fillStyle=gr;g.beginPath();g.arc(0,0,116,0,7);g.fill();g.strokeStyle='#8f959d';g.lineWidth=6;g.beginPath();g.arc(0,0,99,0,7);g.stroke();g.strokeStyle='#ff5a36';g.lineWidth=13;g.beginPath();g.arc(0,0,109,-.7,.7);g.stroke();g.fillStyle='#0c0d0f';g.beginPath();g.arc(0,0,42,0,7);g.fill();g.strokeStyle='#59e08b';g.lineWidth=6;g.beginPath();g.arc(0,0,31,0,7);g.stroke();g.fillStyle='#cfd3d8';rr(g,-86,-13,30,26,7);g.fill();},
   // white oval top with a wooden rim, the green egg box and the flowers from the garden
   dining(g,p){const a=p.w/2-20,b=p.h/2-20;for(let i=0;i<4;i++){g.fillStyle='rgba(0,0,0,.1)';g.beginPath();g.ellipse(18+i*9,24+i*11,a,b,0,0,7);g.fill();}g.fillStyle='#a57d4e';g.beginPath();g.ellipse(0,0,a,b,0,0,7);g.fill();g.strokeStyle='#d7b485';g.lineWidth=6;g.beginPath();g.ellipse(0,0,a-9,b-9,0,0,7);g.stroke();let gr=g.createLinearGradient(-a,-b,a,b);gr.addColorStop(0,'#ffffff');gr.addColorStop(.6,'#efeee9');gr.addColorStop(1,'#d5d6d4');g.fillStyle=gr;g.beginPath();g.ellipse(0,0,a-24,b-24,0,0,7);g.fill();
     g.fillStyle='rgba(180,215,240,.35)';g.beginPath();g.moveTo(-100,-b+40);g.lineTo(230,-b+60);g.lineTo(60,b-60);g.lineTo(-270,b-100);g.fill();
@@ -927,9 +925,6 @@ function lightKitchen(g){if(!roomKitchen.l){const l=roomKitchen.l=new Path2D(),q
     q([4090,0],[4290,0],[3010,4500],[2790,4500]);q([4400,0],[4500,0],[4500,330],[3330,4500],[3140,4500]);q([620,2150],[1180,1960],[1330,2160],[620,2440]);q([560,2620],[1210,2360],[1290,2520],[560,2840]);
     const c=roomKitchen.g=g.createLinearGradient(0,0,0,H);c.addColorStop(0,'rgba(255,222,176,.36)');c.addColorStop(1,'rgba(255,205,150,.2)');}
   g.fillStyle=roomKitchen.g;g.fill(roomKitchen.l);pool(g,2330,350,1500,'235,245,255',.13);pool(g,900,3300,1100,'255,214,150',.14);pool(g,1500,4300,1100,'10,4,0',.2);pool(g,4300,3900,1100,'10,4,0',.18);}
-// spilt water: shiny, and slippery to drive through
-function drawPuddle(g,o){g.save();g.translate(o.x,o.y);g.scale(o.r/100,o.r/100);const path=()=>{g.beginPath();for(const [x,y,r] of [[0,0,78],[56,26,44],[-52,30,42],[-30,-46,40],[44,-42,34],[96,-10,13],[-98,-14,15],[10,88,12]]){g.moveTo(x+r,y);g.arc(x,y,r,0,7);}};
-  path();g.fillStyle='rgba(120,190,225,.42)';g.fill();g.fillStyle='rgba(255,255,255,.55)';for(const [x,y,a,b,t] of [[-30,-38,26,8,-.5],[44,20,20,6,-.4],[6,-10,12,4,-.5]]){g.beginPath();g.ellipse(x,y,a,b,t,0,7);g.fill();}g.restore();}
 // daylight falling through the shutters on the left-hand window
 function lightYoga(g){if(!roomYoga.l){const l=roomYoga.l=new Path2D();for(let i=0;i<9;i++){if(i===4)continue;const y=700+i*150;l.moveTo(110,y);l.lineTo(1900,y+640);l.lineTo(1900,y+725);l.lineTo(110,y+85);l.closePath();}
     const c=roomYoga.g=g.createLinearGradient(110,0,1900,0);c.addColorStop(0,'rgba(255,248,225,.36)');c.addColorStop(1,'rgba(255,248,225,0)');}
@@ -1584,7 +1579,7 @@ function drive(k,dt){
   const nosHeld=wantN&&k.nitro>0&&state==='race'&&thr>=0;
   if(nosHeld)k.nitro=Math.max(0,k.nitro-dt/1.6);
   k.nos=nosHeld&&!k.off;
-  const V=vehOf(k),ice=k.off&&TRACKS[trackId].ice,wet=(TRACKS[trackId].puddles||[]).some(o=>Math.hypot(k.x-o.x,k.y-o.y)<o.r*.95);   // ice: you keep your speed but can barely steer, speed up or brake
+  const V=vehOf(k),ice=k.off&&TRACKS[trackId].ice;   // ice: you keep your speed but can barely steer, speed up or brake
   let max=MAX*V.top*(k.off&&!ice?(k.star>0?Math.max(.85,V.offTop):V.offTop):1)*(boosting?1.38:1)*(k.star>0?1.25:1);
   if(k.ai&&state!=='menu')max*=k.skill*opt.diff*k.rb*(k.veh==='bike'?(LANES===3?.72:.76):1);else if(auto)max*=.93;
   if(k.nos)max*=1.35;
@@ -1597,7 +1592,7 @@ function drive(k,dt){
   fs*=1-(ice?.1:k.off?V.offDrag:.3)*dt;
   let grip=k.off?(auto?4:5):(auto?9:11.5);if(thr<0&&fs>180)grip=2.4;
   {const x0=clamp((Math.abs(k.steer)-1)/.7,0,1);if(x0>.25&&fs>275)grip=Math.min(grip,(auto?9:11.5)-(auto?4.5:6)*x0);}
-  grip*=k.off?V.offGrip:V.grip;if(ice)grip=1.05*Math.sqrt(V.offGrip);if(wet&&!k.star){grip=Math.min(grip,auto?3.2:1.9);if(Math.random()<.5&&Math.abs(fs)>150)puff(k.x-fx*20*CS,k.y-fy*20*CS,(Math.random()-.5)*160-fx*60,(Math.random()-.5)*160-fy*60,.35,4,'190,225,245',6);}
+  grip*=k.off?V.offGrip:V.grip;if(ice)grip=1.05*Math.sqrt(V.offGrip);
   ls*=Math.exp(-grip*dt);
   k.roll+=(clamp(-ls/260,-1,1)-k.roll)*Math.min(1,dt*8);   // body lean for drawing
   k.steer+=(st-k.steer)*Math.min(1,dt*(auto?10:23)*V.steerRate);
@@ -1875,8 +1870,6 @@ function step(dt){
     if(cdT>=COUNT){state='race';flash('GO!',1,'#7bed9f');beep(880,.45,'square',.12);}}
   for(const k of karts)drive(k,dt);
   for(const h of helis){h.t+=dt;const v=300+h.t*1500;h.x+=Math.cos(h.a)*v*dt;h.y+=Math.sin(h.a)*v*dt;}helis=helis.filter(h=>h.t<2.2);
-  // things that move about on their own, like the robot vacuum: same path every race, stopped until GO
-  for(const s of solids)if(s.move){const m=s.move,a=raceTime/m.T*Math.PI*2;s.x=(m.x0+m.x1)/2-Math.cos(a)*(m.x1-m.x0)/2;s.rot=Math.sin(a)>=0?0:Math.PI;}
   collide();
   updateDebris(dt);
   updatePresents(dt);
@@ -2083,7 +2076,6 @@ function drawWorld(v,time){
     for(let c=0;c<3;c++){const a=.5+.5*Math.sin(time*10-c*1.4);g.fillStyle=`rgba(255,${180+a*60|0},0,${.55+a*.45})`;
       g.beginPath();g.moveTo(-34+c*24,-30);g.lineTo(-14+c*24,0);g.lineTo(-34+c*24,30);g.lineTo(-24+c*24,30);g.lineTo(-4+c*24,0);g.lineTo(-24+c*24,-30);g.closePath();g.fill();}
     g.restore();}
-  if(T.puddles)for(const o of T.puddles)drawPuddle(g,o);
   if(T.light)T.light(g);
   // skids
   for(const o of slicks)if(vis(o.x,o.y,120))drawSlick(o);
@@ -2618,8 +2610,8 @@ $('#again').addEventListener('click',()=>isHost()?partyStart():startRace());
 $('#hostBtn').addEventListener('click',hostParty);
 $('#joinBtn').addEventListener('click',()=>{show('join');$('#jStep1').hidden=false;$('#jStep2').hidden=true;$('#jStatus').textContent='';try{const c=localStorage.getItem('mkm_code');if(c&&!$('#jCode').value)$('#jCode').value=c;}catch(e){}setTimeout(()=>$('#jCode').focus(),50);});
 $('#jGo').addEventListener('click',joinParty);$('#jCode').addEventListener('keydown',e=>{if(e.key==='Enter')joinParty();});
-$('#jBack').addEventListener('click',()=>{joinNo++;$('#jGo').disabled=false;if(party)leaveParty();else{try{sessionStorage.removeItem('mkm_in')}catch(e){}toMenu();}});
-$('#pLeave').addEventListener('click',leaveParty);$('#pUrlEdit').addEventListener('click',editJoinUrl);$('#pStart').addEventListener('click',partyStart);
+$('#jBack').addEventListener('click',()=>{joinNo++;$('#jGo').disabled=false;if(party)leaveParty();else{try{sessionStorage.removeItem('mkm_in')}catch(e){}toMenu();}show('menu');});
+$('#pUrlEdit').addEventListener('click',editJoinUrl);$('#pStart').addEventListener('click',partyStart);
 $('#jName').addEventListener('input',()=>{padSt.nm=cleanName($('#jName').value);padRemember();padSend();});
 document.querySelectorAll('#jVeh button').forEach(b=>b.addEventListener('click',()=>{padSt.veh=b.dataset.v;padRemember();padSend();padRefresh();}));
 $('#jReady').addEventListener('click',()=>{padSt.rdy=!padSt.rdy;Hap.tick(12,'press');padSend();padRefresh();});
@@ -2632,17 +2624,20 @@ $('#quit').addEventListener('click',toMenu);
 $('#bPause').addEventListener('click',togglePause);
 // the X on every screen: asks first, then goes to the menu or shuts the game down
 (()=>{let held=false;const hide=(id,h)=>$('#'+id).classList.toggle('hidden',h);
+  // Browsers only let a page close its own window in some cases (such as a tab that has shown nothing but the game); the closed screen covers the rest.
+  const shut=()=>{const go=()=>{try{window.close();}catch(e){}};setTimeout(()=>{if(!closed)return;go();setTimeout(()=>{if(closed&&window.top===window){try{window.open('','_self');}catch(e){}go();}},150);},150);};   // the short wait lets the goodbye reach the party
   const ask=()=>{const racing=(state==='race'||state==='countdown')&&!isPad();held=racing&&!paused;if(held)togglePause();
-    $('#askMenu').hidden=!party&&!racing&&!$('#menu').classList.contains('hidden');$('#askNo').textContent=racing||isPad()?'KEEP PLAYING':'STAY';
+    $('#askYes').textContent=isPad()?'LEAVE':'CLOSE GAME';$('#askMenu').hidden=isPad()||!party&&!racing&&!$('#menu').classList.contains('hidden');$('#askNo').textContent=racing||isPad()?'KEEP PLAYING':'STAY';
     $('#askP').textContent=isHost()?'This is the main screen, so leaving ends the party for everyone.':isPad()?'You will leave the party. The others can keep playing.':racing?'This race will end.':'';hide('ask',false);};
   const menu=()=>{hide('ask',true);held=false;if(party)leaveParty();else toMenu();joinNo++;$('#jGo').disabled=false;show('menu');};
   for(const e of document.querySelectorAll('.screen'))if(!['ask','closed'].includes(e.id)){const b=document.createElement('button');b.className='xb';b.textContent='✕';b.setAttribute('aria-label','Close');b.addEventListener('click',ask);e.append(b);}
   $('#padClose').addEventListener('click',ask);$('#bClose').addEventListener('click',ask);
   $('#askNo').addEventListener('click',()=>{hide('ask',true);if(held&&paused)togglePause();held=false;});$('#askMenu').addEventListener('click',menu);
+  $('#jLeave').addEventListener('click',()=>$('#askYes').click());$('#pLeave').addEventListener('click',ask);
   $('#askYes').addEventListener('click',()=>{menu();stopMusic();engineUpdate(0,false);closed=true;setTimeout(()=>{if(closed&&AC)AC.suspend().catch(()=>{});},400);
     try{const x=document.exitFullscreen||document.webkitExitFullscreen;if(document.fullscreenElement||document.webkitFullscreenElement)Promise.resolve(x.call(document)).catch(()=>{});}catch(e){}
     $('#closedP').textContent=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches?'Everything is stopped. Go to your Home Screen to leave.':'Everything is stopped. You can close this tab.';hide('closed',false);
-    try{window.close();}catch(e){}});   // browsers only allow this for some windows; the closed screen covers the rest
+    shut();});
   $('#reopen').addEventListener('click',()=>{closed=false;hide('closed',true);_kick();});})();
 $('#bMute').addEventListener('click',toggleMute);$('#jSnd').addEventListener('click',toggleMute);$('#dMute').addEventListener('click',toggleMute);$('#dMus').addEventListener('click',()=>$('#bMus').click());
 if(DECK){$('#hostBtn').parentNode.prepend($('#go'));$('#hostBtn').parentNode.append($('#tvBtn'),...$('#trialRow').children);$('#hapSeg .lbl').textContent='RUMBLE';new MutationObserver(()=>{const l=$('#resList');l.style.setProperty('--rows',Math.ceil(l.children.length/2));}).observe($('#resList'),{childList:true});}
