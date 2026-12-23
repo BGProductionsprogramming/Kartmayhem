@@ -81,7 +81,7 @@ body:not(.trial) .trialOnly,body:not(.trial) #trialRow{display:none}
 #knob::after{content:"";position:absolute;left:24px;right:24px;top:20px;bottom:20px;background:repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 3px,transparent 3px 7px);border-radius:2px}
 #steer.drag #knob{transition:none;background:radial-gradient(circle at 35% 30%,#fff,#ffe9a8 55%,#e0a520)}
 #steer.tense #knob{background:radial-gradient(circle at 35% 30%,#fff,#ffb3a0 55%,#e8413c)}
-#stick{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;transition:transform .18s ease-out}
+#stick{position:absolute;right:calc(96px + env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));width:0;height:0;pointer-events:none;transition:transform .18s ease-out}
 #stick.drag{transition:none}
 #stickBase{position:absolute;left:-78px;top:-78px;width:156px;height:156px;border-radius:50%;background:radial-gradient(circle,rgba(0,0,0,.15),rgba(0,0,0,.42));border:3px solid rgba(255,255,255,.45);box-shadow:0 4px 14px rgba(0,0,0,.35)}
 #stickBase::before{content:"";position:absolute;inset:14px;border-radius:50%;border:2px dashed rgba(255,255,255,.2)}
@@ -1326,10 +1326,13 @@ function releaseSteer(){if(steerId===null)return;steerId=null;tk.steering=false;
   knob.style.transform='translateX(0px) scale(1,1)';sfill.style.width='0';if(!snap)Hap.tick(9,'release');}
 let steerB=0,steerTop=0,portrait=false;
 const stickEl=$('#stick'),stickKnob=$('#stickKnob'),SR=62,SDZ=.15;let stickId=null,sx0=0,sy0=0,stEdge=false,stZone=0;tk.stickMag=0;tk.stickAng=0;
-function stickPlace(){stickEl.style.transform=`translate(${sx0}px,${sy0}px)`;}
-function stickHome(){sx0=CW-SAFE.r-96;sy0=CH-SAFE.b-96;stickPlace();stickKnob.style.transform='translate(0px,0px)';}
-function stickDown(e){stickId=e.pointerId;sx0=clamp(e.clientX,CW/2+40,CW-SAFE.r-84);sy0=clamp(e.clientY,84,CH-SAFE.b-84);
-  stickEl.classList.add('drag');stickPlace();Hap.tick(14,'press');stZone=0;stickMove(e,true);}
+/* The stick is pinned to the bottom right corner by CSS, like the buttons, and only slides from there under the thumb.
+   All positions are measured from the live page, so an out-of-date screen size can never put it off the screen. */
+function stickSet(x,y){const T=touchEl.getBoundingClientRect(),hx=T.left+stickEl.offsetLeft,hy=T.top+stickEl.offsetTop;
+  sx0=clamp(x,Math.min(hx,T.left+T.width/2+40),hx+12);sy0=clamp(y,Math.min(hy,T.top+84),hy+12);stickEl.style.transform=`translate(${sx0-hx}px,${sy0-hy}px)`;}
+function stickHome(){stickEl.style.transform='';stickKnob.style.transform='translate(0px,0px)';}
+function stickDown(e){stickId=e.pointerId;
+  stickEl.classList.add('drag');stickSet(e.clientX,e.clientY);Hap.tick(14,'press');stZone=0;stickMove(e,true);}
 function stickMove(e,first){let dx=e.clientX-sx0,dy=e.clientY-sy0;const d=Math.hypot(dx,dy),mag=Math.min(1,d/SR);
   if(d>SR){dx*=SR/d;dy*=SR/d;}
   stickKnob.style.transform=`translate(${dx}px,${dy}px)`;
@@ -1339,14 +1342,20 @@ function stickMove(e,first){let dx=e.clientX-sx0,dy=e.clientY-sy0;const d=Math.h
   else if(stEdge&&mag<.9){stEdge=false;stickEl.classList.remove('edge');Hap.release(0);}}
 function stickUp(){if(stickId===null)return;stickId=null;tk.stickMag=0;stickEl.classList.remove('drag','edge');
   if(stEdge)Hap.release(0);stEdge=false;Hap.tick(9,'release');stickHome();}
-function layoutTouch(){const r=steerEl.getBoundingClientRect();portrait=CH>CW;steerB=r.right+8;steerTop=r.top-24;
+function layoutTouch(){touchEl.classList.toggle('stickmode',opt.ctrl==='stick');const r=steerEl.getBoundingClientRect();portrait=CH>CW;steerB=r.right+8;steerTop=r.top-24;
   const L=$('#swL').style,R=$('#swR').style;
-  touchEl.classList.toggle('stickmode',opt.ctrl==='stick');
-  if(opt.ctrl==='stick'){stickHome();Object.assign(L,{left:'0',top:'0',bottom:'0',width:'50%',height:'100%'});Object.assign(R,{left:'auto',right:'0',top:'0',bottom:'0',width:'50%',height:'100%'});return;}
+  if(opt.ctrl==='stick'){if(stickId===null)stickHome();else stickSet(sx0,sy0);Object.assign(L,{left:'0',top:'0',bottom:'0',width:'50%',height:'100%'});Object.assign(R,{left:'auto',right:'0',top:'0',bottom:'0',width:'50%',height:'100%'});return;}
   if(portrait){Object.assign(L,{left:'0',top:steerTop+'px',bottom:'0',width:'100%',height:'auto'});Object.assign(R,{left:'auto',right:'0',top:'0',bottom:'auto',width:'50%',height:steerTop+'px'});}
   else{Object.assign(L,{left:'0',top:'0',bottom:'0',width:steerB+'px',height:'100%'});Object.assign(R,{left:'auto',right:'0',top:'0',bottom:'0',width:Math.max(0,CW-steerB)+'px',height:'100%'});}}
-function areaOf(e){if(opt.ctrl==='stick')return e.clientX>CW/2?'steer':'pedal';if(portrait)return e.clientY>=steerTop?'steer':(e.clientX>CW/2?'pedal':null);return e.clientX<steerB?'steer':'pedal';}
+function areaOf(e){if(opt.ctrl==='stick'){const T=touchEl.getBoundingClientRect();return e.clientX>T.left+T.width/2?'steer':'pedal';}if(portrait)return e.clientY>=steerTop?'steer':(e.clientX>CW/2?'pedal':null);return e.clientX<steerB?'steer':'pedal';}
 addEventListener('resize',()=>setTimeout(layoutTouch,50));
+// phones can miss a "finger lifted": once no finger is on the screen, let go of everything
+let liftT=0;addEventListener('touchstart',()=>clearTimeout(liftT),{passive:true,capture:true});
+['touchend','touchcancel'].forEach(ev=>addEventListener(ev,e=>{clearTimeout(liftT);if(!e.touches.length)liftT=setTimeout(()=>{if(stickId!==null)stickUp();if(steerId!==null)releaseSteer();if(tp.size){tp.clear();tpUpdate();}},60);},{passive:true}));
+// and they can report a turn late, or leave the page pushed aside after the keyboard closes: check now and then and put it right
+const typing=()=>/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'');
+setInterval(()=>{if(innerWidth!==CW||innerHeight!==CH)dispatchEvent(new Event('resize'));
+  if(!typing()&&(scrollX||scrollY||document.body.scrollTop||document.documentElement.scrollTop)){scrollTo(0,0);document.body.scrollTop=document.documentElement.scrollTop=0;}},300);
 function zoneR(e){const btns=[['brake','#tB'],['nitro','#tN'],['item','#tI']];if(!opt.autoGas)btns.push(['gas','#tG']);let best='brake',bd=1e9;
   for(const [z,id] of btns){const el=$(id);if(!el||el.offsetParent===null)continue;const r=el.getBoundingClientRect(),d=Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2));if(d<bd){bd=d;best=z;}}return best;}
 function tpUpdate(){tk.gas=tk.brake=tk.nitro=false;let it=false;for(const v of tp.values())if(v==='item')it=true;else tk[v]=true;if(it&&!tk.itemDown)tk.item++;tk.itemDown=it;$('#tI').classList.toggle('p',it);$('#tG').classList.toggle('p',tk.gas);$('#tB').classList.toggle('p',tk.brake);$('#tN').classList.toggle('p',tk.nitro);}
@@ -2418,7 +2427,7 @@ function padFrame(){padSend();const sp=party.spd??-1;engineUpdate(Math.max(0,sp)
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#16110d';ctx.fillRect(0,0,cv.width,cv.height);}
 
 /* ---------------- SCREENS ---------------- */
-function setPlaying(on){playing=on;if(isPad()){opt.ctrl='stick';}refreshTouchUI();setPadFocus(null);$('#hudBtns').classList.toggle('on',on);$('#tG').classList.toggle('hide',opt.autoGas);touchEl.classList.toggle('auto',opt.autoGas);touchEl.classList.toggle('manual',!opt.autoGas);requestAnimationFrame(layoutTouch);tp.clear();tpUpdate();releaseSteer();stickUp();}
+function setPlaying(on){playing=on;if(on&&typing())document.activeElement.blur();if(isPad()){opt.ctrl='stick';}refreshTouchUI();setPadFocus(null);$('#hudBtns').classList.toggle('on',on);$('#tG').classList.toggle('hide',opt.autoGas);touchEl.classList.toggle('auto',opt.autoGas);touchEl.classList.toggle('manual',!opt.autoGas);requestAnimationFrame(layoutTouch);tp.clear();tpUpdate();releaseSteer();stickUp();}
 function startRace(){initAudio();$('#menu').classList.add('hidden');$('#results').classList.add('hidden');$('#pause').classList.add('hidden');paused=false;
   if(opt.mode==='cup'){if(!cupLive(cup))cup=newCup();driver=cup.driver;saveCup();}
   newRace(false);setPlaying(true);
