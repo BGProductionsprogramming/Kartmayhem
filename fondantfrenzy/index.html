@@ -114,13 +114,15 @@ body[data-team=red]{--main:#b72a41;--deep:#6b1426;--pink:#f6cfc9}
 .team{width:100%;max-width:440px;background:#1f5fc4;color:#fff;border:5px solid #fff;border-radius:24px;padding:14px 18px;box-shadow:0 7px 0 rgba(14,31,69,.35);display:block}.team strong{display:block;font-size:34px;font-weight:400}.team span{font:700 18px/1.25 Nunito,sans-serif}.team.red{background:#c4304a}
 #vCodeB{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:12px}#vCodeB[hidden]{display:none}#vCode{width:230px;font:400 48px/1.2 "Lilita One",system-ui;text-align:center;text-transform:uppercase;letter-spacing:.14em;border:0;border-radius:18px;padding:8px;background:var(--cream);color:var(--ink)}
 #vsBox{background:var(--cream);color:var(--ink);border-radius:20px;padding:12px 20px;text-align:center;max-width:560px}#vsBox[hidden]{display:none}#vsBox strong{display:block;font-size:25px;font-weight:400}#vsBox span{font:700 17px/1.3 Nunito,sans-serif}#vsBox.on{background:var(--butter)}
+#jTeam{width:100%;max-width:440px;display:grid;gap:14px}#jTeam .team{padding:26px 18px}#jTeam .team strong{font-size:40px}#jTeam .team:disabled{opacity:.5}
+#teams{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}#teams section{border:4px solid rgba(255,255,255,.6);border-radius:20px;padding:10px;min-height:128px;background:#1f5fc4;color:#fff}#teams section.r{background:#c4304a}#teams h3{font:400 25px/1.1 "Lilita One",system-ui;margin:0 0 8px;text-align:center}#teams ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#teams li{width:84px;text-align:center;font:800 14px/1.15 Nunito,sans-serif;overflow-wrap:anywhere}#teams canvas{width:64px;height:64px;border-radius:14px;display:block;margin:0 auto 3px}#teams .none{font:700 15px/1.3 Nunito,sans-serif;text-align:center;opacity:.9;width:100%}#teams p{grid-column:1/-1;margin:0;text-align:center}
 body[data-team=red] #party .seg{pointer-events:none;opacity:.75}
 #rival{position:absolute;z-index:2;top:0;left:50%;transform:translateX(-50%);width:min(33vw,43vh);pointer-events:none}#rival[hidden]{display:none}#rival i{position:absolute;left:50%;top:-10px;width:14px;height:26px;margin-left:-7px;background:#4d5b70}
 #rival .set{position:relative;margin-top:7px;background:#19222e;border:3px solid #0e1219;border-radius:15px;padding:7px 7px 4px;box-shadow:0 5px 0 rgba(14,31,69,.28)}#rival .scr{position:relative;overflow:hidden;border-radius:8px;aspect-ratio:1.72;background:#0e1219}#rival canvas{width:100%;height:100%;display:block}
 #rival em{position:absolute;left:6px;top:6px;font-style:normal;font-size:13px;background:#e0344f;color:#fff;border-radius:7px;padding:2px 8px}#rival .off em{background:#5b6b80}#rival .scr b{position:absolute;inset:auto 0 0;font-weight:400;font-size:clamp(15px,2.7vh,26px);line-height:1.1;text-align:center;color:#0e1f45;background:#ffd766;padding:5px}#rival .scr b[hidden]{display:none}
 #rival .bar{display:flex;justify-content:space-between;gap:8px;color:#fff;font-size:clamp(14px,2.5vh,23px);padding:4px 4px 1px;white-space:nowrap}#rival .bar strong{font-weight:400;color:#9cc4ff}body[data-team=blue] #rival .bar strong{color:#ff9aa8}
 #rival.pop .set{animation:tvpop .5s ease-out}@keyframes tvpop{30%{transform:scale(1.1) rotate(-1.5deg)}65%{transform:scale(.98) rotate(1deg)}}#rival.shake .set{animation:tvshake .16s linear 5}@keyframes tvshake{25%{transform:translate(-5px,2px) rotate(-1deg)}75%{transform:translate(5px,-2px) rotate(1deg)}}
-body[data-team] #game.tv #pts{margin-right:auto}body[data-team] #party #pGo{position:sticky;bottom:10px;z-index:2}body[data-team] #party #pGo:disabled{opacity:1;background:#cfd8e6;color:#4a5a75}body[data-team] #party #pNote{display:none}
+body[data-team] #game.tv #pts{margin-right:auto}body[data-team=red] #party #pGo{position:sticky;bottom:10px;z-index:2}body[data-team] #how canvas{width:216px;height:216px}body[data-team] #how.tight canvas{width:148px;height:148px}body[data-team] #how>div{padding:9px}body[data-team] #party .in{gap:9px}body[data-team] #party #pGo:disabled{opacity:1;background:#cfd8e6;color:#4a5a75}body[data-team] #party #pNote{display:none}
 #vsEnd{width:100%;max-width:520px;color:#fff;text-align:center}#vsEnd[hidden]{display:none}#vsEnd strong{display:block;font-size:clamp(40px,11vw,62px);line-height:1;font-weight:400;text-shadow:0 4px 0 var(--deep);margin-bottom:12px}#vsEnd div{display:grid;grid-template-columns:1fr 1fr;gap:12px}#vsEnd div span{border:4px solid rgba(255,255,255,.55);border-radius:20px;padding:10px 6px;font-size:23px;line-height:1.15;white-space:pre-line}#vsEnd .b{background:#1f5fc4}#vsEnd .r{background:#c4304a}#vsEnd .win{border-color:#ffd766;box-shadow:0 0 0 4px #ffd766}#vsEnd small{font:700 15px/1.3 Nunito,sans-serif;display:block;margin-top:8px;min-height:1.3em}
 #game.pad{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}#game.pad #top{display:none}#game.pad #padbar{display:flex}#game.pad #tabs{grid-area:auto}#game.pad #bot{grid-area:auto}
 #game.tv{grid-template:minmax(0,1fr)/minmax(0,1fr)}#game.tv #top{grid-area:1/1}#game.tv #tabs,#game.tv #bot{display:none}#game.tv #hud{font-size:28px}#game.tv #hud>*{font-size:28px;padding:4px 18px}
@@ -128,21 +130,21 @@ body[data-team] #game.tv #pts{margin-right:auto}body[data-team] #party #pGo{posi
 </style>
 <div id="versus" class="screen" hidden><div class="in">
   <h1>Team vs team</h1>
-  <p style="font-size:20px;font-weight:900">Two kitchens race to bake the most.</p>
-  <p>Each team needs its own iPad, tablet, computer or TV. Players join their team with their phones. Which team is this screen for?</p>
-  <button class="team" id="vBlue"><strong class="lil">Blue team</strong><span>Start here. You will get a code.</span></button>
-  <button class="team red" id="vRed"><strong class="lil">Red team</strong><span>Join with the Blue team's code.</span></button>
-  <div id="vCodeB" hidden><p>Type the four letters on the Blue team's screen</p><input id="vCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Blue team's code"><button class="big" id="vGo">Join the match</button></div>
+  <p id="vP" style="font-size:20px;font-weight:900">Two kitchens race to bake the most.</p>
+  <button class="team" id="vBlue"><strong class="lil">Start a match</strong><span>This is the first screen. Everyone scans one code here and picks a team.</span></button>
+  <button class="team red" id="vRed"><strong class="lil">Second screen</strong><span>Use this one for the Red team's kitchen.</span></button>
+  <div id="vCodeB" hidden><p id="vCP">Type the four letters shown on the first screen</p><input id="vCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code from the first screen"><button class="big" id="vGo">Connect this screen</button></div>
   <p id="vNote" role="status"></p><button class="plain" id="vBack">Back to menu</button>
 </div></div>
 <div id="party" class="screen" hidden><div class="in">
   <h1 id="pT">Cook together</h1><div id="vsBox" hidden><strong class="lil"></strong><span></span></div>
-  <div id="how"><div><canvas id="pQR" width="10" height="10"></canvas><span>Scan, or open on each phone</span><strong id="pUrl"></strong></div><div><span>Tap Join with this phone and enter</span><span id="pCode" class="lil">····</span></div></div>
+  <div id="how"><div><canvas id="pQR" width="10" height="10"></canvas><span id="pH1">Scan, or open on each phone</span><strong id="pUrl"></strong></div><div><span id="pH2">Tap Join with this phone and enter</span><span id="pCode" class="lil">····</span></div></div>
   <p id="pNote" role="status">Opening a room…</p>
+  <div id="teams" hidden></div>
   <div id="seats"></div>
   <p id="stfP"></p><div class="row"><div class="seg stf" role="group" aria-label="Cooks in the kitchen"></div></div>
   <div class="limT" style="color:#fff;font-weight:900">Difficulty</div><div class="seg lims" role="group" aria-label="Difficulty"></div><p class="limP"></p>
-  <button class="big" id="pGo" disabled>Start cooking</button><button class="plain" id="pBack">Back to menu</button>
+  <button class="big" id="pGo" disabled>Start cooking</button><button class="plain" id="pPh" hidden>Show the phone code again</button><button class="plain" id="pBack">Back to menu</button>
 </div></div>
 <div id="join" class="screen" hidden><div class="in">
   <h1 id="jT">Join the kitchen</h1>
@@ -150,8 +152,9 @@ body[data-team] #game.tv #pts{margin-right:auto}body[data-team] #party #pGo{posi
   <input id="jName" maxlength="10" placeholder="Name (if not in the crew)" aria-label="Your name, only if you are not one of the bakers" autocomplete="off">
   <input id="jCode" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false">
   <button class="big" id="jGo">Join</button>
+  <div id="jTeam" hidden><button class="team"><strong class="lil">Blue team</strong><span></span></button><button class="team red"><strong class="lil">Red team</strong><span></span></button></div>
   <div id="jWho" hidden><h2 class="q lil">Who are you?</h2><div class="who"></div></div><h2 class="q lil" id="jQ" hidden>Pick a station</h2><div id="jSt" hidden></div>
-  <button class="plain" id="jBack">Leave</button>
+  <div class="row"><button class="plain" id="jSwap" hidden>Change team</button><button class="plain" id="jBack">Leave</button></div>
 </div></div>
 <div id="red" style="position:fixed;inset:0;z-index:4;pointer-events:none;background:#e0142b;opacity:0"></div>
 <canvas id="splat" hidden style="position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none"></canvas>
@@ -786,8 +789,14 @@ function leave(){visit++;vsDrop();delete document.body.dataset.team;if(net)net.c
 const TEAM=['Blue team','Red team'],GONE=6000;
 let vs=null; /* {team, link, rid, d: last word from the other team, at: when, n: match number, K: their kitchen, mine: we paused, theirs: they paused} */
 const rivalUp=()=>!!vs&&!!vs.d&&performance.now()-vs.at<GONE,picks=()=>[...seats.values()].filter(x=>x.k>=0).map(x=>x.k),players=()=>net&&net.phones?net.phones().filter(p=>seats.has(p.id)&&p.quiet<AWAY).length:0;
+/* phones that chose Red wait on the first screen until the second one is there, then move across by themselves */
+const waiters=()=>vs&&vs.team===0&&net&&net.phones?net.phones().filter(p=>p.msg.role==='pad'&&p.msg.tw===1&&p.quiet<AWAY):[],undecided=()=>vs&&vs.team===0&&net&&net.phones?net.phones().filter(p=>p.msg.role==='pad'&&p.msg.tw===-1&&p.quiet<AWAY).length:0;
+const redCount=()=>waiters().length+(rivalUp()?num(vs.d.v.np,0,6,0)|0:0);
+function waitPicks(){const W=waiters(),live=new Set(W.map(p=>p.id));for(const id of vs.rk.keys())if(!live.has(id))vs.rk.delete(id);for(const p of W){const k=p.msg.ck;if(!Number.isInteger(k)||k<0||k>=PARTY.length||vs.rk.get(p.id)===k)continue;if(!picks().includes(k)&&!theirPicks(p.id).includes(k)&&![...vs.rk.values()].includes(k))vs.rk.set(p.id,k)}}
+/* faces taken on the other screen, leaving out the one this same phone had there before it moved */
+const theirPairs=()=>rivalUp()&&Array.isArray(vs.d.v.pi)?vs.d.v.pi.filter(Array.isArray).slice(0,6):[],theirPicks=id=>theirPairs().filter(x=>x[0]!==id).map(x=>x[1]);
 const theirName=()=>TEAM[1-vs.team];
-function vsWord(){const t=S&&S.T||[];return{n:vs.n,lim,staff,at:at.slice(),ks:crew.map(c=>c.k),pk:picks(),np:players(),pz:vs.mine?1:0,rid:vs.rid||'',bz:S?ROLES.reduce((a,_,i)=>a|(working(i)?1<<i:0),0):0,jk:t.filter(x=>x.base==='junk'||x.fond==='junk').map(x=>[x.k,x.js??-1,x.fs??-1,x.jk??0])}}
+function vsWord(){const t=S&&S.T||[];return{code,pl:[...seats.values()].filter(x=>x.p>=0).map(x=>[x.name||(x.k>=0?PARTY[x.k].name:''),x.k]),n:vs.n,lim,staff,at:at.slice(),ks:crew.map(c=>c.k),pk:picks(),pi:[...seats].filter(x=>x[1].k>=0).map(([id,x])=>[id,x.k]),np:players(),pz:vs.mine?1:0,rid:vs.rid||'',bz:S?ROLES.reduce((a,_,i)=>a|(working(i)?1<<i:0),0):0,jk:t.filter(x=>x.base==='junk'||x.fond==='junk').map(x=>[x.k,x.js??-1,x.fs??-1,x.jk??0])}}
 function rivalHeard(d,id){if(!vs||!d||!d.v||typeof d.v!=='object')return;const v=d.v;
  if(vs.team===0){if(vs.rid&&vs.rid!==id&&rivalUp())return;vs.rid=id}
  else if(v.rid&&v.rid!==PhoneLink.me){if(phase==='lobby')$('#pNote').textContent='Another screen is already playing as the Red team.';return}
@@ -816,28 +825,39 @@ function rivalTV(tm){const e=$('#rival'),up=rivalUp(),k=vs.K;if(e.hidden){e.hidd
  const c=e.querySelector('canvas'),d=Math.min(1.5,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(!w)return;if(c.width!==Math.round(w*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
  if(!tvG){tvG=makeChefs(ROLES)}k.ks.forEach((x,i)=>tvG.wear(i,x));const g=c.getContext('2d'),was=[S,at,chefs,lookR,me,paint];
  try{S=k;at=k.at;chefs=tvG;lookR=-1;me=-1;paint=1-vs.team;tvOn=k;g.setTransform(d,0,0,d,0,0);scene(g,w,h,tm)}finally{[S,at,chefs,lookR,me,paint]=was;tvOn=null}}
-function vsUI(){const b=$('#vsBox');b.hidden=!vs;if(!vs){$('#pT').textContent='Cook together';return}$('#pT').textContent=TEAM[vs.team];if(mode!=='tv'||phase!=='lobby')return;const up=rivalUp(),n=up?num(vs.d.v.np,0,6,0)|0:0,N=n===1?'1 player':n+' players',here=players();b.classList.toggle('on',up);
- b.querySelector('strong').textContent=up?`${theirName()} is connected`:vs.team?'Looking for the Blue team…':`Red team's code: ${code}`;
- b.querySelector('span').textContent=up?(vs.d.ph==='play'||vs.d.ph==='pause'?'They are in the middle of a game. You are in the next one.':`${N} ready over there.`):vs.team?'Check that their screen is on and showing its code.':'On the Red team\'s screen, tap Team vs team, then Red team, and type this code.';
- const go=$('#pGo');go.textContent=vs.team?'Blue team starts the match':!up?'Waiting for the Red team':!n?'Waiting for Red team players':!here?'Waiting for your players':'Start the match';go.disabled=!!vs.team||!up||!n||!here}
+let howK='',qrBase='',teamK='';
+/* the card at the top of the lobby: one code for phones, another for the second screen */
+function howUI(){const link=!!vs&&vs.team===0&&vs.st==='link'&&!rivalUp(),k=code+link+!!vs;if(k===howK)return;howK=k;const u=qrBase||'https://'+HOME;
+ $('#pH1').textContent=link?'Scan this with the second screen':'Scan, or open on each phone';$('#pH2').textContent=link?'No camera on it? Open the same page there, tap Team vs team, then Second screen, and type':'Tap Join with this phone and enter';$('#pCode').textContent=code;
+ try{QR.draw($('#pQR'),u+(qrBase?(link?'?red=':'?code=')+code:''),6)}catch(e){}}
+function teamsUI(){const b=$('#teams'),on=!!vs&&vs.team===0;if(on&&b.nextElementSibling!==$('#pGo'))b.after($('#pGo'),$('#pPh'));b.hidden=!on;$('#seats').hidden=on;$('#how').hidden=!!vs&&vs.team===1;if(!on)return 0;
+ const blue=[...seats.values()].map(x=>[x.name||(x.k>=0?PARTY[x.k].name:'Ready'),x.k]),red=waiters().map(p=>{const k=vs.rk.has(p.id)?vs.rk.get(p.id):-1;return[tidy(p.msg.nm)||(k>=0?PARTY[k].name:'Ready'),k]}).concat(rivalUp()&&Array.isArray(vs.d.v.pl)?vs.d.v.pl.slice(0,6).map(x=>[tidy(x&&x[0])||'Ready',num(x&&x[1],-1,PARTY.length-1,-1)|0]):[]),un=undecided(),k=JSON.stringify([blue,red,un]);
+ if(k!==teamK){teamK=k;b.textContent='';[blue,red].forEach((L,i)=>{const e=document.createElement('section'),h=document.createElement('h3'),u=document.createElement('ul');e.className=i?'r':'';h.textContent=TEAM[i];for(const[n,x]of L){const l=document.createElement('li'),c=mk(FS);chefs.portraitK(x>=0?x:0,c);if(x<0){const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.fillStyle='#fff6e6';g.fillRect(0,0,c.width,c.height);text(g,'?',c.width/2,c.height/2,c.width*.6,'#12306b')}l.append(c,n);u.append(l)}if(!L.length){const l=document.createElement('li');l.className='none';l.textContent='Nobody yet';u.append(l)}e.append(h,u);b.append(e)});if(un){const p=document.createElement('p');p.textContent=un===1?'1 player is still choosing a team':un+' players are still choosing a team';b.append(p)}}
+$('#how').classList.toggle('tight',Math.max(blue.length,red.length)>4);return red.length}
+function vsUI(){const b=$('#vsBox');b.hidden=!vs;howUI();if(!vs){$('#pT').textContent='Cook together';$('#teams').hidden=true;$('#pBack').before($('#pGo'),$('#pPh'));$('#seats').hidden=$('#how').hidden=false;$('#pPh').hidden=true;return}$('#pT').textContent=vs.team?TEAM[1]:'Team vs team';if(mode!=='tv'||phase!=='lobby')return;
+ const up=rivalUp(),busy=up&&(vs.d.ph==='play'||vs.d.ph==='pause'),here=players(),red=teamsUI(),go=$('#pGo'),link=vs.st==='link'&&!up,T=b.querySelector('strong'),U=b.querySelector('span');b.classList.toggle('on',up);
+ if(vs.team){T.textContent=up?'Connected to the first screen':'Looking for the first screen…';U.textContent=up?(busy?'They are in the middle of a game. You are in the next one.':'Red team, this is your kitchen. Your phones move here by themselves.'):'Check that the other screen is on and in its lobby.';go.textContent='The match starts from the first screen';go.disabled=true;$('#pPh').hidden=true;return}
+ T.textContent=up?'Second screen connected!':link?'Now connect the second screen':'Everyone: scan and pick a team';U.textContent=up?(busy?'It is in the middle of a game.':'This screen is the Blue team\'s kitchen. Late players can still scan.'):link?'Open the camera on the Red team\'s iPad and point it at this code.':'One code for both teams.';
+ $('#pPh').hidden=!link;const moved=up?num(vs.d.v.np,0,6,0)|0:0;
+ go.textContent=up?(!here||!red?'Each team needs a player':!moved?'Red team is moving over…':'Start the match'):link?'Waiting for the second screen…':!here||!red?'Each team needs a player':'Teams are ready';go.disabled=up?!here||!moved:link||!here||!red}
 function vsWin(){if(!vs||!S||!S.over||!vs.K)return'';const a=S.score,b=vs.K.score;return a===b?'It\'s a tie!':TEAM[a>b?vs.team:1-vs.team]+' wins!'}
 function vsEnd(){const e=$('#vsEnd');e.hidden=!vs;$('#again').hidden=!!vs&&vs.team===1;$('#back').textContent=vs?'Back to the lobby':'Change stations';$('#back').hidden=!!vs&&vs.team===1;if(!vs)return;
  const done=vs.d&&vs.d.ph==='end'&&num(vs.d.v.n,0,1e6,0)===vs.n,late=performance.now()-vs.over>60000,sure=done||late||!rivalUp()&&performance.now()-vs.over>3000,k=vs.K,A=[S.score,S.cakes],B=k?[k.score,k.cakes]:[0,0],P=vs.team?[B,A]:[A,B],f=x=>`${x[0]} points\n${x[1]} ${x[1]===1?'cake':'cakes'}`;
  e.querySelector('strong').textContent=!k?'Time\'s up!':sure?vsWin():theirName()+' is still cooking…';['.b','.r'].forEach((q,i)=>{const x=e.querySelector(q);x.textContent=TEAM[i]+'\n'+f(P[i]);x.classList.toggle('win',!!k&&sure&&P[i][0]>P[1-i][0])});
  e.querySelector('small').textContent=k&&!done&&sure?'The other screen lost its connection. This is its last known score.':vs.team?'The Blue team starts the next match.':'';if(sure&&!vs.told){vs.told=true;(S.score>=B[0]?happy:sad)();news()}}
-function vsScreen(){$('#menu').hidden=true;$('#versus').hidden=false;$('#vCodeB').hidden=true;$('#vNote').textContent='';$('#vGo').disabled=false}
-function vsMake(team,link){vs={team,link:link||null,rid:'',d:null,at:-1e9,n:0,K:null,mine:false,theirs:false,told:false,over:0};paint=team;document.body.dataset.team=team?'red':'blue';$('#versus').hidden=true}
+function vsScreen(c){$('#menu').hidden=true;$('#versus').hidden=false;const q=typeof c==='string'&&c.length===4;$('#vCodeB').hidden=!q;if(q)document.body.dataset.team='red';$('#vBlue').hidden=$('#vRed').hidden=$('#vCP').hidden=$('#vCode').hidden=q;$('#vP').textContent=q?'This screen will be the Red team\'s kitchen.':'Two kitchens race to bake the most.';$('#vCode').value=q?c:'';$('#vNote').textContent='';$('#vGo').disabled=false}
+function vsMake(team,link){vs={team,link:link||null,rid:'',d:null,at:-1e9,n:0,K:null,mine:false,theirs:false,told:false,over:0,st:'phones',rk:new Map(),bc:''};paint=team;document.body.dataset.team=team?'red':'blue';$('#versus').hidden=true}
 function vsDrop(){if(vs&&vs.link)vs.link.close();vs=null;paint=0;tvG=null;delete document.body.dataset.team;$('#rival').hidden=true;$('#versus').hidden=true;$('#vsEnd').hidden=true;$('#pauseT').textContent='Paused';for(const x of['#again','#back','#resume'])$(x).hidden=false;$('#back').textContent='Change stations';$('#pGo').textContent='Start cooking';vsUI()}
-async function vsJoin(){const c=$('#vCode').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){$('#vNote').textContent='The code is four letters, shown on the Blue team\'s screen.';return}audio();const v=++visit;$('#vGo').disabled=true;$('#vNote').textContent='Connecting…';let early=null;
+async function vsJoin(){const c=$('#vCode').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){$('#vNote').textContent='The code is four letters, shown on the first screen.';return}audio();const v=++visit;$('#vGo').disabled=true;$('#vNote').textContent='Connecting…';let early=null;
  const n=await PhoneLink.join({...LINK,code:c,onState:d=>{if(vs&&vs.link)rivalHeard(d);else early=d},onLink:()=>vsUI()}).catch(()=>null);if(v!==visit){if(n)n.close();return}$('#vGo').disabled=false;
- if(!n){$('#vNote').textContent='Could not reach the Blue team. Check the code, and that both screens are on the same Wi-Fi.';return}
- if(!early||!early.v){n.close();$('#vNote').textContent='That screen is not in a team match. On it, tap Team vs team, then Blue team.';return}
- vsMake(1,n);rivalHeard(early);tvHost()}
+ if(!n){$('#vCode').hidden=$('#vCP').hidden=false;$('#vNote').textContent='Could not reach the first screen. Check the code, and that both screens are on the same Wi-Fi.';return}
+ if(!early||!early.v){n.close();$('#vNote').textContent='That screen is not in a team match. On it, tap Team vs team, then Start a match.';return}
+ vsMake(1,n);vs.bc=c;rivalHeard(early);tvHost()}
 
 /* the big screen */
 const seats=new Map();let tick=0,phase='lobby',code='';   /* phone id -> {r,name,done,mist} */
 const phoneOf=r=>net&&net.phones?net.phones().find(p=>seats.has(p.id)&&seats.get(p.id).r===r):null;
-const heldK=(k,me)=>[...seats.values()].some(x=>x!==me&&x.k===k);
+const heldK=(k,me,id)=>[...seats.values()].some(x=>x!==me&&x.k===k)||!!vs&&(theirPicks(id).includes(k)||[...vs.rk].some(x=>x[0]!==id&&x[1]===k));
 const manned=r=>{const p=phoneOf(r);return !!p&&p.quiet<AWAY};
 function tag(g,i,x,y,w,r){const p=phoneOf(i),on=p&&p.quiet<AWAY,s=nameAt(i)||(p?'No signal':ROLES[i].tab),z=clamp(w*.016,12,24);g.font=`${z}px "Lilita One",system-ui`;const m=g.measureText(s).width+z*1.4;box(g,x-m/2,y-2,m,z*1.45,z*.7,on?'#ffd766':'#0e1f45');text(g,s,x,y+z*.76,z,on?'#0e1f45':nameAt(i)?'#fff':'#9db8e6');
  const j=S.jobs[i];if(j){const q=Math.min(1,j.at/j.dur);box(g,x-r,y+z*1.75,r*2,8,4,'#0e1f45');box(g,x-r+1,y+z*1.75+1,Math.max(6,(r*2-2)*q),6,3,'#ffd766')}}
@@ -846,7 +866,7 @@ function news(){if(mode!=='tv'||!net)return;const m={role:'host',ph:!S||phase===
  if(S&&m.ph!=='lobby'){const r2=v=>Math.round(v*100)/100,o=S.orders[S.cur],i0=o?o.i0:0;Object.assign(m,{t:r2(S.t),sc:S.score,ck:S.cakes,rd:r2(Math.max(0,S.ready)),out:r2(S.out),cur:S.cur,j:S.jobs.map(j=>j&&[j.id,j.t.k,j.trash?2:j.redo?1:0,j.trash?j.t.jk:0]),lf:ROLES.map((_,i)=>needs(i)?left(i):-1),lm:Math.round(limit()),lv:LEVELS.indexOf(lim),
   T:S.T.slice(i0,i0+TIERS*2).map(t=>[t.k,BASE.indexOf(t.base),FOND.indexOf(t.fond),r2(t.fresh),t.clock?1:0,r2(t.x),t.fond!=='none'&&t.pts!==outline(t.shape)?pack(t.pts):0,t.fond==='done'&&t.crook?t.crook.map(v=>Math.round((v||0)*100)):0,r2(t.bk||0)])})}
  if(shoutM&&performance.now()-shoutAt<4000)m.hp=shoutM;
- if(vs){if(S&&S.over&&vs.told)m.win=vsWin();if(vs.d&&rivalUp())m.xk=(vs.d.v.pk||[]).slice(0,6);m.tm=vs.team;m.v=vsWord()}
+ if(vs){if(S&&S.over&&vs.told)m.win=vsWin();m.xk=theirPairs();m.tm=vs.team;if(vs.team===0){waitPicks();if(m.ph==='lobby'||m.ph==='end')m.tc=[seats.size,redCount()];else m.tc=[players(),redCount()];if(m.ph==='lobby')for(const[id,k]of vs.rk)m.ck[id]=k;if(rivalUp()&&/^[A-Z]{4}$/.test(vs.d.v.code||''))m.rc=vs.d.v.code}else{m.bc=vs.bc;if(vs.d&&Array.isArray(vs.d.tc))m.tc=vs.d.tc}m.v=vsWord()}
  net.send(m);if(vs&&vs.link)vs.link.send({...m,role:'rival'})}
 /* somebody pressed Help: find what needs people most and tell everyone */
 let shoutN=0,shoutAt=-1e9,shoutM=null;
@@ -864,7 +884,8 @@ function shoutUI(m){const[,id,,k,who,r,say,to,name]=m,e=$('#shout'),pad=mode==='
  chefs&&chefs.portraitK(k,e.querySelector('canvas'));e.querySelector('strong').textContent=`${who} ${you?'is calling you!':'is calling!'}`;e.querySelector('span').textContent=r<0?say:`${ROLES[r].tab}! ${!pad&&name?name+', ':''}${!pad&&name?say[0].toLowerCase()+say.slice(1):say}`;
  e.className=you?'you':'';if(pad)e.style.top=$('#say').getBoundingClientRect().top-$('#game').getBoundingClientRect().top+4+'px';else e.style.top='';e.hidden=false;void e.offsetWidth;e.classList.add('on');lookR=r;if(pad){K.help(0);feel('help')}
  clearTimeout(shoutT);shoutT=setTimeout(()=>{e.hidden=true;lookR=-1},4200)}
-function heard(id,d){if(mode==='tv'&&d.role==='rival'&&vs&&vs.team===0)return rivalHeard(d,id);if(mode!=='tv'||d.role!=='pad')return;let s=seats.get(id),turn=false;if(!s){s={r:-1,p:-1,k:-1,act:0,name:'',done:0,mist:{},spl:num(d.spl,0,1e6,0),cue:Object.fromEntries(CUES.map(k=>[k,num((d.sfx||{})[k],0,1e6,0)]))};seats.set(id,s);turn=true}
+function heard(id,d){if(mode==='tv'&&d.role==='rival'&&vs&&vs.team===0)return rivalHeard(d,id);if(mode!=='tv'||d.role!=='pad')return;let s=seats.get(id),turn=false;
+ if(vs&&vs.team===0&&(d.tw===1||d.tw===-1)){if(s){if(s.p>=0)crew[s.p].name=base(s.p);seats.delete(id);news()}waitPicks();return}if(!s){s={r:-1,p:-1,k:-1,act:0,name:'',done:0,mist:{},spl:num(d.spl,0,1e6,0),cue:Object.fromEntries(CUES.map(k=>[k,num((d.sfx||{})[k],0,1e6,0)]))};seats.set(id,s);turn=true}
  s.act=d.act===1?1:0;if(S&&d.ext){const j=S.jobs.find(j=>j&&j.trash&&j.id===d.ext);if(j&&j.t.jk===4){j.t.jk=5;turn=true}}
  const nm=tidy(d.nm),w=Number.isInteger(d.want)&&d.want>=0&&d.want<6?d.want:-1,held=r=>{const p=phoneOf(r);return p&&p.id!==id&&p.quiet<AWAY};
  let to=w>=0&&w!==s.r&&!held(w)?w:s.r;if(to<0)to=[3,0,5,4,2,1].find(r=>!held(r)&&![...seats.values()].some(x=>x.r===r))??-1;
@@ -873,7 +894,7 @@ function heard(id,d){if(mode==='tv'&&d.role==='rival'&&vs&&vs.team===0)return ri
    if(to>=0&&(s.p<0||!S&&to!==s.r)){const used=p=>[...seats.values()].some(x=>x!==s&&x.p===p),was=s.p;s.p=!used(to)?to:was>=0?was:ROLES.findIndex((_,p)=>!used(p));if(was>=0&&was!==s.p){const k=crew[was].k;crew[was].name=base(was);if(s.k>=0)cast(s.p,k)}}
    s.r=to;s.name=nm;if(s.p>=0)crew[s.p].name=nm||base(s.p);turn=true}
  /* the baker this phone picked, unless another phone has them */
- const pk=Number.isInteger(d.ck)&&d.ck>=0&&d.ck<PARTY.length?d.ck:-1;if(pk>=0&&pk!==s.k&&s.p>=0&&!heldK(pk,s)){s.k=pk;cast(s.p,pk,nm);turn=true}
+ const pk=Number.isInteger(d.ck)&&d.ck>=0&&d.ck<PARTY.length?d.ck:-1;if(pk>=0&&pk!==s.k&&s.p>=0&&!heldK(pk,s,id)){s.k=pk;cast(s.p,pk,nm);turn=true}
  for(const k of CUES){const n=num((d.sfx||{})[k],0,1e6,0);if(n>s.cue[k]&&s.r>=0&&S&&!S.over){if(k==='help')callOut(id,s);else K[k](PAN(s.r))}s.cue[k]=Math.max(n,s.cue[k])}
  const sn=num(d.spl,0,1e6,0),more=Math.min(5,sn-s.spl);s.spl=Math.max(s.spl,sn);if(S&&!S.over&&s.r===0&&more>0)for(let i=0;i<more;i++){spill(0);if(!i)splat()}
   if(S&&!S.over){if(d.mist&&typeof d.mist==='object')for(const k in d.mist){const n=num(d.mist[k],0,1e6,0),was=s.mist[k]||0,t=S.T[k|0];if(n>was&&t&&t.clock)t.fresh=Math.min(.98,t.fresh+.035*Math.min(6,n-was));s.mist[k]=Math.max(n,was)}
@@ -883,30 +904,39 @@ function heard(id,d){if(mode==='tv'&&d.role==='rival'&&vs&&vs.team===0)return ri
 function seatsUI(){if(mode!=='tv'||phase!=='lobby')return;const b=$('#seats');b.textContent='';let n=0;inOrder((r,i)=>{const p=phoneOf(i),d=document.createElement('div'),a=document.createElement('strong'),c=document.createElement('small');d.style.setProperty('--c',r.c);d.className=p?'on':'';a.textContent=p?nameAt(i):r.job;c.textContent=p?`${r.job}. ${p.quiet>AWAY?'Reconnecting…':(p.direct?'Direct':'Through Claude')+(p.rtt!=null?`, ${p.rtt} ms`:'')}`:'Open';if(p)n++;if(p){const s=seats.get(p.id),f=mk(FS);f.className='sf';if(s&&s.p>=0){chefs.portraitK(crew[s.p].k,f);d.append(f)}}const z=document.createElement('div');z.append(a,c);d.append(z);b.append(d)});$('#pGo').disabled=!n;vsUI()}
 async function tvHost(){audio();enter('tv');try{staff=clamp(+localStorage.getItem('mkitchen_staff')||6,1,6);const l=localStorage.getItem('mkitchen_lim');if(LIMITS[l])lim=l}catch(e){}staffUI();me=-1;S=null;phase='lobby';const v=++visit;code=Array.from({length:4},()=>'BCDFGHJKLMNPQRSTVWXZ'[Math.random()*20|0]).join('');
  const own=/^https?:$/.test(location.protocol)&&window.top===window.self&&!/claude/.test(location.hostname),u=own?location.host+location.pathname.replace(/index\.html$/,''):HOME;
- $('#menu').hidden=true;$('#party').hidden=false;$('#pCode').textContent=code;$('#pUrl').textContent=u.replace(/\/$/,'');$('#pNote').textContent='Opening a room…';seatsUI();try{QR.draw($('#pQR'),(own?location.protocol:'https:')+'//'+u+(own?'?code='+code:''),6)}catch(e){}
+ $('#menu').hidden=true;$('#party').hidden=false;$('#pCode').textContent=code;$('#pUrl').textContent=u.replace(/\/$/,'');$('#pNote').textContent='Opening a room…';qrBase=own?location.protocol+'//'+u:'';howK=teamK='';seatsUI();howUI();
  const n=await PhoneLink.host({...LINK,code,onInput:heard,onChange(){if(net&&mode==='tv'){const live=new Set(net.ids());for(const[id,s]of seats)if(!live.has(id)){if(s.p>=0)crew[s.p].name=base(s.p);seats.delete(id)}news();seatsUI()}}});
  if(v!==visit)return n.close();net=n;$('#pNote').textContent=n.routes.direct?'Any phone can join. It is quickest on the same Wi-Fi as this screen.':n.routes.relay?'This copy reaches phones through Claude, so everyone must be signed in and invited to this page.':'Could not open a room. Check that this screen is online, then go back and try again.';
  tick=setInterval(()=>{news();seatsUI();if(vs){if(vs.theirs&&!rivalUp())theirPause(false);if(S&&S.over)vsEnd()}},250);seatsUI()}
-function tvLobby(){phase='lobby';if(vs){vs.K=null;vs.told=false;vs.theirs=vs.mine=false;$('#rival').hidden=true;$('#vsEnd').hidden=true}paused=true;S=null;for(const s of['end','pause'])$('#'+s).hidden=true;$('#party').hidden=false;news();seatsUI()}
-$('#hostB').onclick=()=>tvHost();$('#vsB').onclick=vsScreen;$('#vBack').onclick=()=>{visit++;$('#versus').hidden=true;$('#menu').hidden=false};$('#vBlue').onclick=()=>{vsMake(0);tvHost()};$('#vRed').onclick=()=>{$('#vCodeB').hidden=false;$('#vCode').focus()};$('#vGo').onclick=vsJoin;$('#vCode').oninput=()=>$('#vNote').textContent='';$('#vCode').onkeydown=e=>{if(e.key==='Enter')vsJoin()};$('#pBack').onclick=leave;$('#pGo').onclick=start;
+function tvLobby(){phase='lobby';if(vs){vs.K=null;vs.told=false;vs.st='phones';vs.theirs=vs.mine=false;$('#rival').hidden=true;$('#vsEnd').hidden=true}paused=true;S=null;for(const s of['end','pause'])$('#'+s).hidden=true;$('#party').hidden=false;news();seatsUI()}
+$('#hostB').onclick=()=>tvHost();$('#vsB').onclick=vsScreen;$('#vBack').onclick=()=>{visit++;delete document.body.dataset.team;$('#versus').hidden=true;$('#menu').hidden=false};$('#vBlue').onclick=()=>{vsMake(0);tvHost()};$('#vRed').onclick=()=>{$('#vCodeB').hidden=false;$('#vCode').focus()};$('#vGo').onclick=vsJoin;$('#vCode').oninput=()=>$('#vNote').textContent='';$('#vCode').onkeydown=e=>{if(e.key==='Enter')vsJoin()};$('#pBack').onclick=leave;$('#pGo').onclick=()=>{if(vs&&vs.team===0&&!rivalUp()){vs.st='link';vsUI();$('#party').scrollTop=0;return}start()};$('#pPh').onclick=()=>{if(vs){vs.st='phones';vsUI()}};
 
 /* a phone */
-let hpN=0,extId=0,pickK=-1,stn=[],want=-1,rep=null,mist={},last1=null,cur=0,doneId=0;
-const tell=()=>{if(mode==='pad'&&net)net.send({role:'pad',nm:$('#jName').value,want,ck:pickK,act:doing()?1:0,ext:extId,done:rep,mist,spl:spills,sfx:cues})};
+let myT=-1,hopping=false,hopAt=0,lostAt=0,homeC='',hpN=0,extId=0,pickK=-1,stn=[],want=-1,rep=null,mist={},last1=null,cur=0,doneId=0;
+const tell=()=>{if(mode==='pad'&&net)net.send({role:'pad',tw:myT,nm:$('#jName').value,want,ck:pickK,act:doing()?1:0,ext:extId,done:rep,mist,spl:spills,sfx:cues})};
 function padMist(t){mist[t.k]=(mist[t.k]||0)+1;tell()}
 function padWant(i){if(i===me)return;if(G&&G.leave){G.leave();G=null}want=i;beep(500,.06);tell();padUI()}
 function padDone(j,q){if(j.trash){doneId=j.id;S.jobs[j.r]=null;rep={id:j.id,q:1,sec:1};tell();return}taught[j.r]++;q=clamp(q,.1,1);const sec=j.hum||0,sp=speedOf(j.r,sec),t=j.t;doneId=j.id;S.jobs[j.r]=null;said(`${sec.toFixed(1)} s. Quality ${Math.round(q*100)}, speed ${Math.round(sp*100)}`);
  rep={id:j.id,q:Math.round(q*1000)/1000,sec:Math.round(sec*10)/10,x:Math.round(t.x*100)/100,fr:Math.round(t.fresh*100)/100,bk:Math.round((t.bk||0)*100)/100};if(j.r===3)rep.pts=pack(t.pts);if(j.r===2&&t.crook)rep.crook=t.crook.map(v=>Math.round((v||0)*100));tell()}
+function setTeam(t){myT=t;uiK='';try{sessionStorage.setItem('mkitchen_team',$('#jCode').value.toUpperCase()+t)}catch(e){}}
+/* change to the other team's screen: open the new link first, then let go of the old one */
+async function hop(c){if(hopping||performance.now()<hopAt)return;hopping=true;const v=visit;let n=null,early=null;padUI();
+ n=await PhoneLink.join({...LINK,code:c,onState:d=>{if(n&&net===n)padHear(d);else early=d},onLink:()=>padUI()}).catch(()=>null);hopping=false;
+ if(v!==visit){if(n)n.close();return}if(!n){hopAt=performance.now()+1500;padUI();return}
+ const old=net;net=n;if(old)old.close();me=-1;want=-1;S=null;G=null;cur=0;rep=null;mist={};last1=null;uiK='';doneId=0;hpN=0;lostAt=0;hopAt=performance.now()+1200;if(early)padHear(early);tell();padUI()}
+/* if the Red team's screen goes away for good, wait on the first screen until it is back */
+function padWatch(){if(!net||hopping)return;if(net.ok){lostAt=0;return}lostAt=lostAt||performance.now();if(last1&&last1.tm===1&&homeC&&performance.now()-lostAt>6000)hop(homeC)}
 /* tiers and fondant as they arrive from a big screen */
 function putT(T,L,own){
   for(const a of L){if(!Array.isArray(a))continue;const k=num(a[0],0,9999)|0,i=k%TIERS;let t=T[k];if(!t)t=T[k]={k,o:k/TIERS|0,i,shape:'fin'+i,hue:IVORY,coat:IVORY,base:'none',fond:'none',fresh:1,clock:false,pts:outline('fin'+i),x:0,q:{}};
    t.base=BASE[a[1]]||'none';t.fond=FOND[a[2]]||'none';if(t===own&&me===4)continue;   /* our own dough: this phone knows best until it is sent on */
    t.fresh=num(a[3],.02,1);t.clock=!!a[4];if(!(t===own&&me===1))t.x=num(a[5],-3,3);t.bk=num(a[8],-1,1,0);
    const key=a[6]||'';if(key!==t.pk){t.pk=key;t.pts=unpack(key)||outline(t.shape)}if(Array.isArray(a[7])&&!t.crook)t.crook=a[7].slice(0,13).map(v=>num(v,-99,99,0)/100);else if(t.fond==='none')t.crook=null}}
-function padHear(d){if(mode!=='pad'||d.role!=='host')return;last1=d;if(d.tm===0||d.tm===1)document.body.dataset.team=d.tm?'red':'blue';else delete document.body.dataset.team;if(Array.isArray(d.hp)&&d.hp[0]!==hpN){const h=d.hp;hpN=h[0];if(d.ph==='play')shoutUI([h[0],String(h[1]),0,num(h[3],0,PARTY.length-1,0)|0,tidy(h[4]),num(h[5],-1,5,-1)|0,String(h[6]).slice(0,40),String(h[7]),tidy(h[8])])}const mine=d.who&&d.who[PhoneLink.me],r=Number.isInteger(mine)?mine:-1;
+function padHear(d){if(mode!=='pad'||d.role!=='host')return;last1=d;if(d.tm===1&&myT<0)setTeam(1);if(d.tm===0||d.tm===1)document.body.dataset.team=myT===1?'red':'blue';else delete document.body.dataset.team;if(d.tm===1&&/^[A-Z]{4}$/.test(d.bc||''))homeC=d.bc;
+ if(d.tm===0&&myT===1&&/^[A-Z]{4}$/.test(d.rc||''))hop(d.rc);else if(d.tm===1&&myT===0&&homeC)hop(homeC);if(Array.isArray(d.hp)&&d.hp[0]!==hpN){const h=d.hp;hpN=h[0];if(d.ph==='play')shoutUI([h[0],String(h[1]),0,num(h[3],0,PARTY.length-1,0)|0,tidy(h[4]),num(h[5],-1,5,-1)|0,String(h[6]).slice(0,40),String(h[7]),tidy(h[8])])}const mine=d.who&&d.who[PhoneLink.me],r=Number.isInteger(mine)?mine:-1;
  if(r!==me){me=r;G=null;cur=0;sayK='';if(r>=0)want=r}
  if(Array.isArray(d.nm))stn=d.nm.slice(0,6).map(tidy);
- if(d.ph==='lobby'||!Array.isArray(d.T)){S=null;G=null;rep=null;mist={};doneId=0}
+ if(d.ph==='lobby'||!Array.isArray(d.T)||d.tm===0&&myT!==0){S=null;G=null;rep=null;mist={};doneId=0}
  else{if(!S||d.t>S.t+5){S={T:[],orders:[],jobs:ROLES.map(()=>null),fx:[],t:d.t,ready:0};G=null;cur=0;sayK='';rep=null;mist={}}
   S.t=num(d.t,0,LEN);S.score=d.sc|0;S.cakes=d.ck|0;S.ready=num(d.rd,0,9);S.out=num(d.out,0,9);S.cur=num(d.cur,0,999)|0;for(let o=0;o<S.cur+2;o++)S.orders[o]=S.orders[o]||{i0:o*TIERS,n:TIERS,done:false};
   const own=me>=0&&S.jobs[me]&&S.jobs[me].t;
@@ -924,16 +954,18 @@ function padStep(dt){if(S.ready>0){const b=Math.ceil(S.ready);S.ready-=dt;if(Mat
 let uiK='';
 function padUI(){if(mode!=='pad'||!net)return;const d=last1||{},ok=net.ok,play=d.ph==='play'||d.ph==='pause',sig=!ok?'Reconnecting…':(net.direct?'Direct':'Through Claude')+(net.rtt!=null?`, ${Math.round(net.rtt)} ms`:''),taken=Object.entries(d.who||{}).filter(x=>x[0]!==PhoneLink.me).map(x=>x[1]);
  if(taken.includes(want))want=me;
- $('#join').hidden=play&&me>=0;const tm=d.tm===0||d.tm===1?TEAM[d.tm]:'';$('#jT').textContent=d.ph==='end'?(typeof d.win==='string'&&d.win?d.win.slice(0,20):'Time\'s up!'):tm||'You\'re in!';
- $('#jNote').textContent=!ok?'Lost the big screen. Reconnecting…':d.ph==='end'?`${d.ck|0} ${d.ck===1?'cake':'cakes'} delivered, ${d.sc|0} points${tm?' for the '+tm:''}. The grades are on the big screen.`:me<0?'All six stations are taken. You can pick one when it opens up.':`Tap your face, then a station. Look up when it starts.  ${sig}.`;
+ $('#join').hidden=play&&me>=0;const pick=d.tm===0&&myT<0,wait=d.tm===0&&myT===1,tm=d.tm===0||d.tm===1?TEAM[wait?1:d.tm]:'';$('#jT').textContent=d.ph==='end'?(typeof d.win==='string'&&d.win?d.win.slice(0,20):'Time\'s up!'):pick?'Which team are you on?':tm||'You\'re in!';
+ const cn=Array.isArray(d.tc)?d.tc:[0,0];$('#jTeam').hidden=!pick;$('#jWho').hidden=pick;$('#jSt').hidden=$('#jQ').hidden=pick||wait;$('#jSwap').hidden=pick||!tm||play||hopping;{const f=num(cn[myT===1?0:1],0,99,0)>=6;$('#jSwap').disabled=f;$('#jSwap').textContent=f?'Other team is full':'Change team'}
+ document.querySelectorAll('#jTeam button').forEach((b,i)=>{const n=num(cn[i],0,99,0);b.disabled=n>=6;b.querySelector('span').textContent=n>=6?'This team is full':n?`${n} ${n===1?'player':'players'} so far`:'Be the first'});
+ $('#jNote').textContent=!ok?'Lost the big screen. Reconnecting…':pick?'Tap your team.':wait?(hopping||d.rc?'Moving to the Red team\'s screen…':'Pick your face. We are waiting for the Red team\'s screen to connect.'):d.ph==='end'?`${d.ck|0} ${d.ck===1?'cake':'cakes'} delivered, ${d.sc|0} points${tm?' for the '+tm:''}. The grades are on the big screen.`:me<0?'All six stations are taken. You can pick one when it opens up.':`Tap your face, then a station. Look up when it starts.  ${sig}.`;
  $('#padT').textContent=me>=0&&S?`${ROLES[me].job}  ${Math.ceil(S.t)/60|0}:${String(Math.ceil(S.t)%60).padStart(2,'0')}`:'';$('#padS').textContent=!ok?sig:S?S.score+' pts':sig;
  $('#hold').hidden=!(d.ph==='pause'||!ok);$('#hold').textContent=!ok?'Reconnecting…':'Paused on the big screen';
- const ck=d.ck&&typeof d.ck==='object'?d.ck:{},offK=Object.entries(ck).filter(x=>x[0]!==PhoneLink.me).map(x=>+x[1]).concat(Array.isArray(d.xk)?d.xk.map(Number):[]),mineK=Number.isInteger(ck[PhoneLink.me])?ck[PhoneLink.me]:-1;if(offK.includes(pickK))pickK=mineK;
+ const ck=d.ck&&typeof d.ck==='object'?d.ck:{},offK=Object.entries(ck).filter(x=>x[0]!==PhoneLink.me).map(x=>+x[1]).concat(Array.isArray(d.xk)?d.xk.filter(x=>Array.isArray(x)&&x[0]!==PhoneLink.me).map(x=>+x[1]):[]),mineK=Number.isInteger(ck[PhoneLink.me])?ck[PhoneLink.me]:-1;if(offK.includes(pickK))pickK=mineK;
  const k=me+'|'+taken+'|'+hand+'|'+offK+'|'+pickK;if(k===uiK&&$('#jSt').children.length)return;uiK=k;tabsUI();document.querySelectorAll('#tabs button').forEach((b,i)=>b.disabled=taken.includes(ORDER[i]));
  whoGrid($('#jWho .who'),pickK,offK,k=>{pickK=k;try{sessionStorage.setItem('mkitchen_who',k)}catch(e){}beep(500,.06);tell();padUI()});
  const b=$('#jSt');b.textContent='';inOrder((r,i)=>{const x=document.createElement('button'),a=document.createElement('strong'),c=document.createElement('small');x.style.setProperty('--c',r.c);x.className=i===me?'on':'';x.disabled=taken.includes(i);a.textContent=r.job;c.textContent=taken.includes(i)?'Taken by '+nameAt(i):r.how;x.append(a,c);x.onclick=()=>padWant(i);b.append(x)});
  const h=document.createElement('div');h.className='seg';h.style.justifySelf='center';for(const[v,t]of[[1,'Right-handed'],[-1,'Left-handed']]){const x=document.createElement('button');x.textContent=t;x.className=hand===v?'on':'';x.style.cssText='border:0;text-align:center';if(hand!==v)x.style.color='#fff',x.style.background='none';x.onclick=()=>{hand=v;try{localStorage.setItem('mkitchen_hand',v)}catch(e){}padUI()};h.append(x)}b.append(h)}
-function joinScreen(c){$('#menu').hidden=true;$('#join').hidden=false;$('#jT').textContent='Join the kitchen';$('#jNote').textContent=c?'Tap Join to connect to the big screen.':'Enter the code on the big screen.';for(const e of['jCode','jGo','jName'])$('#'+e).hidden=false;$('#jSt').hidden=$('#jWho').hidden=$('#jQ').hidden=true;$('#jGo').disabled=false;
+function joinScreen(c){$('#menu').hidden=true;$('#join').hidden=false;$('#jT').textContent='Join the kitchen';$('#jNote').textContent=c?'Tap Join to connect to the big screen.':'Enter the code on the big screen.';for(const e of['jCode','jGo','jName'])$('#'+e).hidden=false;$('#jSt').hidden=$('#jWho').hidden=$('#jQ').hidden=$('#jTeam').hidden=$('#jSwap').hidden=true;$('#jGo').disabled=false;
  try{$('#jName').value=localStorage.getItem('mkitchen_name')||'';hand=+localStorage.getItem('mkitchen_hand')||hand;c=c||sessionStorage.getItem('mkitchen_code')}catch(e){}if(c)$('#jCode').value=c}
 async function padJoin(){const c=$('#jCode').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){$('#jNote').textContent='The code is four letters, shown on the big screen.';return}
  audio();const v=++visit;$('#jGo').disabled=true;$('#jNote').textContent='Connecting…';let early=null;
@@ -941,12 +973,13 @@ async function padJoin(){const c=$('#jCode').value.toUpperCase().replace(/[^A-Z]
  if(v!==visit){if(n)n.close();return}$('#jGo').disabled=false;
  if(!n){$('#jNote').textContent='Could not reach the big screen. Check the code, and that this phone is on the same Wi-Fi.';return}
  try{localStorage.setItem('mkitchen_name',$('#jName').value);sessionStorage.setItem('mkitchen_code',c)}catch(e){}
- enter('pad');me=-1;S=null;G=null;want=-1;try{pickK=clamp(+(sessionStorage.getItem('mkitchen_who')??-1),-1,PARTY.length-1)}catch(e){}rep=null;mist={};last1=null;uiK='';doneId=0;net=n;for(const e of['jCode','jGo','jName'])$('#'+e).hidden=true;$('#jSt').hidden=$('#jWho').hidden=$('#jQ').hidden=false;if(early)padHear(early);tell();tick=setInterval(()=>{tell();padUI()},400);padUI()}
+ enter('pad');me=-1;S=null;G=null;want=-1;myT=-1;homeC='';hopping=false;hopAt=0;hpN=0;try{const x=sessionStorage.getItem('mkitchen_team')||'';if(x.slice(0,4)===c)myT=x[4]==='1'?1:0}catch(e){}try{pickK=clamp(+(sessionStorage.getItem('mkitchen_who')??-1),-1,PARTY.length-1)}catch(e){}rep=null;mist={};last1=null;uiK='';doneId=0;net=n;for(const e of['jCode','jGo','jName'])$('#'+e).hidden=true;if(early)padHear(early);tell();tick=setInterval(()=>{tell();padUI();padWatch()},400);padUI()}
 $('#joinB').onclick=()=>joinScreen('');$('#jGo').onclick=padJoin;$('#jCode').onkeydown=e=>{if(e.key==='Enter')padJoin()};$('#jBack').onclick=leave;$('#padX').onclick=leave;
+document.querySelectorAll('#jTeam button').forEach((b,i)=>b.onclick=()=>{setTeam(i);beep(500,.06);tell();padUI()});$('#jSwap').onclick=()=>{const t=1-(myT<0?0:myT);setTeam(t);want=-1;hopAt=0;beep(500,.06);tell();if(last1&&last1.tm===1&&t===0&&homeC)hop(homeC);padUI()};
 $('#padH').onclick=()=>{const b=$('#padH');if(!S||paused||me<0||S.ready>0||b.disabled)return;b.disabled=true;cue('help');pop('Calling everyone!');setTimeout(()=>b.disabled=false,4000)};
 
 newGame();S.orders.length=1;demoS=S;S=null;cooksUI();if(chefs.is3D)chefs.ready.then(()=>{if(mode==='solo'&&!$('#menu').hidden)cooksUI();uiK='';if(mode==='tv')seatsUI()});requestAnimationFrame(loop);
-{let c='';try{c=(new URLSearchParams(location.search).get('code')||'').toUpperCase().replace(/[^A-Z]/g,'')}catch(e){}if(c.length===4)joinScreen(c)}
+{const get=k=>{try{return(new URLSearchParams(location.search).get(k)||'').toUpperCase().replace(/[^A-Z]/g,'')}catch(e){return''}},c=get('code'),d=get('red');if(c.length===4)joinScreen(c);else if(d.length===4)vsScreen(d)}
 window.__k={get vs(){return vs},rivalUp,get lod(){return lod},working,doing,crew,seats,get chefs(){return chefs},K,crisis,cues,beat,limit,left,rush,find,needs,get S(){return S},get at(){return at},get G(){return G},get me(){return me},get mode(){return mode},get net(){return net},get doneId(){return doneId},finish,set me(v){me=v},step,newGame,view,setPaused(v){paused=v}};
 }
 </script></body></html>

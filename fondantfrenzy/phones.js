@@ -28,12 +28,13 @@ window.PhoneLink=(()=>{
   /* keep the screen on while playing; browsers drop the lock when the page is hidden */
   let lock=null,wantLock=false;
   async function relock(){if(!wantLock||lock||document.hidden||!navigator.wakeLock)return;try{lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null;});if(!wantLock){lock.release();}}catch(e){lock=null;}}
-  function awake(on){wantLock=on;if(on)relock();else if(lock){try{lock.release()}catch(e){}lock=null;}}
+  let holders=0;
+  function awake(on){holders=Math.max(0,holders+(on?1:-1));if(!on&&holders)return;wantLock=on;if(on)relock();else if(lock){try{lock.release()}catch(e){}lock=null;}}
   document.addEventListener('visibilitychange',relock);
 
   /* ---- the big screen ----  o:{prefix,code,onInput(id,msg),onChange(),onOpen(id)} */
   async function host(o){
-    const links=new Map();let peer=null,room=null,unsub=null,shut=false,q=Date.now(),out=null,retry=0;
+    const links=new Map();let peer=null,room=null,unsub=null,shut=false,lit=false,q=Date.now(),out=null,retry=0;
     const link=id=>{let l=links.get(id);if(!l){l={id,q:0,last:-1e9,rtt:null,conn:null,fast:null,relay:false,msg:null};links.set(id,l);}return l;};
     function hear(l,w,back){
       if(shut||l.gone||!w||typeof w!=='object')return;
@@ -67,15 +68,15 @@ window.PhoneLink=(()=>{
       ids:()=>[...links.keys()],
       /* every phone we know: quiet = ms since we last heard from it */
       phones:()=>[...links.values()].filter(l=>l.msg).map(l=>({id:l.id,msg:l.msg,quiet:now()-l.last,rtt:l.rtt,direct:!!(l.conn&&l.conn.open)})),
-      close(){shut=true;awake(false);if(unsub)unsub();if(room)room.leave().catch(()=>{});if(peer)try{peer.destroy()}catch(e){}}};
+      close(){if(shut)return;shut=true;if(lit)awake(false);if(unsub)unsub();if(room)room.leave().catch(()=>{});if(peer)try{peer.destroy()}catch(e){}}};
     [routes.direct,routes.relay]=await Promise.all([direct().catch(()=>false),relay().catch(()=>false)]);
-    if(!shut)awake(true);
+    if(!shut){lit=true;awake(true);}
     return self;
   }
 
   /* ---- a phone ----  o:{prefix,code,room,onState(msg),onExtra(msg),onLink()} ; resolves null if the big screen never answers */
   async function join(o){
-    let peer=null,conn=null,fast=null,room=null,unsub=null,shut=false,dialing=false,q=Date.now(),hq=0,heard=-1e9,rtt=null,pinged=0,fails=0,next=0,signal=false,first;
+    let peer=null,conn=null,fast=null,room=null,unsub=null,shut=false,lit=false,dialing=false,q=Date.now(),hq=0,heard=-1e9,rtt=null,pinged=0,fails=0,next=0,signal=false,first;
     const met=new Promise(r=>first=r);
     function hear(w){
       if(shut||!w||typeof w!=='object')return;
@@ -112,11 +113,11 @@ window.PhoneLink=(()=>{
           try{if(quick&&up(fast)){if(fast.bufferedAmount<1500)fast.send(JSON.stringify(w));}else conn.send(w);}catch(e){}}
         else if(room)room.presence({role:'pad',id:me,w}).catch(()=>{});},
       close(){if(shut)return;const c=conn;try{if(c&&c.open)c.send({bye:1});else if(room)room.presence({role:'pad',id:me,w:{bye:1}}).catch(()=>{});}catch(e){}
-        shut=true;awake(false);clearInterval(timer);document.removeEventListener('visibilitychange',wake);removeEventListener('online',wake);if(unsub)unsub();
+        shut=true;if(lit)awake(false);clearInterval(timer);document.removeEventListener('visibilitychange',wake);removeEventListener('online',wake);if(unsub)unsub();
         setTimeout(()=>{if(room)room.leave().catch(()=>{});if(peer)try{peer.destroy()}catch(e){}},250);}};
     dial();relay().catch(()=>{});
     if(!await Promise.race([met,new Promise(r=>setTimeout(()=>r(false),16000))])){self.close();return null;}
-    awake(true);return self;
+    lit=true;awake(true);return self;
   }
   return {me,host,join};
 })();
