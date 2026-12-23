@@ -37,7 +37,7 @@ button:disabled{opacity:.5}
 #wherP{min-height:2.6em}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
 .seg{display:flex;background:var(--deep);border-radius:16px;padding:4px;color:#fff}
-.seg button{background:none;padding:4px 14px}.seg .on{background:#fff;color:var(--ink)}
+.seg button{background:none;padding:4px 14px}.lims{max-width:100%}.lims button{padding:4px clamp(7px,2.9vw,14px)}.seg .on{background:#fff;color:var(--ink)}
 #go{position:sticky;bottom:0;z-index:2;width:100%;border:4px solid #fff}
 </style>
 <div id="menu" class="screen"><div class="in">
@@ -297,8 +297,10 @@ const DRYC='#a08c6e',IVORY='#f5e9d0',GOLD='#f2a516',TIERS=4;
 let S=null,tvOn=null;const LEN=180;/* tvOn: the other team's kitchen, while it is being drawn on the little TV */
 /* seconds that finished work may wait for somebody to reach the next station. The clock runs only while the item is
    waiting and that station could be working on it; small crews get longer because they have further to run */
-const LIMITS={relaxed:22,normal:15,tight:10},FEW=[1.6,1.35,1.15,1,1,1];
-const limit=()=>(LIMITS[lim]||30)*(S?FEW[clamp(S.n,1,6)-1]:1);
+const LIMITS={relaxed:22,normal:15,tight:10,melt:10},FEW=[1.6,1.35,1.15,1,1,1];
+/* Meltdown grows with the number of people playing: half as hard again as Frantic for one, twice as hard for six. Computer cooks do not count */
+const folk=()=>mode==='pad'?num(last1&&last1.pn,1,6,1)|0:mode==='tv'?clamp(players(),1,6):1,heatUp=n=>1.5+.1*(n-1);
+const limit=()=>(LIMITS[lim]||30)*(S?FEW[clamp(S.n,1,6)-1]:1)/(lim==='melt'?heatUp(folk()):1);
 const dryT=()=>limit()*1.5;/* fondant keeps half as long again as batter and cake */
 function addOrder(){const o=S.orders.length,n=TIERS,i0=S.T.length;S.orders.push({i0,n,done:false});
  for(let i=0;i<n;i++)S.T.push({k:i0+i,o,i,shape:'fin'+i,hue:IVORY,coat:IVORY,base:'none',fond:'none',age:0,fresh:1,clock:false,pts:outline('fin'+i),x:0,q:{}})}
@@ -360,7 +362,7 @@ function left(r){{const t=junkAt(r);if(t)return t.jk===4?-3:-2}const j=S.jobs[r]
 /* how urgent a waiting station is: 0 when the food has just arrived, 1 when it is about to spoil */
 function rush(r){if(!needs(r)||junkAt(r))return 0;const j=S.jobs[r],t=j?j.t:find(r);if(!t)return 0;return r===5||r===1?clamp(t.age/limit(),0,1):r===3||r===2?clamp(1-t.fresh,0,1):0}
 /* the last six seconds of the most urgent station: dive alarm */
-const ALARM=()=>Math.min(6,Math.ceil(limit()*.4));
+const ALARM=()=>clamp(Math.ceil(limit()*.4),3,6);
 function crisis(){if(tvOn||!S||S.over||S.ready>0||mode==='pad')return null;let b=null;for(let i=0;i<ROLES.length;i++){const u=rush(i);if(u>.5&&left(i)<=ALARM()&&(!b||u>b.u))b={r:i,u,L:left(i)}}return b}
 const leftAt=r=>mode==='pad'?(last1&&Array.isArray(last1.lf)?num(last1.lf[r],-3,999,-1):-1):left(r);
 function fx(s,x,y,c){S.fx.push({s,x,y,c,t:0})}
@@ -690,9 +692,9 @@ let demoS=null;
 const keys={};addEventListener('keydown',e=>{if(e.key==='ArrowLeft')keys.l=1;if(e.key==='ArrowRight')keys.r=1;if(e.key==='ArrowDown')keys.d=1});addEventListener('keyup',e=>{if(e.key==='ArrowLeft')keys.l=0;if(e.key==='ArrowRight')keys.r=0;if(e.key==='ArrowDown')keys.d=0});
 const pos=e=>{const b=wk.getBoundingClientRect();ptr.x=(e.clientX-b.left-view.x)/view.s;ptr.y=(e.clientY-b.top-view.y)/view.s};let pid=null;
 /* what each difficulty changes besides spoil times: oven speed once perfect, stirring speed that splashes, fondant pushes lost */
-const HARD={relaxed:{oven:1.4,splash:19,back:1,say:'More time for everything, and gentle mistakes.'},normal:{oven:3,splash:16.5,back:2,say:'A brisk kitchen. The oven races once a cake is perfect.'},tight:{oven:4.5,heat:.25,splash:14.5,back:3,say:'Everything is faster, and the oven runs hot and cold. Expect fires!'}},LEVELS=Object.keys(HARD);
+const HARD={relaxed:{oven:1.4,splash:19,back:1,say:'More time for everything, and gentle mistakes.'},normal:{oven:3,splash:16.5,back:2,say:'A brisk kitchen. The oven races once a cake is perfect.'},tight:{oven:4.5,heat:.25,splash:14.5,back:3,say:'Everything is faster, and the oven runs hot and cold. Expect fires!'},melt:{say:'Up to twice as hard as Frantic. The more people play, the harder it gets!'}},LEVELS=Object.keys(HARD);
 /* a phone follows whatever the big screen chose */
-function hard(){return HARD[mode==='pad'?LEVELS[num(last1&&last1.lv,0,2,1)|0]:lim]||HARD.normal}
+function hard(){const l=mode==='pad'?LEVELS[num(last1&&last1.lv,0,3,1)|0]:lim;if(l==='melt'){const k=heatUp(folk());return{oven:4.5*k,heat:.4,splash:18.5-4*k,back:Math.round(3*k)}}return HARD[l]||HARD.normal}
 const live=()=>G&&!paused&&!(G.end>0);
 wk.addEventListener('pointermove',e=>{if(e.pointerId!==pid||!ptr.d||!live()||!S.jobs[me]&&!G.leave||G.idle)return;if(Math.hypot(e.clientX-actX,e.clientY-actY)>2){actX=e.clientX;actY=e.clientY;actT=performance.now()}});
 wk.addEventListener('pointerdown',e=>{if(pid!=null)return;pid=e.pointerId;try{wk.setPointerCapture(pid)}catch(_){}pos(e);ptr.d=true;ptr.sx=ptr.x;ptr.sy=ptr.y;ptr.g=G;still=0;if(live()&&G.press)G.press()});
@@ -702,7 +704,7 @@ wk.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;for(const q of
 const lift=e=>{if(e.pointerId!==pid)return;pid=null;if(live()&&G.drop&&ptr.g===G)G.drop();ptr.d=false;still=0};wk.addEventListener('pointerup',lift);wk.addEventListener('pointercancel',lift);
 
 /* ---------- screens ---------- */
-function limUI(){document.querySelectorAll('.lims').forEach(b=>{b.textContent='';for(const k in LIMITS){const x=document.createElement('button');x.textContent={relaxed:'Relaxed',normal:'Normal',tight:'Frantic'}[k];x.dataset.v=k;x.className=k===lim?'on':'';x.setAttribute('aria-pressed',k===lim);x.onclick=()=>{lim=k;if(mode==='solo')save();else try{localStorage.setItem('mkitchen_lim',k)}catch(e){}limUI()};b.append(x)}});document.querySelectorAll('.limP').forEach(p=>p.textContent=`${HARD[lim].say} Food spoils after ${LIMITS[lim]} seconds, fondant after ${Math.round(LIMITS[lim]*1.5)}.`)}
+function limUI(){document.querySelectorAll('.lims').forEach(b=>{b.textContent='';for(const k in LIMITS){const x=document.createElement('button');x.textContent={relaxed:'Relaxed',normal:'Normal',tight:'Frantic',melt:'Meltdown'}[k];x.dataset.v=k;x.className=k===lim?'on':'';x.setAttribute('aria-pressed',k===lim);x.onclick=()=>{lim=k;if(mode==='solo')save();else try{localStorage.setItem('mkitchen_lim',k)}catch(e){}limUI()};b.append(x)}});document.querySelectorAll('.limP').forEach(p=>p.textContent=lim==='melt'?`${HARD.melt.say} With six players, food spoils after 5 seconds and fondant after 8.`:`${HARD[lim].say} Food spoils after ${LIMITS[lim]} seconds, fondant after ${Math.round(LIMITS[lim]*1.5)}.`)}
 function staffUI(){limUI();document.querySelectorAll('.stf').forEach(b=>{b.textContent='';for(let n=1;n<=6;n++){const x=document.createElement('button');x.textContent=n===1?(mode==='tv'?'Just us':'Just me'):n;x.className=n===staff?'on':'';x.setAttribute('aria-pressed',n===staff);x.onclick=()=>{staff=n;if(mode==='solo')save();else try{localStorage.setItem('mkitchen_staff',n)}catch(e){}staffUI()};b.append(x)}});
  $('#stfP').textContent=staff===1?'No computer cooks. Up to six phones, and everyone can change stations during the game.':`Computer cooks join until there are ${staff} in the kitchen. Everyone can change stations during the game.`}
 function cooksUI(){staffUI();cast(myP,myK);whoGrid($('#who'),myK,[],k=>{myK=k;save();beep(500,.06);cooksUI()});
@@ -870,7 +872,7 @@ function tag(g,i,x,y,w,r){const p=phoneOf(i),on=p&&p.quiet<AWAY,s=nameAt(i)||(p?
  const j=S.jobs[i];if(j){const q=Math.min(1,j.at/j.dur);box(g,x-r,y+z*1.75,r*2,8,4,'#0e1f45');box(g,x-r+1,y+z*1.75+1,Math.max(6,(r*2-2)*q),6,3,'#ffd766')}}
 function news(){if(mode!=='tv'||!net)return;const m={role:'host',ph:!S||phase==='lobby'?'lobby':S.over?'end':paused?'pause':'play',who:{},nm:ROLES.map((_,i)=>nameAt(i)),need:S&&!S.over?ORDER.filter(needs):[]};
  m.ck={};for(const[id,s]of seats){m.who[id]=s.r;if(s.k>=0)m.ck[id]=s.k}
- if(S&&m.ph!=='lobby'){const r2=v=>Math.round(v*100)/100,o=S.orders[S.cur],i0=o?o.i0:0;Object.assign(m,{t:r2(S.t),sc:S.score,ck:S.cakes,rd:r2(Math.max(0,S.ready)),out:r2(S.out),cur:S.cur,j:S.jobs.map(j=>j&&[j.id,j.t.k,j.trash?2:j.redo?1:0,j.trash?j.t.jk:0]),lf:ROLES.map((_,i)=>needs(i)?left(i):-1),lm:Math.round(limit()),lv:LEVELS.indexOf(lim),
+ if(S&&m.ph!=='lobby'){const r2=v=>Math.round(v*100)/100,o=S.orders[S.cur],i0=o?o.i0:0;Object.assign(m,{t:r2(S.t),sc:S.score,ck:S.cakes,rd:r2(Math.max(0,S.ready)),out:r2(S.out),cur:S.cur,j:S.jobs.map(j=>j&&[j.id,j.t.k,j.trash?2:j.redo?1:0,j.trash?j.t.jk:0]),lf:ROLES.map((_,i)=>needs(i)?left(i):-1),lm:Math.round(limit()),lv:LEVELS.indexOf(lim),pn:folk(),
   T:S.T.slice(i0,i0+TIERS*2).map(t=>[t.k,BASE.indexOf(t.base),FOND.indexOf(t.fond),r2(t.fresh),t.clock?1:0,r2(t.x),t.fond!=='none'&&t.pts!==outline(t.shape)?pack(t.pts):0,t.fond==='done'&&t.crook?t.crook.map(v=>Math.round((v||0)*100)):0,r2(t.bk||0)])})}
  if(shoutM&&performance.now()-shoutAt<4000)m.hp=shoutM;
  if(vs){if(S&&S.over&&vs.told)m.win=vsWin();m.xk=theirPairs();m.tm=vs.team;if(vs.team===0){waitPicks();if(m.ph==='lobby'||m.ph==='end')m.tc=[seats.size,redCount()];else m.tc=[players(),redCount()];if(m.ph==='lobby')for(const[id,k]of vs.rk)m.ck[id]=k;if(rivalUp()&&/^[A-Z]{4}$/.test(vs.d.v.code||''))m.rc=vs.d.v.code}else{m.bc=vs.bc;if(vs.d&&Array.isArray(vs.d.tc))m.tc=vs.d.tc}m.v=vsWord()}
@@ -1000,6 +1002,6 @@ $('#padH').onclick=()=>{const b=$('#padH');if(!S||paused||me<0||S.ready>0||b.dis
 
 newGame();S.orders.length=1;demoS=S;S=null;cooksUI();if(chefs.is3D)chefs.ready.then(()=>{if(mode==='solo'&&!$('#menu').hidden)cooksUI();uiK='';if(mode==='tv')seatsUI()});requestAnimationFrame(loop);
 {const get=k=>{try{return(new URLSearchParams(location.search).get(k)||'').toUpperCase().replace(/[^A-Z]/g,'')}catch(e){return''}},c=get('code'),d=get('red');if(c.length===4)joinScreen(c);else if(d.length===4)vsScreen(d)}
-window.__k={get vs(){return vs},rivalUp,get lod(){return lod},working,doing,crew,seats,get chefs(){return chefs},K,crisis,cues,beat,limit,left,rush,find,needs,get S(){return S},get at(){return at},get G(){return G},get me(){return me},get mode(){return mode},get net(){return net},get doneId(){return doneId},finish,set me(v){me=v},step,newGame,view,setPaused(v){paused=v}};
+window.__k={hard,folk,get vs(){return vs},rivalUp,get lod(){return lod},working,doing,crew,seats,get chefs(){return chefs},K,crisis,cues,beat,limit,left,rush,find,needs,get S(){return S},get at(){return at},get G(){return G},get me(){return me},get mode(){return mode},get net(){return net},get doneId(){return doneId},finish,set me(v){me=v},step,newGame,view,setPaused(v){paused=v}};
 }
 </script></body></html>
