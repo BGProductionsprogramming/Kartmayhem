@@ -37,7 +37,7 @@ button:disabled{opacity:.5}
 #wherP{min-height:2.6em}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
 .seg{display:flex;background:var(--deep);border-radius:16px;padding:4px;color:#fff}
-.seg button{background:none;padding:4px 14px}.lims{max-width:100%}.lims button{padding:4px clamp(7px,2.9vw,14px)}.seg .on{background:#fff;color:var(--ink)}
+.seg button{background:none;padding:4px 14px}.lims{max-width:100%;flex-wrap:wrap;justify-content:center}.lims button{padding:4px clamp(7px,2.9vw,14px)}.seg .on{background:#fff;color:var(--ink)}
 #go{position:sticky;bottom:0;z-index:2;width:100%;border:4px solid #fff}
 </style>
 <div id="menu" class="screen"><div class="in">
@@ -49,6 +49,7 @@ button:disabled{opacity:.5}
   <h2 class="q lil">Where do you start?</h2><div id="cooks"></div><p id="wherP"></p>
   <div id="stfT" style="color:#fff;font-weight:900">Cooks in the kitchen</div><div class="row"><div class="seg stf" role="group" aria-label="Cooks in the kitchen"></div></div>
   <div class="limT" style="color:#fff;font-weight:900">Difficulty</div><div class="seg lims" role="group" aria-label="Difficulty"></div><p class="limP"></p>
+  <div style="color:#fff;font-weight:900">Match length</div><div class="seg lens" role="group" aria-label="Match length"></div>
   <div class="row"><div class="seg" id="spd" role="group" aria-label="Computer cook speed"><button data-v="1.35">Calm crew</button><button data-v="1">Normal</button><button data-v=".75">Fast</button></div><div class="seg" id="hnd" role="group" aria-label="Which hand holds the knife"><button data-v="1">Right-handed</button><button data-v="-1">Left-handed</button></div></div>
   <div class="row"><button class="plain" id="hostB">Host on this big screen</button><button class="plain" id="joinB">Join with this phone</button></div>
   <div class="row"><button class="plain" id="vsB">Team vs team</button></div>
@@ -149,6 +150,7 @@ body[data-team] #game.tv #pts{margin-right:auto}body[data-team=red] #party #pGo{
   <div id="seats"></div>
   <p id="stfP"></p><div class="row"><div class="seg stf" role="group" aria-label="Cooks in the kitchen"></div></div>
   <div class="limT" style="color:#fff;font-weight:900">Difficulty</div><div class="seg lims" role="group" aria-label="Difficulty"></div><p class="limP"></p>
+  <div style="color:#fff;font-weight:900">Match length</div><div class="seg lens" role="group" aria-label="Match length"></div>
   <button class="big" id="pGo" disabled>Start cooking</button><button class="plain" id="pPh" hidden>Show the phone code again</button><button class="plain" id="pBack">Back to menu</button>
 </div></div>
 <div id="join" class="screen" hidden><div class="in">
@@ -164,7 +166,7 @@ body[data-team] #game.tv #pts{margin-right:auto}body[data-team=red] #party #pGo{
 <div id="red" style="position:fixed;inset:0;z-index:4;pointer-events:none;background:#e0142b;opacity:0"></div>
 <canvas id="splat" hidden style="position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none"></canvas>
 <div id="pause" class="screen" hidden><div class="in" style="padding-top:18vh"><h1 id="pauseT">Paused</h1><button class="big" id="resume">Keep cooking</button><button class="plain" id="mute">Sound: on</button><button class="plain" id="quit">Back to menu</button></div></div>
-<div id="end" class="screen" hidden><div class="in"><div id="vsEnd" hidden><strong class="lil"></strong><div><span class="b lil"></span><span class="r lil"></span></div><small></small></div><h1 id="endT"></h1><canvas id="stars" width="480" height="150" style="width:240px;height:75px"></canvas><p id="endP" style="font-size:19px"></p><p id="star" class="lil" style="font-size:22px;color:var(--butter)"></p><div id="rep"></div><button class="big" id="again">Cook again</button><button class="plain" id="back">Change stations</button></div></div>
+<div id="end" class="screen" hidden><div class="in"><div id="vsEnd" hidden><strong class="lil"></strong><div><span class="b lil"></span><span class="r lil"></span></div><small></small></div><h1 id="endT"></h1><canvas id="stars" width="480" height="150" style="width:240px;height:75px"></canvas><p id="endP" style="font-size:19px"></p><p id="star" class="lil" style="font-size:22px;color:var(--butter)"></p><div id="rep"></div><button class="big" id="again">Bake again</button><button class="plain" id="back">Change stations</button></div></div>
 <div id="ask" class="screen" hidden><div class="in"><h1>Close the game?</h1><p id="askP"></p><button class="big" id="askNo">Keep cooking</button><button class="plain" id="askMenu">Back to menu</button><button class="plain" id="askYes">Close game</button></div></div>
 <div id="closed" class="screen" hidden><div class="in"><h1>Kitchen closed</h1><p id="closedP"></p><button class="big" id="reopen">Play again</button></div></div>
 <div id="crop" class="screen" hidden><div class="in"><h1 style="font-size:34px">Fit the face</h1><p id="fitMsg" role="status" style="min-height:3em"></p><canvas id="cropC" width="560" height="560" style="width:280px;height:280px;border-radius:50%;border:6px solid var(--butter);background:#fff"></canvas><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:280px"><button class="plain" id="zO">Smaller</button><button class="plain" id="zI">Bigger</button><button class="plain" id="rL">Turn left</button><button class="plain" id="rR">Turn right</button></div><button class="plain" id="cropFit" hidden>Fit again</button><div class="row"><button class="big" id="cropOK">Use it</button><button class="plain" id="cropNo">Cancel</button></div></div></div>
@@ -250,7 +252,11 @@ const K={
  thud:p=>{tone(p,.6,130,.24,'sine',48);hiss(p,.25,500,.12,'lowpass');tone(p,.06,2500,.2,'sine',0,.04)},
  slip:p=>{tone(p,.25,620,.45,'sine',120);hiss(p,.4,350,.25,'lowpass',1,0,.42)},
  chime:p=>[1047,1319,1568].forEach((f,i)=>tone(p,.13,f,.4,'sine',0,i*.07)),
- order:()=>{bell(0,.3,2093);bell(0,.3,2093,.22);for(let i=0;i<34;i++)hiss(rnd(-.8,.8),rnd(.08,.2),rnd(1100,2300),.05,'bandpass',1.4,0,.5+i*.045+rnd(0,.05))},
+ order:()=>{bell(0,.3,2093);bell(0,.3,2093,.22);K.clap(3.4,.35)},
+ /* good-natured booing: a dozen low voices sliding down, not all together. At most one every four seconds */
+ boo:()=>{const now=performance.now();if(now-(K.booAt||-1e9)<4000)return;K.booAt=now;for(let i=0;i<12;i++){const f=rnd(150,290),a=rnd(0,.28),d=rnd(1,1.6),p=rnd(-.8,.8);tone(p,rnd(.05,.085),f*1.06,d,'triangle',f*.72,.35+a);tone(p,rnd(.012,.024),f*1.06,d,'sawtooth',f*.72,.35+a)}hiss(0,.05,420,1.4,'bandpass',1.2,260,.35)},
+ /* a room full of hands: swells, holds, then thins out, with a couple of whistles */
+ clap:(len=3.4,at=0,loud=1)=>{const n=Math.round(len*46);for(let i=0;i<n;i++){const k=i/n,v=Math.min(1,k*7)*(k<.6?1:(1-k)/.4);hiss(rnd(-.9,.9),rnd(.1,.3)*(.25+.75*v)*loud,rnd(900,2400),rnd(.03,.06),'bandpass',1.3,0,at+k*len+rnd(0,.06))}for(const w of[.7,1.5])tone(rnd(-.5,.5),.07*loud,1500,.28,'sine',2500,at+w)},
  pot:p=>{for(let i=0;i<7;i++)tone(p,.07,rnd(190,330),.09,'sine',rnd(420,620),i*rnd(.09,.16))},
  spoil:p=>{tone(p,.3,330,.3,'triangle',250);tone(p,.3,247,.5,'triangle',150,.28)},
  crack:(p,big)=>{const n=big?11:5;for(let i=0;i<n;i++){const a=i*(big?.045:.08)+rnd(0,.03);hiss(p,big?.5:.3,rnd(1500,3800),.03,'bandpass',2.5,0,a);tone(p,big?.16:.09,rnd(500,1100),.025,'square',0,a)}},
@@ -294,13 +300,13 @@ function poly(g,p,x,y,s,c,line){g.beginPath();p.forEach((q,i)=>i?g.lineTo(x+q[0]
 const DRYC='#a08c6e',IVORY='#f5e9d0',GOLD='#f2a516',TIERS=4;
 
 /* ---------- game state ---------- */
-let S=null,tvOn=null;const LEN=180;/* tvOn: the other team's kitchen, while it is being drawn on the little TV */
+let S=null,tvOn=null,LEN=180;const LENS=[180,300,420],lenSet=v=>{if(LENS.includes(+v))LEN=+v};/* tvOn: the other team's kitchen, while it is being drawn on the little TV */
 /* seconds that finished work may wait for somebody to reach the next station. The clock runs only while the item is
    waiting and that station could be working on it; small crews get longer because they have further to run */
-const LIMITS={relaxed:22,normal:15,tight:10,melt:10},FEW=[1.6,1.35,1.15,1,1,1];
-/* Meltdown grows with the number of people playing: half as hard again as Frantic for one, twice as hard for six. Computer cooks do not count */
-const folk=()=>mode==='pad'?num(last1&&last1.pn,1,6,1)|0:mode==='tv'?clamp(players(),1,6):1,heatUp=n=>1.5+.1*(n-1);
-const limit=()=>(LIMITS[lim]||30)*(S?FEW[clamp(S.n,1,6)-1]:1)/(lim==='melt'?heatUp(folk()):1);
+const LIMITS={relaxed:22,normal:15,tight:10,melt:10,mare:10},FEW=[1.6,1.35,1.15,1,1,1];
+/* Meltdown and Nightmare grow with the number of people playing: up to twice and three times as tight as Frantic for six. Computer cooks do not count */
+const folk=()=>mode==='pad'?num(last1&&last1.pn,1,6,1)|0:mode==='tv'?clamp(players(),1,6):1,heatUp=n=>lim==='mare'||mode==='pad'&&last1&&last1.lv===4?2.25+.15*(n-1):1.5+.1*(n-1);
+const limit=()=>(LIMITS[lim]||30)*(S?FEW[clamp(S.n,1,6)-1]:1)/(lim==='melt'||lim==='mare'?heatUp(folk()):1);
 const dryT=()=>limit()*1.5;/* fondant keeps half as long again as batter and cake */
 function addOrder(){const o=S.orders.length,n=TIERS,i0=S.T.length;S.orders.push({i0,n,done:false});
  for(let i=0;i<n;i++)S.T.push({k:i0+i,o,i,shape:'fin'+i,hue:IVORY,coat:IVORY,base:'none',fond:'none',age:0,fresh:1,clock:false,pts:outline('fin'+i),x:0,q:{}})}
@@ -337,12 +343,12 @@ function begin(r,t){const j={r,t,id:++jobN,at:0,dur:ROLES[r].dur*speed*rnd(.85,1
  if(r===3)t.fond='cutting';if(r===2)t.fond='gluing';S.jobs[r]=j;return j}
 /* speed: full marks at the station's target time, half marks at about twice that; only working time counts */
 const speedOf=(r,sec)=>clamp(1-(sec/ROLES[r].par-1)*.55,.15,1),overall=(q,s)=>q*.6+s*.4,letter=v=>v>=.94?'A+':v>=.86?'A':v>=.75?'B':v>=.62?'C':'D',GC={'A+':'#2f9e57',A:'#4fae5c',B:'#2f8fb8',C:'#e08a12',D:'#d8213f'};
-function finish(j,q){if(mode==='pad')return padDone(j,q);if(j.trash)return toss(j);const{r,t}=j;if(r===me)taught[r]++;q=clamp(q,.1,1);const sec=(j.hum||0)+j.at,sp=speedOf(r,sec),L=letter(overall(q,sp));t.q[r]=overall(q,sp)*.5+q*.5;const who=r===me&&mode==='solo'?myP:j.p??r;S.grades[who].push({q,s:sp,sec,r,mine:r===me});S.jobs[r]=null;if(mode==='tv'||r!==me){if(r===5&&!(mode==='tv'&&manned(5)))K.ding(PAN(5));K[DONE[r]](PAN(r))}fx(L,AT(r),.55,GC[L]);if(r===me)said(`${sec.toFixed(1)} s. Quality ${Math.round(q*100)}, speed ${Math.round(sp*100)}`);
+function finish(j,q){if(mode==='pad')return padDone(j,q);if(j.trash)return toss(j);const{r,t}=j;if(r===me)taught[r]++;q=clamp(q,.1,1);const sec=(j.hum||0)+j.at,sp=speedOf(r,sec),L=letter(overall(q,sp));t.q[r]=overall(q,sp)*.5+q*.5;const who=r===me&&mode==='solo'?myP:j.p??r;S.grades[who].push({q,s:sp,sec,r,mine:r===me});S.jobs[r]=null;if(mode==='tv'||r!==me){if(r===5&&!(mode==='tv'&&manned(5)))K.ding(PAN(5));K[DONE[r]](PAN(r))}fx(L,AT(r),.55,GC[L]);if(mode==='tv'&&q>=.9&&manned(r))fx(`${praise(WOW).slice(0,-1)}, ${nameAt(r)}!`,AT(r),.3,'#2f9e57');if(r===me)said(`${sec.toFixed(1)} s. Quality ${Math.round(q*100)}, speed ${Math.round(sp*100)}`);
  if(r===0)t.base='batter';if(r===5){t.base='baked';if(mode!=='pad'&&r!==me&&!j.far)t.bk=q<.77?(Math.random()<.5?-1:1)*rnd(.35,.7):0}if(r===1){t.base='stacked';if(r!==me)t.x=clamp(below(t)+(1-q)*rnd(-1.4,1.4),-1.25,1.25)}
  if(r===4){t.fond='sheet';if(!t.clock){t.fresh=1;t.clock=true}}
  if(r===3)t.fond='piece';if(r===2){t.fond='done';t.clock=false;t.lock=t.fresh;if(!t.crook){const k=Array.from({length:5},()=>Math.random()<.4?0:rnd(-1,1)*(1-q)*1.3);t.crook=Array.from({length:13},(_,i)=>k[Math.floor(i*5/13)])}const p=Math.round([0,1,2,3,4,5].reduce((a,k)=>a+t.q[k],0)/6*100);S.score+=p;fx('+'+p,.5,.6);hudUI()}
  const o=S.orders[S.cur],ts=S.T.slice(o.i0,o.i0+o.n);
- if(!o.done&&ts.every(x=>x.fond==='done')){o.done=true;S.score+=100;S.cakes++;S.out=2.6;fx('Cake out! +100',.5,.42);happy();K.order();hudUI()}}
+ if(!o.done&&ts.every(x=>x.fond==='done')){o.done=true;S.score+=100;S.cakes++;S.out=2.6;fx(praise(['Awesome cake! +100','Beautiful cake! +100','What a cake! +100','Bravo, bakers! +100']),.5,.42);happy();K.order();hudUI()}}
 function cpuQ(r,t){let q=rnd(.68,.96);if((r===2||r===3)&&t.fresh<.4)q-=.18;return q}
 /* only what went bad is lost: batter or cake means that one layer is mixed again; fondant means that one piece is kneaded again */
 function spoil(t,r){const j=S.jobs[r];if(j&&j.t===t){S.jobs[r]=null;if(r===me)G=null}
@@ -351,7 +357,7 @@ function spoil(t,r){const j=S.jobs[r];if(j&&j.t===t){S.jobs[r]=null;if(r===me)G=
 /* a cake left in too long: it burns until somebody sprays it, and is only fit for the bin. jk 4: on fire, 5: put out */
 function ignite(t){const j=S.jobs[5];if(j&&j.t===t){S.jobs[5]=null;if(me===5)G=null}t.base='junk';t.js=5;t.jk=4;t.age=0;fx('FIRE!',AT(5),.42,'#e0341f');K.fire(PAN(5));news()}
 const burning=()=>S&&S.T.find(t=>t&&t.base==='junk'&&t.js===5&&t.jk===4);
-function toss(j){const{r,t}=j;S.jobs[r]=null;S.tossed++;S.fly.push({r,k:t.jk,t:0});if(r===5||r===1){t.base='none';t.age=0;t.bk=0;t.x=0}else{t.fond='none';t.fresh=1;t.clock=false;t.pts=outline(t.shape);t.crook=null}
+function toss(j){const{r,t}=j;S.jobs[r]=null;S.tossed++;K.boo();fx('Boo!',AT(r),.3,'#d8213f');S.fly.push({r,k:t.jk,t:0});if(r===5||r===1){t.base='none';t.age=0;t.bk=0;t.x=0}else{t.fond='none';t.fresh=1;t.clock=false;t.pts=outline(t.shape);t.crook=null}
  fx('In the trash',AT(r),.5,'#6b4a26');setTimeout(()=>K.trash(.3),350)}
 function clocks(dt){const L=limit(),here=r=>at.includes(r);ROLES.forEach((_,r)=>{const u=rush(r);S.ph[r]=(S.ph[r]+dt*(1+u*u*8))%1000});
  for(const r of[5,1]){const j=S.jobs[r];if(j&&j.trash)continue;let t=null,k=1;if(j){t=j.t;if(here(r))k=.5}else t=find(r);if(!t||t.base==='junk')continue;t.age+=dt*k;if(t.age>=L)spoil(t,r)}
@@ -388,7 +394,10 @@ let G=null,ptr={d:false,x:0,y:0,px:0,py:0};
 let actT=-1e9,actX=0,actY=0,actWas=false;const doing=()=>performance.now()-actT<320;
 /* is station r being worked right now? Players: only while they touch. Computer cooks: whenever they have a job */
 function working(r){if(tvOn)return!!(tvOn.bz>>r&1);if(!S||!S.jobs[r]||S.ready>0)return false;if(mode==='tv'){const p=phoneOf(r);if(p&&p.quiet<AWAY){const s=seats.get(p.id);return !!s.act&&p.quiet<1300}return true}return r===me?doing():true}
-function grade(q){return q>=.9?'Perfect!':q>=.72?'Nice!':q>=.5?'It\'ll do':'Yikes'}
+/* praise, never the same word twice running; three great jobs in a row earn something special */
+const WOW=['Awesome!','Perfect!','Amazing!','Fantastic!','Beautiful!','Superstar!','Brilliant!','Wow!'],GOOD=['Nice!','Great job!','Well done!','Good work!'];let lastW='',row=0;
+function praise(L){let w;do w=L[Math.random()*L.length|0];while(w===lastW);return lastW=w}
+function grade(q){row=q>=.9?row+1:0;return row&&row%3===0?(row>3?'Unstoppable!':'3 in a row!'):q>=.9?praise(WOW):q>=.72?praise(GOOD):q>=.5?'It\'ll do':'Yikes'}
 let popT;function pop(s){const e=$('#pop');e.textContent=s;e.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>e.classList.remove('on'),650)}
 function win(j,q){pop(grade(q));q>=.72?happy():beep(330,.2);finish(j,q);G.end=.55}
 /* finished item: flick it up to the next cook */
@@ -453,11 +462,11 @@ function drawMess(dt){if(mess.t>=3)return;mess.t+=dt;const c=$('#splat');if(mess
    g.save();g.translate(l.x,y);g.rotate(l.a);g.scale(q,q*(1+Math.min(.22,len/h)));if(pass<2){g.lineWidth=[18,9][pass]*z/110;g.strokeText(l.c,0,0)}else g.fillText(l.c,0,0);g.restore()});
  g.globalAlpha=1}
 /* the oven: pan in, wait for the green, cake out */
-function ovenG(j){const t=j.t,TY=126;let inn=false,x=0,y=TY,held=false,p=0,dr=0,shut=0;const spd=rnd(.165,.19),A=.52,Z=.82;let ding=false,early=0;
+function ovenG(j){const t=j.t,TY=126;let inn=false,x=0,y=TY,held=false,p=0,dr=0,shut=0;const spd=rnd(.165,.19),A=hard().roam?rnd(.36,.68):.52,Z=A+.3;let ding=false,early=0;
  /* an uneven oven: on Frantic it drifts a little hotter and cooler, differently for every cake */
  const h1=rnd(0,TAU),h2=rnd(0,TAU),w1=rnd(1.7,2.5),w2=rnd(3.2,4.4);let clock=0,heat=0;
  /* any time after the first moments: early is gooey, late is overbaked, the middle of the green is best */
- const take=()=>{if(p<.16){early=1.2;pop('It just went in!');return}const raw=p<A,over=p>Z,q=raw?.3+.42*(p/A)**2:over?.78-.45*(p-Z)/(1-Z):1-.3*Math.max(0,Math.abs(p-(A+Z)/2)/((Z-A)/2)-.5);
+ const take=()=>{if(p<.16){early=1.2;pop('It just went in!');return}const raw=p<A,over=p>Z,q=raw?.3+.42*(p/A)**2:over?.78-.45*(p-Z)/Math.max(.02,1-Z):1-.3*Math.max(0,Math.abs(p-(A+Z)/2)/((Z-A)/2)-.5);
   t.bk=raw?-clamp((A-p)/.25+.25,.3,1):over?clamp((p-Z)/.14+.3,.35,1):0;cue('door');send(j,clamp(q,.2,1),1,g=>tierArt(g,170,74,t,true));if(raw)pop('Too gooey!');else if(over)pop('Overbaked!')};
  return{get msg(){return!inn?(held&&y<48?'Now let go':'Slide the pan up into the oven'):p<A?'Watch the arrow':p<=Z?'Now! Take it out':'Hurry! It\'s burning'},
   get sub(){return!inn?(held?'Let go when it\'s inside':'Put your finger on the pan and push it up'):p<A?'Tap when it reaches green. It speeds up there!':'Tap the oven, or slide the cake down'},
@@ -476,15 +485,15 @@ function ovenG(j){const t=j.t,TY=126;let inn=false,x=0,y=TY,held=false,p=0,dr=0,
 
 /* one red flash that fades; never a strobe */
 function redFlash(){const e=$('#red');e.style.transition='none';e.style.opacity=.34;void e.offsetWidth;e.style.transition='opacity .65s ease-out';e.style.opacity=0}
-function kneadG(j){const t=j.t;let soft=j.redo?.5:0,dir=0,sq=0,n=0,good=0,bad=0,hurt=0;
- const next=()=>{dir=(dir+2+(Math.random()*3|0))%8};next();
- return{demo:k=>[Math.cos(dir*TAU/8)*95*k,20+Math.sin(dir*TAU/8)*95*k],get msg(){return bad>0?'Wrong way!':j.redo?'Rescue! Push the stiff fondant soft again':'Push the way the arrow points'},get sub(){return bad>0?`That sets you back ${hard().back} ${hard().back===1?'push':'pushes'}`:'Slide your finger along the arrow, then lift'},
+function kneadG(j){const t=j.t;let soft=j.redo?.5:0,dir=0,lie=false,sq=0,n=0,good=0,bad=0,hurt=0;
+ const next=()=>{dir=(dir+2+(Math.random()*3|0))%8;/* a red arrow points the opposite way */lie=n>0&&Math.random()<(hard().trick||0)};next();
+ return{demo:k=>[Math.cos(dir*TAU/8)*95*k,20+Math.sin(dir*TAU/8)*95*k],get msg(){return bad>0?'Wrong way!':lie?'Red arrow! Push the OTHER way':j.redo?'Rescue! Push the stiff fondant soft again':'Push the way the arrow points'},get sub(){return bad>0?`That sets you back ${hard().back} ${hard().back===1?'push':'pushes'}`:lie?'It is trying to trick you':'Slide your finger along the arrow, then lift'},get lie(){return lie},
   drop(){const dx=ptr.x-ptr.sx,dy=ptr.y-ptr.sy,l=Math.hypot(dx,dy);if(l<40)return;const c=Math.cos(Math.atan2(dy,dx)-dir*TAU/8);n++;if(c<.6){bad=1.5;hurt=1;soft=Math.max(0,soft-.125*hard().back);sq=0;cue('buzz');redFlash();return}const ok=c>.75;if(ok)good++;soft+=ok?.125:.05;sq=1;feel(ok?'good':'tap');beep(ok?260+soft*200:150,.12,'sine',.15,ok?200:90);next();if(soft>=1)G=roll(clamp(.4+good/n*.6,0,1))},
   up(dt){sq=Math.max(0,sq-dt*4);bad=Math.max(0,bad-dt);hurt=Math.max(0,hurt-dt/1.1)},
   draw(g,tm){box(g,-165,-105,330,250,26,'#d99a5b');for(let i=0;i<5;i++)box(g,-155,-88+i*48,310,3,1,'#c4823f');const a=dir*TAU/8;g.save();g.translate(0,20);ell(g,7,12,108,86,'rgba(80,30,10,.25)');g.rotate(a);g.scale(1+sq*.14,1-sq*.12);const c=mix(mix(t.hue,'#a3917a',.6),t.hue,clamp(soft,0,1));
     const dough=new Path2D();g.fillStyle=c;for(let i=0;i<=40;i++){const b=i/40*TAU,r=92+Math.sin(b*3+1)*7*(1-soft)+Math.sin(b*7)*6*(1-soft);dough.lineTo(Math.cos(b)*r*1.08,Math.sin(b)*r*.9)}g.fill(dough);ell(g,-26,-28,40,18,mix(c,'#ffffff',.35));
     g.clip(dough);g.rotate(-a);cracks(g,0,0,88,78,clamp(1-soft,0,1)*.9,hurt);g.restore();
-    const o=((tm*1.6)%1)*34;g.save();g.translate(0,20);g.rotate(a);g.fillStyle='#fff';g.strokeStyle='#12306b';g.lineWidth=5;g.lineJoin='round';g.beginPath();g.moveTo(-42+o,-12);g.lineTo(16+o,-12);g.lineTo(16+o,-32);g.lineTo(58+o,0);g.lineTo(16+o,32);g.lineTo(16+o,12);g.lineTo(-42+o,12);g.closePath();g.stroke();g.fill();g.restore();bar(g,soft,155,GOLD,'Softness')}};
+    const o=((tm*1.6)%1)*34;g.save();g.translate(0,20);g.rotate(lie?a+Math.PI:a);g.fillStyle=lie?'#e3152d':'#fff';g.strokeStyle=lie?'#fff':'#12306b';g.lineWidth=5;g.lineJoin='round';g.beginPath();g.moveTo(-42+o,-12);g.lineTo(16+o,-12);g.lineTo(16+o,-32);g.lineTo(58+o,0);g.lineTo(16+o,32);g.lineTo(16+o,12);g.lineTo(-42+o,12);g.closePath();g.stroke();g.fill();g.restore();bar(g,soft,155,GOLD,'Softness')}};
  function roll(q1){const B=[0,0,0,0,0,0];let y=-90;return{msg:'Roll up and down',sub:'Keep going until the whole sheet is flat',demo:k=>[0,Math.sin(k*TAU*1.5)*95],
   press(){y=clamp(ptr.y,-108,120)},
   move(){const ny=clamp(ptr.y,-108,120),d=Math.abs(ny-y);if(d){for(let k=0;k<B.length;k++){const c=-85+k*38;if(Math.abs((y+ny)/2-c)<20+d/2)B[k]+=Math.min(d,38)/38*.3}if(Math.random()<.12)beep(130,.05,'sine',.1)}y=ny;
@@ -523,7 +532,7 @@ const below=t=>t.i&&S.T[t.k-1]?S.T[t.k-1].x:0,lean=t=>{const d=(t.x-below(t))*60
 function seat(g,t,x,y,h,draw){g.save();g.translate(x,y+h/2);g.rotate(lean(t));g.translate(0,-h/2);draw();g.restore()}
 function stackG(j){const t=j.t,o=S.orders[t.o],low=S.T.slice(o.i0,t.k),W=SW[t.i]*BARE,cx=low.length?clamp(low[low.length-1].x*60,-75,75):0;let x=cx+rnd(-30,30),v=0,h=0,ph=rnd(0,9),want=0,x0=0,slips=0,tm=0;
  return{get x(){return x-cx},get v(){return v},msg:'Slide left or right',sub:'Keep the cake between the dashed lines',demo:k=>[lerp(0,(cx-x)/1.15,Math.min(1,k*1.6)),70],press(){x0=want=x},
-  up(dt){tm+=dt;const fast=ptr.d?clamp((ptr.y-ptr.sy-25)/80,0,1):keys.d?1:0,wob=(Math.sin(tm*1.9+ph)*190+Math.sin(tm*3.7+ph*2)*90)*(1+fast*2.2),held=ptr.d||keys.l||keys.r;
+  up(dt){tm+=dt;const fast=ptr.d?clamp((ptr.y-ptr.sy-25)/80,0,1):keys.d?1:0,wob=(hard().sway||1)*(Math.sin(tm*1.9+ph)*190+Math.sin(tm*3.7+ph*2)*90)*(1+fast*2.2),held=ptr.d||keys.l||keys.r;
    if(ptr.d)want=clamp(x0+(ptr.x-ptr.sx)*1.15,-135,135);else if(held)want=clamp(want+((keys.r?1:0)-(keys.l?1:0))*130*dt,-135,135);else want=x;
    v+=(held?(want-x)*30+wob:wob*.3+(x-cx)*.5)*dt;v*=Math.exp(-dt*(held?6.5:2));x+=v*dt;h+=dt/(Math.abs(x-cx)<48?5.8:16)*(1+fast*1.1);
    const off=Math.abs(x-cx),again=()=>{slips++;cue('slip');pop('It slid off!');x=want=cx;x0=cx;if(ptr.d)ptr.sx=ptr.x;v=0;h=Math.max(0,h-.6)};
@@ -543,7 +552,7 @@ function glueG(j){const t=j.t,C=7,Rw=4,A=Array(C*Rw).fill(0);let lx,ly;const px=
   draw(g){body(g);A.forEach((v,i)=>{if(v>0)disc(g,px(i),py(i),17+Math.min(v,2)*4,'rgba(255,255,255,.75)')});A.forEach((v,i)=>{if(v<=0)disc(g,px(i),py(i),7,'#8a3fa0')});
    const x=ptr.d?ptr.x:120,y=ptr.d?ptr.y:-60;g.save();g.translate(x,y);g.rotate(.6);box(g,-13,-22,26,28,6,'#f5e0b8');box(g,-14,-36,28,16,3,'#9ba3a8');box(g,-8,-100,16,66,8,'#8a3fa0');g.restore()}};
  /* drag a fin from the tray to an outline. Each one fills a fifth of the tier; dropping it off-centre leaves it leaning */
- function place(q1){const M=5,W=300,CYY=2,TY=142,set=Array(M).fill(null),X=i=>Math.sin((-1+2*(i+.5)/M)*1.5)*132,easy=t.fresh<.42?6:10;let held=null,back=null,t0=0;
+ function place(q1){const M=5,W=300,CYY=2,TY=142,set=Array(M).fill(null),X=i=>Math.sin((-1+2*(i+.5)/M)*1.5)*132,easy=Math.min(hard().aim||10,t.fresh<.42?6:10);let held=null,back=null,t0=0;
   const spot=()=>{let b=-1,d=34;for(let i=0;i<M;i++)if(set[i]===null&&Math.abs(X(i)-held.x)<d){d=Math.abs(X(i)-held.x);b=i}return b>=0&&Math.abs(held.y-CYY)<88?{i:b,off:held.x-X(b)}:null};
   const done=()=>{const e=set.reduce((a,c)=>a+Math.abs(c),0)/M/.42;t.crook=Array.from({length:13},(_,k)=>set[Math.floor(k*M/13)]);win(j,q1*.4+.6*clamp(1.02-e*.95,.25,1)-(t.fresh<.3?.08:0))};
   const follow=()=>{held.x=ptr.x;held.y=ptr.y-46};
@@ -692,9 +701,9 @@ let demoS=null;
 const keys={};addEventListener('keydown',e=>{if(e.key==='ArrowLeft')keys.l=1;if(e.key==='ArrowRight')keys.r=1;if(e.key==='ArrowDown')keys.d=1});addEventListener('keyup',e=>{if(e.key==='ArrowLeft')keys.l=0;if(e.key==='ArrowRight')keys.r=0;if(e.key==='ArrowDown')keys.d=0});
 const pos=e=>{const b=wk.getBoundingClientRect();ptr.x=(e.clientX-b.left-view.x)/view.s;ptr.y=(e.clientY-b.top-view.y)/view.s};let pid=null;
 /* what each difficulty changes besides spoil times: oven speed once perfect, stirring speed that splashes, fondant pushes lost */
-const HARD={relaxed:{oven:1.4,splash:19,back:1,say:'More time for everything, and gentle mistakes.'},normal:{oven:3,splash:16.5,back:2,say:'A brisk kitchen. The oven races once a cake is perfect.'},tight:{oven:4.5,heat:.25,splash:14.5,back:3,say:'Everything is faster, and the oven runs hot and cold. Expect fires!'},melt:{say:'Up to twice as hard as Frantic. The more people play, the harder it gets!'}},LEVELS=Object.keys(HARD);
+const HARD={relaxed:{oven:1.4,splash:19,back:1,say:'More time for everything, and gentle mistakes.'},normal:{oven:3,splash:16.5,back:2,say:'A brisk kitchen. The oven races once a cake is perfect.'},tight:{oven:4.5,heat:.25,splash:14.5,back:3,say:'Everything is faster, and the oven runs hot and cold. Expect fires!'},melt:{say:'Up to twice as hard as Frantic. The more people play, the harder it gets!'},mare:{say:'Harder than Meltdown, with dirty tricks. PERFECT moves around, red arrows lie, and the layers wobble. Good luck!'}},LEVELS=Object.keys(HARD);
 /* a phone follows whatever the big screen chose */
-function hard(){const l=mode==='pad'?LEVELS[num(last1&&last1.lv,0,3,1)|0]:lim;if(l==='melt'){const k=heatUp(folk());return{oven:4.5*k,heat:.4,splash:18.5-4*k,back:Math.round(3*k)}}return HARD[l]||HARD.normal}
+function hard(){const l=mode==='pad'?LEVELS[num(last1&&last1.lv,0,4,1)|0]:lim;if(l==='melt'){const k=heatUp(folk());return{oven:4.5*k,heat:.4,splash:18.5-4*k,back:Math.round(3*k)}}if(l==='mare'){const n=folk();return{oven:9+.3*(n-1),heat:.45,splash:11-.2*(n-1),back:8,roam:1,trick:.35,sway:1.6+.08*(n-1),aim:5}}return HARD[l]||HARD.normal}
 const live=()=>G&&!paused&&!(G.end>0);
 wk.addEventListener('pointermove',e=>{if(e.pointerId!==pid||!ptr.d||!live()||!S.jobs[me]&&!G.leave||G.idle)return;if(Math.hypot(e.clientX-actX,e.clientY-actY)>2){actX=e.clientX;actY=e.clientY;actT=performance.now()}});
 wk.addEventListener('pointerdown',e=>{if(pid!=null)return;pid=e.pointerId;try{wk.setPointerCapture(pid)}catch(_){}pos(e);ptr.d=true;ptr.sx=ptr.x;ptr.sy=ptr.y;ptr.g=G;still=0;if(live()&&G.press)G.press()});
@@ -704,7 +713,9 @@ wk.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;for(const q of
 const lift=e=>{if(e.pointerId!==pid)return;pid=null;if(live()&&G.drop&&ptr.g===G)G.drop();ptr.d=false;still=0};wk.addEventListener('pointerup',lift);wk.addEventListener('pointercancel',lift);
 
 /* ---------- screens ---------- */
-function limUI(){document.querySelectorAll('.lims').forEach(b=>{b.textContent='';for(const k in LIMITS){const x=document.createElement('button');x.textContent={relaxed:'Relaxed',normal:'Normal',tight:'Frantic',melt:'Meltdown'}[k];x.dataset.v=k;x.className=k===lim?'on':'';x.setAttribute('aria-pressed',k===lim);x.onclick=()=>{lim=k;if(mode==='solo')save();else try{localStorage.setItem('mkitchen_lim',k)}catch(e){}limUI()};b.append(x)}});document.querySelectorAll('.limP').forEach(p=>p.textContent=lim==='melt'?`${HARD.melt.say} With six players, food spoils after 5 seconds and fondant after 8.`:`${HARD[lim].say} Food spoils after ${LIMITS[lim]} seconds, fondant after ${Math.round(LIMITS[lim]*1.5)}.`)}
+function lenUI(){document.querySelectorAll('.lens').forEach(b=>{b.textContent='';for(const v of LENS){const x=document.createElement('button');x.textContent=v/60+' min';x.dataset.v=v;x.className=v===LEN?'on':'';x.setAttribute('aria-pressed',v===LEN);x.onclick=()=>{LEN=v;try{localStorage.setItem('mkitchen_len',v)}catch(e){}lenUI()};b.append(x)}})}
+try{lenSet(localStorage.getItem('mkitchen_len'))}catch(e){}
+function limUI(){lenUI();document.querySelectorAll('.lims').forEach(b=>{b.textContent='';for(const k in LIMITS){const x=document.createElement('button');x.textContent={relaxed:'Relaxed',normal:'Normal',tight:'Frantic',melt:'Meltdown',mare:'Nightmare'}[k];x.dataset.v=k;x.className=k===lim?'on':'';x.setAttribute('aria-pressed',k===lim);x.onclick=()=>{lim=k;if(mode==='solo')save();else try{localStorage.setItem('mkitchen_lim',k)}catch(e){}limUI()};b.append(x)}});document.querySelectorAll('.limP').forEach(p=>p.textContent=lim==='mare'?`${HARD.mare.say} With six players, food spoils in about 3 seconds.`:lim==='melt'?`${HARD.melt.say} With six players, food spoils after 5 seconds and fondant after 8.`:`${HARD[lim].say} Food spoils after ${LIMITS[lim]} seconds, fondant after ${Math.round(LIMITS[lim]*1.5)}.`)}
 function staffUI(){limUI();document.querySelectorAll('.stf').forEach(b=>{b.textContent='';for(let n=1;n<=6;n++){const x=document.createElement('button');x.textContent=n===1?(mode==='tv'?'Just us':'Just me'):n;x.className=n===staff?'on':'';x.setAttribute('aria-pressed',n===staff);x.onclick=()=>{staff=n;if(mode==='solo')save();else try{localStorage.setItem('mkitchen_staff',n)}catch(e){}staffUI()};b.append(x)}});
  $('#stfP').textContent=staff===1?'No computer cooks. Up to six phones, and everyone can change stations during the game.':`Computer cooks join until there are ${staff} in the kitchen. Everyone can change stations during the game.`}
 function cooksUI(){staffUI();cast(myP,myK);whoGrid($('#who'),myK,[],k=>{myK=k;save();beep(500,.06);cooksUI()});
@@ -726,7 +737,7 @@ function endGame(){S.over=true;paused=true;if(vs)vs.over=performance.now();news(
  for(const x of ORDER.map(i=>R[i]).filter(x=>x.n||at[x.i]>=0)){const r=ROLES[x.i],d=document.createElement('div'),L=x.n?letter(x.o):'-',m=(k,v)=>`<div class="mt"><span>${k}</span><i><b style="width:${Math.round(v*100)}%;background:${r.c}"></b></i><span>${x.n?Math.round(v*100):'-'}</span></div>`;d.className='wk';
   d.innerHTML=`<div class="av" style="border-color:${r.c}"></div><div><strong></strong>${m('Quality',x.q)}${m('Speed',x.s)}<small>${x.n?`${x.n} ${x.n===1?'task':'tasks'}: ${x.at}`:'No tasks finished'}</small></div><div class="gr lil" style="background:${GC[L]||'#8fa3c4'}">${L}</div>`;
   d.querySelector('strong').textContent=crew[x.i].name+x.who;const f=mk(FS);chefs?chefs.portrait(x.i,f):f.getContext('2d').drawImage(crew[x.i].face,0,0);d.querySelector('.av').append(f);b.append(d)}
- $('#end').hidden=false;$('#rival').hidden=true;vsEnd();if(!vs)n?happy():sad()}
+ $('#end').hidden=false;$('#rival').hidden=true;vsEnd();if(!vs)n?(happy(),K.clap(2.6,.3)):sad()}
 $('#go').onclick=start;$('#again').onclick=start;$('#back').onclick=toMenu;$('#quit').onclick=toMenu;$('#pauseB').onclick=()=>{if(vs){vs.mine=true;return holdUI()}paused=true;$('#pause').hidden=false;news()};$('#resume').onclick=()=>{if(vs){vs.mine=false;return holdUI()}paused=false;$('#pause').hidden=true;news()};
 $('#mute').onclick=()=>{muted=!muted;$('#mute').textContent='Sound: '+(muted?'off':'on')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&!paused&&mode!=='pad')$('#pauseB').click()});
@@ -805,13 +816,13 @@ function waitPicks(){const W=waiters(),live=new Set(W.map(p=>p.id));for(const id
 /* faces taken on the other screen, leaving out the one this same phone had there before it moved */
 const theirPairs=()=>rivalUp()&&Array.isArray(vs.d.v.pi)?vs.d.v.pi.filter(Array.isArray).slice(0,6):[],theirPicks=id=>theirPairs().filter(x=>x[0]!==id).map(x=>x[1]);
 const theirName=()=>TEAM[1-vs.team];
-function vsWord(){const t=S&&S.T||[];return{code,pl:[...seats.values()].filter(x=>x.p>=0).map(x=>[x.name||(x.k>=0?PARTY[x.k].name:''),x.k]),n:vs.n,lim,staff,at:at.slice(),ks:crew.map(c=>c.k),pk:picks(),pi:[...seats].filter(x=>x[1].k>=0).map(([id,x])=>[id,x.k]),np:players(),pz:vs.mine?1:0,rid:vs.rid||'',bz:S?ROLES.reduce((a,_,i)=>a|(working(i)?1<<i:0),0):0,jk:t.filter(x=>x.base==='junk'||x.fond==='junk').map(x=>[x.k,x.js??-1,x.fs??-1,x.jk??0])}}
+function vsWord(){const t=S&&S.T||[];return{len:LEN,code,pl:[...seats.values()].filter(x=>x.p>=0).map(x=>[x.name||(x.k>=0?PARTY[x.k].name:''),x.k]),n:vs.n,lim,staff,at:at.slice(),ks:crew.map(c=>c.k),pk:picks(),pi:[...seats].filter(x=>x[1].k>=0).map(([id,x])=>[id,x.k]),np:players(),pz:vs.mine?1:0,rid:vs.rid||'',bz:S?ROLES.reduce((a,_,i)=>a|(working(i)?1<<i:0),0):0,jk:t.filter(x=>x.base==='junk'||x.fond==='junk').map(x=>[x.k,x.js??-1,x.fs??-1,x.jk??0])}}
 function rivalHeard(d,id){if(!vs||!d||!d.v||typeof d.v!=='object')return;const v=d.v;
  if(vs.team===0){if(vs.rid&&vs.rid!==id&&rivalUp())return;vs.rid=id}
  else if(v.rid&&v.rid!==PhoneLink.me){if(phase==='lobby')$('#pNote').textContent='Another screen is already playing as the Red team.';return}
  const first=!vs.d;vs.d=d;vs.at=performance.now();const n=num(v.n,0,1e6,0)|0;
- if(vs.team===1){if(LIMITS[v.lim]&&phase==='lobby'&&(lim!==v.lim||staff!==v.staff)){lim=v.lim;staff=num(v.staff,1,6,6)|0;staffUI()}
-  if(first)vs.n=n;/* a match already under way is not joined halfway */else if(n>vs.n){vs.n=n;if(LIMITS[v.lim])lim=v.lim;staff=num(v.staff,1,6,6)|0;start()}
+ if(vs.team===1){if(LIMITS[v.lim]&&phase==='lobby'&&(lim!==v.lim||staff!==v.staff||LEN!==v.len)){lim=v.lim;lenSet(v.len);staff=num(v.staff,1,6,6)|0;staffUI()}
+  if(first)vs.n=n;/* a match already under way is not joined halfway */else if(n>vs.n){vs.n=n;lenSet(v.len);if(LIMITS[v.lim])lim=v.lim;staff=num(v.staff,1,6,6)|0;start()}
   else if(d.ph==='lobby'&&S&&S.over)tvLobby()}
  theirPause(!!v.pz&&d.ph!=='lobby'&&d.ph!=='end');
  if(Array.isArray(d.T)&&d.ph!=='lobby'&&n===vs.n)rivalKitchen(d);
@@ -820,7 +831,7 @@ function theirPause(on){if(!vs||on===vs.theirs||!S||S.over)return;vs.theirs=on;h
 function holdUI(){const p=!!(vs&&(vs.mine||vs.theirs));if(!S||S.over)return;paused=p;$('#pause').hidden=!p;$('#pauseT').textContent=vs&&!vs.mine&&vs.theirs?theirName()+' paused':'Paused';$('#resume').hidden=!!vs&&!vs.mine;if(!p)last=performance.now();news()}
 /* their kitchen, rebuilt from the last message */
 function rivalKitchen(d){const v=d.v;let k=vs.K;if(!k||k.no!==vs.n){k=vs.K={no:vs.n,T:[],orders:[],jobs:ROLES.map(()=>null),fx:[],fly:[],ph:ROLES.map(()=>0),bots:[],H:new Map(),n:6,ready:0,over:false,cakes:0,score:0,at:[],fire:false,t:LEN,cur:0,out:0}}
- k.t=num(d.t,0,LEN);k.score=d.sc|0;k.out=num(d.out,0,9);k.cur=num(d.cur,0,999)|0;for(let o=0;o<k.cur+2;o++)k.orders[o]=k.orders[o]||{i0:o*TIERS,n:TIERS,done:false};putT(k.T,d.T);
+ k.t=num(d.t,0,999);k.score=d.sc|0;k.out=num(d.out,0,9);k.cur=num(d.cur,0,999)|0;for(let o=0;o<k.cur+2;o++)k.orders[o]=k.orders[o]||{i0:o*TIERS,n:TIERS,done:false};putT(k.T,d.T);
  const J=new Map((Array.isArray(v.jk)?v.jk:[]).map(a=>[a[0],a]));k.T.forEach(t=>{const a=J.get(t.k);t.js=a?a[1]:-1;t.fs=a?a[2]:-1;if(a)t.jk=num(a[3],0,5)|0});
  const q=k.T.slice(k.cur*TIERS,k.cur*TIERS+TIERS);k.orders[k.cur].done=q.length===TIERS&&q.every(t=>t&&t.fond==='done');
  k.jobs=ROLES.map((_,r)=>{const j=Array.isArray(d.j)&&d.j[r];return j&&k.T[j[1]]?{r,id:j[0],t:k.T[j[1]],trash:j[2]===2,at:0,dur:1}:null});
@@ -853,7 +864,7 @@ function vsWin(){if(!vs||!S||!S.over||!vs.K)return'';const a=S.score,b=vs.K.scor
 function vsEnd(){const e=$('#vsEnd');e.hidden=!vs;$('#again').hidden=!!vs&&vs.team===1;$('#back').textContent=vs?'Back to the lobby':'Change stations';$('#back').hidden=!!vs&&vs.team===1;if(!vs)return;
  const done=vs.d&&vs.d.ph==='end'&&num(vs.d.v.n,0,1e6,0)===vs.n,late=performance.now()-vs.over>60000,sure=done||late||!rivalUp()&&performance.now()-vs.over>3000,k=vs.K,A=[S.score,S.cakes],B=k?[k.score,k.cakes]:[0,0],P=vs.team?[B,A]:[A,B],f=x=>`${x[0]} points\n${x[1]} ${x[1]===1?'cake':'cakes'}`;
  e.querySelector('strong').textContent=!k?'Time\'s up!':sure?vsWin():theirName()+' is still cooking…';['.b','.r'].forEach((q,i)=>{const x=e.querySelector(q);x.textContent=TEAM[i]+'\n'+f(P[i]);x.classList.toggle('win',!!k&&sure&&P[i][0]>P[1-i][0])});
- e.querySelector('small').textContent=k&&!done&&sure?'The other screen lost its connection. This is its last known score.':vs.team?'The Blue team starts the next match.':'';if(sure&&!vs.told){vs.told=true;(S.score>=B[0]?happy:sad)();news()}}
+ e.querySelector('small').textContent=k&&!done&&sure?'The other screen lost its connection. This is its last known score.':vs.team?'The Blue team starts the next match.':'';if(sure&&!vs.told){vs.told=true;if(S.score>=B[0]){happy();K.clap(4,.3)}else sad();news()}}
 function vsScreen(c){$('#menu').hidden=true;$('#versus').hidden=false;const q=typeof c==='string'&&c.length===4;$('#vCodeB').hidden=!q;if(q)document.body.dataset.team='red';$('#vBlue').hidden=$('#vRed').hidden=$('#vCP').hidden=$('#vCode').hidden=q;$('#vP').textContent=q?'This screen will be the Red team\'s kitchen.':'Two kitchens race to bake the most.';$('#vCode').value=q?c:'';$('#vNote').textContent='';$('#vGo').disabled=false}
 function vsMake(team,link){vs={team,link:link||null,rid:'',d:null,at:-1e9,n:0,K:null,mine:false,theirs:false,told:false,over:0,st:'phones',rk:new Map(),bc:''};paint=team;document.body.dataset.team=team?'red':'blue';$('#versus').hidden=true}
 function vsDrop(){if(vs&&vs.link)vs.link.close();vs=null;paint=0;tvG=null;delete document.body.dataset.team;$('#rival').hidden=true;$('#versus').hidden=true;$('#vsEnd').hidden=true;$('#pauseT').textContent='Paused';for(const x of['#again','#back','#resume'])$(x).hidden=false;$('#back').textContent='Change stations';$('#pGo').textContent='Start cooking';vsUI()}
@@ -949,7 +960,7 @@ function padHear(d){if(mode!=='pad'||d.role!=='host')return;last1=d;if(d.tm===1&
  if(Array.isArray(d.nm))stn=d.nm.slice(0,6).map(tidy);
  if(d.ph==='lobby'||!Array.isArray(d.T)||d.tm===0&&myT!==0){S=null;G=null;rep=null;mist={};doneId=0}
  else{if(!S||d.t>S.t+5){S={T:[],orders:[],jobs:ROLES.map(()=>null),fx:[],t:d.t,ready:0};G=null;cur=0;sayK='';rep=null;mist={}}
-  S.t=num(d.t,0,LEN);S.score=d.sc|0;S.cakes=d.ck|0;S.ready=num(d.rd,0,9);S.out=num(d.out,0,9);S.cur=num(d.cur,0,999)|0;for(let o=0;o<S.cur+2;o++)S.orders[o]=S.orders[o]||{i0:o*TIERS,n:TIERS,done:false};
+  S.t=num(d.t,0,999);S.score=d.sc|0;if((d.ck|0)>S.cakes&&d.ph==='play'){happy();feel('good');setTimeout(()=>pop('Cake done! Bravo!'),500);K.clap(1.6,.2,.5)}S.cakes=d.ck|0;S.ready=num(d.rd,0,9);S.out=num(d.out,0,9);S.cur=num(d.cur,0,999)|0;for(let o=0;o<S.cur+2;o++)S.orders[o]=S.orders[o]||{i0:o*TIERS,n:TIERS,done:false};
   const own=me>=0&&S.jobs[me]&&S.jobs[me].t;
   putT(S.T,d.T,own);
   const q=S.T.slice(S.cur*TIERS,S.cur*TIERS+TIERS);S.orders[S.cur].done=q.length===TIERS&&q.every(t=>t&&t.fond==='done');
