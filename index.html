@@ -128,7 +128,7 @@ button.padfocus,input.padfocus{outline:4px solid #ffd23f!important;outline-offse
 #padHud.drive #carMap{position:absolute;top:calc(8px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));width:104px;height:104px;border-radius:14px;background:rgba(0,0,0,.4)}
 #padHud.drive #carMsg{display:block;position:absolute;left:0;right:0;top:20%;text-align:center;font-weight:900;font-style:italic;color:#ffd23f;text-shadow:0 4px 0 rgba(0,0,0,.6),0 0 22px rgba(0,0,0,.6);line-height:1}
 @media (max-height:360px){#padHud.drive #carMap{width:82px;height:82px}}
-#carMsg.n{font-size:min(120px,30vh)}#carMsg.w{font-size:42px;color:#ff4757!important}
+#carMsg.n{font-size:min(120px,30vh)}#carMsg.g{font-size:26px}#carMsg.w{font-size:42px;color:#ff4757!important}
 .padTip{opacity:.6;font-size:13px;font-weight:700}
 body.padmode #hudBtns{display:none!important}
 @media (orientation:landscape){body.touchctl #hudBtns{top:calc(env(safe-area-inset-top) + 12px);right:auto;left:calc(50% + 74px);flex-direction:row}}
@@ -180,7 +180,7 @@ body.padmode #hudBtns{display:none!important}
 body.padmode #jBack,body:not(.padmode) #jLeave{display:none}
 /* which way the stick steers: from the driver's seat, or as seen on the big screen. Top middle, out of reach of both thumbs */
 #padSteer{display:none;position:fixed;z-index:20;top:calc(6px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);gap:3px;padding:3px;border-radius:13px;background:rgba(20,10,4,.72);border:1px solid rgba(255,255,255,.35);touch-action:none}
-#padHud:not([hidden])~#padSteer.on{display:flex}#padSteer button{height:32px;padding:0 9px;border:none;border-radius:10px;background:transparent;color:rgba(255,255,255,.75);font:900 11px/1 system-ui,sans-serif;text-align:left;white-space:nowrap}#padSteer button.on{background:#ffd23f;color:#3a2200}
+#padHud:not([hidden])~#padSteer.on{display:flex}#padSteer button{height:32px;padding:0 9px;border:none;border-radius:10px;background:transparent;color:rgba(255,255,255,.75);font:900 11px/1 system-ui,sans-serif;text-align:left;white-space:nowrap}#padSteer button.on{background:#ffd23f;color:#3a2200}#padSteer #padView{display:none;margin-left:4px;background:#1e90ff;color:#fff}#padHud.drive~#padSteer #padView{display:block}
 @media (orientation:landscape){#padHud.drive #padInfo{top:calc(50px + env(safe-area-inset-top))}}
 @media (max-width:360px){#padHud.drive #padInfo{font-size:14px;padding:5px 8px;max-width:calc(100% - 184px)}#padHud:not(.drive){padding-top:70px}#padHud:not(.drive) #padFace{width:72px;height:72px}}
 @media (orientation:portrait){#padSteer{top:calc(122px + env(safe-area-inset-top))}#padHud.drive #carMsg{top:30%}}
@@ -235,7 +235,7 @@ body.padmode #jBack,body:not(.padmode) #jLeave{display:none}
     <div class="seg" id="ctrlSeg"><span class="lbl">CONTROL</span><button data-v="stick">Stick</button><button data-v="slider">Slider</button></div>
     <div class="seg" id="sensSeg"><span class="lbl">STEERING</span><button data-v="1">Original</button><button data-v="2">Quick</button><button data-v="2.8">Twitchy</button></div>
     <div class="seg" id="assistSeg"><span class="lbl">ASSIST</span><button data-v="1">On</button><button data-v="0">Off</button></div>
-    <div class="seg" id="viewSeg"><span class="lbl">📱 PARTY PHONES</span><button data-v="1">🏎 In-car view</button><button data-v="0">🎮 Controller only</button></div>
+    <div class="seg" id="viewSeg"><span class="lbl">📱 PARTY PHONES</span><button data-v="1">🏎 3D view</button><button data-v="0">🎮 Controller only</button></div>
     <div class="seg" id="musSeg"><span class="lbl">🎄🎺 MUSIC</span><button data-v="1">On</button><button data-v="0">Off</button></div>
     <div class="seg" id="hapSeg"><span class="lbl">HAPTICS</span><button data-v="1">On</button><button data-v="0">Off</button></div>
     <div class="seg noDeck"><button id="openLab">📳 Test haptics</button></div>
@@ -305,7 +305,7 @@ body.padmode #jBack,body:not(.padmode) #jLeave{display:none}
   <div id="pList" style="display:flex;flex-direction:column;gap:8px;width:min(460px,100%)"></div>
   <div class="opts"><div class="seg" id="pMode"><span class="lbl">MODE</span><button data-v="race">Single race</button><button data-v="cup">🏆 Tournament</button></div><div class="seg" id="pTrack"><span class="lbl">TRACK</span></div><div class="seg" id="pLaps"><span class="lbl">LAPS</span><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
     <div class="seg" id="pCpu"><span class="lbl">CPU FILL</span><button data-v="1">On</button><button data-v="0">Off</button></div>
-    <div class="seg" id="pView"><span class="lbl">📱 PHONE SHOWS</span><button data-v="1">🏎 In-car view</button><button data-v="0">🎮 Controller only</button></div></div>
+    <div class="seg" id="pView"><span class="lbl">📱 PHONE SHOWS</span><button data-v="1">🏎 3D view</button><button data-v="0">🎮 Controller only</button></div></div>
   <p class="cupNote" id="pCupNote"></p>
   <div class="row"><button class="big" id="pStart">START RACE ▶</button><button class="ghost" id="pLeave">LEAVE</button></div>
   <p class="help" id="pNote"></p>
@@ -339,7 +339,7 @@ body.padmode #jBack,body:not(.padmode) #jLeave{display:none}
 </div>
 <div id="toast"></div>
 <button class="xb" id="padClose" aria-label="Close">✕</button>
-<div id="padSteer" role="group" aria-label="Controls"><button data-v="car">🏎 IN-CAR</button><button data-v="tv">📺 BIG SCREEN</button></div>
+<div id="padSteer" role="group" aria-label="Controls"><button data-v="car">🏎 IN-CAR</button><button data-v="tv">📺 BIG SCREEN</button><button id="padView" aria-label="Change the view: from the driver's seat or from behind the car">🎥 VIEW</button></div>
 <div id="ask" class="screen hidden"><div class="inner"><h2 id="askT">CLOSE THE GAME?</h2><p id="askP"></p>
   <div class="row"><button class="big" id="askNo">KEEP PLAYING</button><button class="ghost" id="askMenu">MAIN MENU</button><button class="ghost" id="askYes">CLOSE GAME</button></div></div></div>
 <div id="closed" class="screen hidden"><div class="inner"><h2>GAME CLOSED</h2><p id="closedP"></p><button class="big" id="reopen">PLAY AGAIN</button></div></div>
@@ -1777,6 +1777,7 @@ function drive(k,dt){
   max*=1-.4*(k.dmg||0);   // damage slows the car
   if(thr>0){if(fs<max)fs=Math.min(max,fs+ACC*(ice?.45:1)*(V.acc||1)*(boosting?1.7:1)*(k.nos?1.9:1)*(1-.3*(k.dmg||0))*dt);}
   else if(thr<0){if(fs>20)fs-=BRAKE*(ice?.25:1)*Math.min(1,-thr)*dt;else fs=Math.max(-MAX*.35,fs-ACC*.6*dt);}
+  if(thr===0&&k.remote&&!k.away&&fs>0&&!ice&&state==='race')fs=Math.max(0,fs-360*dt);   // foot off the gas: the engine slows the car
   if(fs>max)fs-=(fs-max)*(k.cutEnd!=null?4:ice?.5:2.5)*dt;
   fs*=1-(ice?.1:k.off?V.offDrag:.3)*dt;
   let grip=k.off?(auto?4:5):(auto?9:11.5);if(thr<0&&fs>180)grip=2.4;
@@ -2417,7 +2418,7 @@ function render(dt,time){
 let last=performance.now(),clock=0;
 /* ---------------- CONTROLLER (Steam Deck / Xbox / PlayStation) ---------------- */
 const pad={on:false,gp:null,mag:0,ang:0,lx:0,gas:0,brake:0,prev:[],navT:0,edge:false,offT:0};
-const BUILD='Dec 23, 4:55 PM';   // keep build.txt the same
+const BUILD='Dec 23, 5:30 PM';   // keep build.txt the same
 let lastInput=DECK?'pad':isTouch?'touch':'keys',playing=false,padFocus=null;
 function rumble(dur,strong,weak){const gp=pad.gp;if(!gp||!opt.haptics)return;const va=gp.vibrationActuator;
   if(va&&va.playEffect){try{va.playEffect('dual-rumble',{startDelay:0,duration:dur,strongMagnitude:clamp(strong,0,1),weakMagnitude:clamp(weak,0,1)})}catch(e){}}}
@@ -2696,7 +2697,9 @@ function sendView(t){
 }
 /* Where the driver's eyes are. Low down, the ground rushes by and the road looks narrow; higher up the same speed feels calmer and more of the road shows.
    eye: height of the eyes, the same in every vehicle and low enough to pass under the tables. back: how far behind the seat. pit: looking down a little. dash: how far the dashboard slides down out of the way. kick: how much a boost widens the view */
-const SEE={eye:240,back:60,pit:-.24,dash:-.24,kick:.05,shake:.4};
+const SEE={eye:170,back:30,pit:-.175,dash:-.12,kick:.09,shake:.7,behind:false};
+// third person: how far behind and above the car, and how quickly the camera swings round after it
+const CHASE={back:430,up:245,look:230,swing:8};try{SEE.behind=localStorage.getItem('mkm_cam')==='behind';}catch(e){}
 const InCar=(()=>{
   let cvs=null,gl=null,pr=null,U={},bad='',scene=null,live=false,snaps=[],off=null,late=0,got=-1e9,scale=0,atlas=null,atlasKey='',meshes={},lastT=0,slow=0,frames=0,fpsT=0,cy=null,cx3=null,ph3=null,wrong=0,mapT=0,idx=0,wheelA=0,fov=1,yawS=null,shapes=null,roll=0,oldX=0;
   const TOP=3072,ON=$('#padHud'),MSG=$('#carMsg'),MAP=$('#carMap');
@@ -2840,7 +2843,11 @@ const InCar=(()=>{
     if(atlas)gl.deleteTexture(atlas);atlas=tex(c);}
   const mesh=(veh,c,own)=>{const k=veh+c+(own?1:0);return meshes[k]||(meshes[k]=part(carMesh(veh,c,own),white));};
   /* ---- drawing ---- */
-  let VM=null;
+  let chD=CHASE.back,idleT=0;
+  // how far back the camera can go before it would be inside a wall or a piece of furniture
+  function room4(x,y,dx,dy,max){const rm=TRACKS[trackId].room;for(let d=60;d<=max;d+=20){const X=x+dx*d,Y=y+dy*d;if(rm&&(X<25||Y<25||X>W-25||Y>H-25))return Math.max(70,d-20);
+      for(const s of solids){if(s.r<60)continue;const ax=X-s.x,ay=Y-s.y;if(ax*ax+ay*ay>(s.r+60)**2)continue;if(s.box){const c=Math.cos(s.rot),n=Math.sin(s.rot);if(Math.abs(ax*c+ay*n)<s.hw+22&&Math.abs(ay*c-ax*n)<s.hh+22)return Math.max(70,d-20);}else if(s.t!=='pedestal'&&ax*ax+ay*ay<(s.r+22)**2)return Math.max(70,d-20);}}
+    return max;}
   function draw(p,o={}){const a=o.a||0,s=o.s||1,c=Math.cos(a)*s,n=Math.sin(a)*s,ro=o.roll||0,cr=Math.cos(ro),sr=Math.sin(ro);   // lean about the length of the car, turn, then move
     gl.uniform4f(U.M0,c,-n*cr,n*sr,o.x||0);gl.uniform4f(U.M1,n,c*cr,-c*sr,o.y||0);gl.uniform3f(U.M2,sr*s,cr*(o.sz||s),o.z||0);const t=o.tint||[1,1,1,1];gl.uniform4f(U.tint,t[0],t[1],t[2],t[3]);
     gl.bindBuffer(gl.ARRAY_BUFFER,p.b);gl.vertexAttribPointer(0,3,gl.FLOAT,false,36,0);gl.vertexAttribPointer(1,2,gl.FLOAT,false,36,12);gl.vertexAttribPointer(2,4,gl.FLOAT,false,36,20);gl.bindTexture(gl.TEXTURE_2D,p.t);gl.drawArrays(gl.TRIANGLES,0,p.n);}
@@ -2863,31 +2870,34 @@ const InCar=(()=>{
     const [w,h]=size(),asp=w/h,V=SEAT[me.veh],out=me.f&(VF.drop|VF.fall|VF.done);
     // the view turns smoothly, and only slowly while the car itself is spinning round
     if(yawS===null||(cx3!==null&&Math.hypot(me.x-cx3,me.y-cy)>900)){yawS=me.a;ph3=null;}cx3=me.x;cy=me.y;
-    yawS+=angN(me.a-yawS)*(1-Math.exp(-dt*(me.f&(VF.drop|VF.spin|VF.fall)?2.2:20)));
+    const chase=SEE.behind&&!out;yawS+=angN(me.a-yawS)*(1-Math.exp(-dt*(me.f&(VF.drop|VF.spin|VF.fall)?2.2:chase?CHASE.swing:20)));
     const want=me.f&VF.boost?1+SEE.kick:1;fov+=(want-fov)*Math.min(1,dt*5);const steer=!carSteer()?me.st:tk.stickMag>0?rel():0;wheelA+=(clamp(steer,-1,1)*1.5-wheelA)*Math.min(1,dt*14);roll+=((me.veh==='bike'?clamp(me.st,-1,1)*.16:clamp(me.st,-1,1)*.025)*clamp(me.sp/500,0,1)-roll)*Math.min(1,dt*7);
     const ca=Math.cos(yawS),sa=Math.sin(yawS);let ex,ey,ez,pit,ro=0;
     const bk=me.z<-5?130:430,T=[me.x-ca*bk,me.y-sa*bk,Math.max(me.z,-520)+290];if(out){ph3=ph3||[me.x,me.y,SEE.eye];const e=1-Math.exp(-dt*4);for(let i=0;i<3;i++)ph3[i]+=(T[i]-ph3[i])*e;[ex,ey,ez]=ph3;const d=Math.hypot(me.x-ex,me.y-ey);pit=Math.atan2(me.z+60-ez,Math.max(60,d));if(TRACKS[trackId].room){ex=clamp(ex,30,W-30);ey=clamp(ey,30,H-30);}}
+    else if(chase){ph3=null;const d=room4(me.x,me.y,-ca,-sa,CHASE.back);chD+=(d-chD)*Math.min(1,dt*(d<chD?14:2.5));if(chD>d+60)chD=d+60;ex=me.x-ca*chD;ey=me.y-sa*chD;ez=me.z+CHASE.up;pit=Math.atan2(70-CHASE.up,chD+CHASE.look);}
     else{ph3=null;const bump=Math.sin(now*.031)*Math.min(1,me.sp/900)*SEE.shake,b=V.x*CS-SEE.back;ex=me.x+ca*b;ey=me.y+sa*b;ez=me.z+SEE.eye+bump;pit=SEE.pit;ro=roll*.7;if(TRACKS[trackId].room){ex=clamp(ex,25,W-25);ey=clamp(ey,25,H-25);}}
     const tall=asp<1,vf=(tall?1.02:1.0)*fov,tx=tall?.56*fov:Math.min(1.75,Math.tan(vf/2)*asp),ty=tx/asp,fy=1/ty,fx=1/tx,sy=tall?.2:.02;
     const C=scene.fog;gl.clearColor(C[0],C[1],C[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.useProgram(pr);gl.uniform3f(U.fog,C[0],C[1],C[2]);gl.uniform1f(U.far,scene.far);for(const i of [0,1,2])gl.enableVertexAttribArray(i);
     const Q=view(ex,ey,ez,yawS,pit,ro,fx,fy,sy,16,scene.clip);for(const p of scene.parts)draw(p);
     for(const [x,y,c] of S.p){const z=26+Math.sin(now*.004+x)*10;draw(shapes.gift,{x,y,z,a:now*.0012+x,tint:[...rgb(/^#[0-9a-f]{6}$/i.test(c)?c:'#d62828'),1]});draw(shapes.ribbon,{x,y,z,a:now*.0012+x});}
     for(const [x,y] of S.b)draw(shapes.snow,{x,y,z:46});
-    const seen=S.k.filter(k=>k!==me||out),R=[];
+    const seen=S.k.filter(k=>k!==me||out||chase),R=[];
     for(const k of seen){const c=(racers[k.i]||racers[0]).color;let t=[1,1,1,1];if(k.f&VF.star){const q=now*.012;t=[1.1+.5*Math.sin(q),1.1+.5*Math.sin(q+2.1),1.1+.5*Math.sin(q+4.2),1];}else if(k.f&VF.shield)t=[.75,1.05,1.5,1];else if(k.f&VF.away)t=[.5,.5,.5,1];
       draw(mesh(k.veh,c,false),{x:k.x,y:k.y,z:k.z+(k.f&VF.fall?26:0),a:k.a,roll:k.f&VF.fall?1.35:k.veh==='bike'?clamp(k.st,-1,1)*.35:0,tint:t});
       if(k.f&VF.boost)draw(shapes.flame,{x:k.x,y:k.y,z:k.z,a:k.a,s:.8+Math.random()*.4});
       if(k.f&VF.heli){draw(shapes.heli,{x:k.x,y:k.y,z:k.z+330,a:k.a});draw(shapes.rotor,{x:k.x,y:k.y,z:k.z+330,a:now*.03});draw(shapes.rope,{x:k.x,y:k.y,z:k.z+90,sz:230});}
       let x=k.x,y=k.y,z=k.z+(k.veh==='van'?61:k.veh==='bike'?57:k.veh==='jeep'?47:39)*CS;if(k.f&VF.fall&&isFinite(k.fx)){x=k.fx;y=k.fy;z=165;draw(shapes.runner,{x,y,z:0,a:Math.atan2(k.y-y,k.x-x),tint:[...rgb(c),1]});}
-      const near=Math.hypot(x-ex,y-ey);if(near>60){const s=43*CS*clamp(near/1500,1,1.7)*clamp(near/420,.4,1),r=Q.r,i=k.i%12,u0=(i%4)/4,v0=(i/4|0)/3,b=z-s*.24,p=(m,q)=>[x+r[0]*s/2*m,y+r[1]*s/2*m,b+s*q];quad(R,[p(-1,1),p(1,1),p(1,0),p(-1,0)],[[u0+.002,v0+.002],[u0+.248,v0+.002],[u0+.248,v0+.331],[u0+.002,v0+.331]],[1,1,1]);}}
+      const near=Math.hypot(x-ex,y-ey),own=k===me&&chase;if(own){   // your own head, small and without the name, so it doesn't hide the road
+        const h=15*CS,r=Q.r,i=k.i%12,u0=(i%4)/4,v0=(i/4|0)/3,p=(m,q)=>[x+r[0]*h*m,y+r[1]*h*m,z-2*CS+h*q];quad(R,[p(-1,1),p(1,1),p(1,-1),p(-1,-1)],[[u0+.034,v0+.082],[u0+.216,v0+.082],[u0+.216,v0+.326],[u0+.034,v0+.326]],[1,1,1]);}
+      else if(near>60){const s=43*CS*clamp(near/1500,1,1.7)*clamp(near/420,.4,1),r=Q.r,i=k.i%12,u0=(i%4)/4,v0=(i/4|0)/3,b=z-s*.24,p=(m,q)=>[x+r[0]*s/2*m,y+r[1]*s/2*m,b+s*q];quad(R,[p(-1,1),p(1,1),p(1,0),p(-1,0)],[[u0+.002,v0+.002],[u0+.248,v0+.002],[u0+.248,v0+.331],[u0+.002,v0+.331]],[1,1,1]);}}
     if(R.length)draw({b:buf(R,dyn),n:R.length/9,t:atlas});
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
     for(const [x,y] of S.s)draw(shapes.shadow,{x,y,z:3,s:118,tint:[1,1,1,.85]});for(const k of seen)if(k.z>-1)draw(shapes.shadow,{x:k.x,y:k.y,z:2.2,s:(k.veh==='bike'?26:36)*CS,tint:[1,1,1,.34]});gl.depthMask(true);gl.disable(gl.BLEND);
     // own car, drawn last so nothing in the room can poke through it
-    if(!out){gl.clear(gl.DEPTH_BUFFER_BIT);const seat=V.z*CS+(tall?0:3);view(V.x*CS,0,seat,0,-.11,ro*.4,fx,fy,sy+(tall?SEE.dash*1.15:SEE.dash),4,900);gl.uniform1f(U.far,1e6);let t=[1,1,1,1];if(me.f&VF.star){const q=now*.012;t=[1.1+.5*Math.sin(q),1.1+.5*Math.sin(q+2.1),1.1+.5*Math.sin(q+4.2),1];}else if(me.f&VF.shield)t=[.75,1.05,1.5,1];
+    if(!out&&!chase){gl.clear(gl.DEPTH_BUFFER_BIT);const seat=V.z*CS+(tall?0:3);view(V.x*CS,0,seat,0,-.11,ro*.4,fx,fy,sy+(tall?SEE.dash*1.15:SEE.dash),4,900);gl.uniform1f(U.far,1e6);let t=[1,1,1,1];if(me.f&VF.star){const q=now*.012;t=[1.1+.5*Math.sin(q),1.1+.5*Math.sin(q+2.1),1.1+.5*Math.sin(q+4.2),1];}else if(me.f&VF.shield)t=[.75,1.05,1.5,1];
       draw(mesh(me.veh,(racers[me.i]||racers[0]).color,true),{tint:t});wheelDraw(me,V);}
     // count-in, wrong way, little map
-    const s=S.cd?String(S.cd):wrong>1.1&&!out?'WRONG WAY!':'';if(MSG.textContent!==s){MSG.textContent=s;MSG.className=S.cd?'n':'w';}
+    idleT=!S.cd&&!out&&opt.autoGas&&!thumbOn()&&me.sp<60?idleT+dt:0;const s=S.cd?String(S.cd):idleT>1?'HOLD THE STICK TO GO':wrong>1.1&&!out?'WRONG WAY!':'';if(MSG.textContent!==s){MSG.textContent=s;MSG.className=S.cd?'n':idleT>1?'g':'w';}
     if(now-mapT>90){const q=(now-mapT)/1000;mapT=now;drawMap(false,S);let b=1e18;for(let i=0;i<N;i+=3){const d=(TX[i]-me.x)**2+(TY[i]-me.y)**2;if(d<b){b=d;idx=i;}}wrong=!S.cd&&me.sp>70&&Math.abs(angN(me.a-TA[idx]))>2?wrong+Math.min(q,.3):0;}
     return true;}
   /* the steering wheel is modelled standing up in the x/z plane; this turns it by the thumb, tips it back and puts it in front of the driver */
@@ -2946,9 +2956,11 @@ function takeRoster(d){if(!Array.isArray(d.list))return;
   if(!known&&isPad()){padSt.nm=racers[padSt.slot].name;$('#jName').value=padSt.nm;}$('#jSlots').innerHTML='';padRefresh();}
 const hostState=()=>isPad()?party.hostState:null,myPeer=()=>isPad()?PhoneLink.me:null;
 function padRemember(){try{localStorage.setItem('mkm_pad',JSON.stringify({slot:padSt.slot,nm:padSt.nm,veh:padSt.veh}))}catch(e){}}
+// the stick is also the gas pedal on a party phone: thumb on it drives, thumb off coasts to a stop
+const thumbOn=()=>stickId!==null||tk.stickMag>0;
 function padSend(force){if(!isPad())return;const ph=(hostState()||{}).ph;
   const msg={role:'pad',t:BOOT,aw:document.hidden?1:0,slot:padSt.slot,nm:padSt.nm,veh:padSt.veh,rdy:padSt.rdy,
-    a:Math.round((tk.stickAng||0)*1000)/1000,m:Math.round((tk.stickMag||0)*100)/100,g:ph!=='race'?0:(opt.autoGas||tk.gas)?1:Math.round((tk.stickMag||0)*100)/100,b:tk.brake?1:0,n:tk.nitro?1:0,i:tk.item,vw:InCar.ok&&!document.hidden?1:0};
+    a:Math.round((tk.stickAng||0)*1000)/1000,m:Math.round((tk.stickMag||0)*100)/100,g:ph!=='race'?0:(opt.autoGas?thumbOn()||tk.nitro:tk.gas)?1:Math.round((tk.stickMag||0)*100)/100,b:tk.brake?1:0,n:tk.nitro?1:0,i:tk.item,vw:InCar.ok&&!document.hidden?1:0};
   if(carSteer()){msg.v=1;msg.s=Math.round(InCar.rel()*100)/100;}
   /* send the moment something changes, repeat while racing in case a packet is lost, and back it all up on the reliable lane */
   const now=performance.now(),key=JSON.stringify(msg),since=now-party.lastSend;
@@ -2987,8 +2999,10 @@ function padRefresh(){
 const steerBy={view:'car',plain:'tv'};try{const v=JSON.parse(localStorage.getItem('mkm_steer')||'{}');for(const k in steerBy)if(v[k]==='car'||v[k]==='tv')steerBy[k]=v[k];}catch(e){}
 const steerKey=()=>InCar.live?'view':'plain',carSteer=()=>steerBy[steerKey()]==='car';
 function steerShow(){const el=$('#padSteer'),on=isPad()&&lastHostPh==='race',c=carSteer(),key=on+'|'+c;if(el.dataset.k===key)return;el.dataset.k=key;el.classList.toggle('on',on);
-  el.querySelectorAll('button').forEach(b=>{const y=(b.dataset.v==='car')===c;b.classList.toggle('on',y);b.setAttribute('aria-pressed',y);});$('.padTip').textContent=c?'Push the stick left or right to turn your car':'Point the stick where you want to go · watch the TV';}
-$('#padSteer').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();steerBy[steerKey()]=b.dataset.v;try{localStorage.setItem('mkm_steer',JSON.stringify(steerBy))}catch(_){}steerShow();Hap.tick(14,'press');padSend(true);});
+  el.querySelectorAll('button[data-v]').forEach(b=>{const y=(b.dataset.v==='car')===c;b.classList.toggle('on',y);b.setAttribute('aria-pressed',y);});$('.padTip').textContent=c?'Hold the stick to go · push it left or right to turn':'Hold the stick to go · point it where you want to drive on the TV';}
+$('#padSteer').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();
+  if(b.id==='padView'){SEE.behind=!SEE.behind;try{localStorage.setItem('mkm_cam',SEE.behind?'behind':'seat')}catch(_){}Hap.tick(14,'press');return toast(SEE.behind?'🎥 Behind the car':'🎥 Driver\'s seat');}
+  steerBy[steerKey()]=b.dataset.v;try{localStorage.setItem('mkm_steer',JSON.stringify(steerBy))}catch(_){}steerShow();Hap.tick(14,'press');padSend(true);});
 setInterval(()=>{if(isPad())padSend(true);},400);
 document.addEventListener('visibilitychange',()=>{if(isPad()){padSend(true);if(document.hidden)engineUpdate(0,false);}});   // tell the TV at once when the phone is locked or picked up again
 function padFrame(){padSend();steerShow();const sp=party.spd??-1;engineUpdate(Math.max(0,sp),sp>=0&&(hostState()||{}).ph==='race'&&party.net.ok&&!document.hidden,.1);if(!padFrame.t||performance.now()-padFrame.t>250){padFrame.t=performance.now();padRefresh();}
