@@ -164,6 +164,11 @@ body.padmode #hudBtns{display:none!important}
 @media (max-height:500px){.vehSel{gap:3px}.vehSel button{font-size:9px!important;letter-spacing:-.35px;padding:3px 0!important;border-width:1px}.face{width:70px;height:70px}h1 .tStack{display:none}h1 .tLine{display:inline-block;width:min(400px,80vw)}.card{padding:10px 8px;gap:6px}.inner{gap:10px}}
 #hudBtns{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 122px);z-index:20;display:none;flex-direction:column;gap:8px}
 #hudBtns.on{display:flex}
+.xb{position:fixed;z-index:2;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:46px;height:46px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(20,10,4,.72);color:#fff;font:900 20px/1 system-ui,sans-serif;cursor:pointer}
+#padClose{display:none;z-index:20}#padHud:not([hidden])~#padClose{display:block}
+#ask,#closed{z-index:60;background:rgba(18,10,5,.95)}#closed{background:#120a05}#ask p,#closed p{margin:0;max-width:34ch;text-align:center;font-weight:700;line-height:1.4}
+@media (max-width:700px){#menu .inner{padding-top:34px}}
+@media (orientation:landscape){body.touchctl #bClose{position:fixed;left:calc(50% - 118px);top:calc(env(safe-area-inset-top) + 12px)}}
 #hudBtns button{width:44px;height:44px;border-radius:12px;border:none;background:rgba(0,0,0,.45);color:#fff;font-size:20px;cursor:pointer}
 /* Steam Deck layout (?deck=1): everything on one 1280x800 screen, made for a controller */
 .deckOnly{display:none}
@@ -311,7 +316,11 @@ body.padmode #hudBtns{display:none!important}
   <label for="hsL" class="realsw" id="swL" aria-label="steer"></label><label for="hsR" class="realsw" id="swR" aria-label="pedals"></label>
 </div>
 <div id="toast"></div>
-<div id="hudBtns"><button id="bPause">❚❚</button><button id="bMute">🔊</button><button id="bMus">🎺</button></div>
+<button class="xb" id="padClose" aria-label="Close">✕</button>
+<div id="ask" class="screen hidden"><div class="inner"><h2 id="askT">CLOSE THE GAME?</h2><p id="askP"></p>
+  <div class="row"><button class="big" id="askNo">KEEP PLAYING</button><button class="ghost" id="askMenu">MAIN MENU</button><button class="ghost" id="askYes">CLOSE GAME</button></div></div></div>
+<div id="closed" class="screen hidden"><div class="inner"><h2>GAME CLOSED</h2><p id="closedP"></p><button class="big" id="reopen">PLAY AGAIN</button></div></div>
+<div id="hudBtns"><button id="bClose" aria-label="Close">✕</button><button id="bPause">❚❚</button><button id="bMute">🔊</button><button id="bMus">🎺</button></div>
 <input type="file" id="file" accept="image/*" hidden>
 <input type="checkbox" switch class="hsw" id="hsL" tabindex="-1" aria-hidden="true"><input type="checkbox" switch class="hsw" id="hsR" tabindex="-1" aria-hidden="true"><input type="checkbox" switch class="hsw" id="hsT" tabindex="-1" aria-hidden="true">
 <input type="checkbox" switch id="hapSw" tabindex="-1" aria-hidden="true"><label for="hapSw" id="hapLbl" aria-hidden="true"></label>
@@ -1091,7 +1100,7 @@ $('#cupReset').addEventListener('click',()=>{cup=null;saveCup();syncMode();});
 $('#modeSeg').addEventListener('click',()=>setTimeout(syncMode));$('#lapsSeg').addEventListener('click',()=>setTimeout(buildCards));seg('#assistSeg','assist',v=>v==='1');
 
 /* ---------------- AUDIO ---------------- */
-let AC=null,eng=null,muted=false;
+let AC=null,eng=null,muted=false,closed=false;
 function initAudio(){if(AC){if(AC.state!=='running')AC.resume().catch(()=>{});return}
   try{AC=new (window.AudioContext||window.webkitAudioContext)();
     const o1=AC.createOscillator(),o2=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();
@@ -1170,7 +1179,7 @@ const musHere=()=>!isPad()&&$('#join').classList.contains('hidden');
 function musicUpdateGain(){if(!MUS.bus)return;MUS.bus.gain.setTargetAtTime(opt.music&&!muted&&musHere()&&!document.hidden?.28:0,AC.currentTime,.15);}
 function startMusic(){if(!AC||!opt.music||!musHere())return;musBus();if(!MUS.on){MUS.on=true;MUS.bar=0;MUS.loop=0;MUS.next=AC.currentTime+.1;MUS.timer=setInterval(musTick,40);}musicUpdateGain();}
 function stopMusic(){MUS.on=false;clearInterval(MUS.timer);musicUpdateGain();}
-const _kick=()=>{initAudio();if(opt.music)startMusic();};document.addEventListener('pointerdown',_kick,{passive:true});document.addEventListener('keydown',_kick);
+const _kick=()=>{if(closed)return;initAudio();if(opt.music)startMusic();};document.addEventListener('pointerdown',_kick,{passive:true});document.addEventListener('keydown',_kick);
 document.addEventListener('visibilitychange',()=>{if(AC)musicUpdateGain();});
 
 let lastBump=0;
@@ -2107,7 +2116,7 @@ addEventListener('gamepaddisconnected',()=>toast('🎮 Controller disconnected')
 addEventListener('touchstart',()=>{if(DECK)return initAudio();if(lastInput!=='touch'){lastInput='touch';refreshTouchUI();setPadFocus(null);}},{passive:true});
 function refreshTouchUI(){touchEl.classList.toggle('on',playing&&(isPad()||(isTouch&&!DECK&&lastInput!=='pad'&&!isHost())));document.body.classList.toggle('touchctl',touchEl.classList.contains('on'));document.body.classList.toggle('stickctl',touchEl.classList.contains('on')&&opt.ctrl==='stick');}
 function padFocusIn(box){const e=box.querySelector('.padfocus');return e?navItems(box).indexOf(e):-1;}
-function openScreen(){for(const id of ['pause','results','lab','tv','full','party','join','menu']){const el=$('#'+id);if(!el.classList.contains('hidden'))return el;}return null;}
+function openScreen(){for(const id of ['closed','ask','pause','results','lab','tv','full','party','join','menu']){const el=$('#'+id);if(!el.classList.contains('hidden'))return el;}return null;}
 function setPadFocus(el){if(padFocus)padFocus.classList.remove('padfocus');padFocus=el;if(el){el.classList.add('padfocus');el.scrollIntoView({block:'nearest',inline:'nearest'});}}
 function navItems(scr){return [...scr.querySelectorAll('button,input.nm')].filter(e=>e.offsetParent!==null);}
 function navMove(dx,dy){const scr=openScreen();if(!scr)return;const items=navItems(scr);if(!items.length)return;
@@ -2116,7 +2125,8 @@ function navMove(dx,dy){const scr=openScreen();if(!scr)return;const items=navIte
   for(const e of items){if(e===padFocus)continue;const r=e.getBoundingClientRect(),vx=r.left+r.width/2-cx,vy=r.top+r.height/2-cy,along=vx*dx+vy*dy;
     if(along<=4)continue;const perp=Math.abs(vx*dy-vy*dx),sc=along+perp*2.2;if(sc<bs){bs=sc;best=e;}}
   if(best){setPadFocus(best);beep(900,.03,'sine',.04);}}
-function navBack(){if(!$('#pause').classList.contains('hidden'))return togglePause();
+function navBack(){if(!$('#closed').classList.contains('hidden'))return;if(!$('#ask').classList.contains('hidden'))return $('#askNo').click();
+  if(!$('#pause').classList.contains('hidden'))return togglePause();
   if(!$('#results').classList.contains('hidden'))return $('#toMenu').click();
   if(!$('#tv').classList.contains('hidden'))return $('#tvBack').click();
   if(!$('#lab').classList.contains('hidden'))return $('#labBack').click();}
@@ -2155,7 +2165,7 @@ function padPoll(dt){
   }
 }
 function frame(t){
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame);if(closed){last=t;return;}
   if(isPad()){last=t;padFrame();return;}
   padPoll(Math.min(.05,(t-last)/1000));
   let dt=Math.min(.034,(t-last)/1000);last=t;if(paused)dt=0;clock+=dt;
@@ -2513,6 +2523,20 @@ $('#resume').addEventListener('click',togglePause);
 $('#restart').addEventListener('click',startRace);
 $('#quit').addEventListener('click',toMenu);
 $('#bPause').addEventListener('click',togglePause);
+// the X on every screen: asks first, then goes to the menu or shuts the game down
+(()=>{let held=false;const hide=(id,h)=>$('#'+id).classList.toggle('hidden',h);
+  const ask=()=>{const racing=(state==='race'||state==='countdown')&&!isPad();held=racing&&!paused;if(held)togglePause();
+    $('#askMenu').hidden=!party&&!racing&&!$('#menu').classList.contains('hidden');$('#askNo').textContent=racing||isPad()?'KEEP PLAYING':'STAY';
+    $('#askP').textContent=isHost()?'This is the main screen, so leaving ends the party for everyone.':isPad()?'You will leave the party. The others can keep playing.':racing?'This race will end.':'';hide('ask',false);};
+  const menu=()=>{hide('ask',true);held=false;if(party)leaveParty();else toMenu();joinNo++;$('#jGo').disabled=false;show('menu');};
+  for(const e of document.querySelectorAll('.screen'))if(!['ask','closed'].includes(e.id)){const b=document.createElement('button');b.className='xb';b.textContent='✕';b.setAttribute('aria-label','Close');b.addEventListener('click',ask);e.append(b);}
+  $('#padClose').addEventListener('click',ask);$('#bClose').addEventListener('click',ask);
+  $('#askNo').addEventListener('click',()=>{hide('ask',true);if(held&&paused)togglePause();held=false;});$('#askMenu').addEventListener('click',menu);
+  $('#askYes').addEventListener('click',()=>{menu();stopMusic();engineUpdate(0,false);closed=true;setTimeout(()=>{if(closed&&AC)AC.suspend().catch(()=>{});},400);
+    try{const x=document.exitFullscreen||document.webkitExitFullscreen;if(document.fullscreenElement||document.webkitFullscreenElement)Promise.resolve(x.call(document)).catch(()=>{});}catch(e){}
+    $('#closedP').textContent=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches?'Everything is stopped. Go to your Home Screen to leave.':'Everything is stopped. You can close this tab.';hide('closed',false);
+    try{window.close();}catch(e){}});   // browsers only allow this for some windows; the closed screen covers the rest
+  $('#reopen').addEventListener('click',()=>{closed=false;hide('closed',true);_kick();});})();
 $('#bMute').addEventListener('click',toggleMute);$('#jSnd').addEventListener('click',toggleMute);$('#dMute').addEventListener('click',toggleMute);$('#dMus').addEventListener('click',()=>$('#bMus').click());
 if(DECK){$('#hostBtn').parentNode.prepend($('#go'));$('#hostBtn').parentNode.append($('#tvBtn'),...$('#trialRow').children);$('#hapSeg .lbl').textContent='RUMBLE';new MutationObserver(()=>{const l=$('#resList');l.style.setProperty('--rows',Math.ceil(l.children.length/2));}).observe($('#resList'),{childList:true});}
 $('#bMus').addEventListener('click',()=>{opt.music=!opt.music;$('#bMus').style.opacity=opt.music?1:.4;document.querySelectorAll('#musSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===opt.music));if(opt.music)startMusic();else stopMusic();});

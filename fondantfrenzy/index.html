@@ -62,6 +62,11 @@ button:disabled{opacity:.5}
 #scene,#work{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hud{position:absolute;inset:0 0 auto;padding:8px 10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
 #hud>*{background:var(--deep);color:#fff;border-radius:14px;padding:2px 12px;font-size:21px;min-height:40px;display:flex;align-items:center}
+#hud .hb{background:none;padding:0;gap:8px}#hud .hb button{background:var(--deep);color:#fff;padding:2px 12px}#game.tv #hud .hb{padding:0}
+.xb{min-height:0;width:44px;height:44px;padding:0!important;border-radius:50%!important;background:var(--deep);color:#fff;font:900 19px/1 system-ui,sans-serif!important}
+.screen>.xb{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:3;box-shadow:0 0 0 2px #fff}#padbar #padX{width:44px;padding:0;border-radius:50%;font:900 19px/1 system-ui,sans-serif}
+#ask,#closed{z-index:9}#ask .in,#closed .in{min-height:100%;justify-content:center}
+@media (max-width:560px){#menu>.in{padding-top:34px}}
 #hud button{pointer-events:auto;font-size:15px;font-family:Nunito;font-weight:900}
 #clock.low{background:var(--butter);color:var(--ink)}
 #tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--deep);gap:3px;padding:4px}
@@ -83,8 +88,8 @@ button:disabled{opacity:.5}
 @media (min-aspect-ratio:1/1){#game{grid-template:minmax(0,1fr) auto/minmax(0,1.15fr) minmax(0,1fr)}#top{grid-area:1/1}#tabs{grid-area:2/1/3/3}#bot{grid-area:1/2}}
 </style>
 <div id="game">
-  <div id="top"><canvas id="scene"></canvas><div id="hud" class="lil"><span id="clock">3:00</span><span id="pts">0 pts</span><button id="pauseB">Pause</button></div></div>
-  <div id="padbar" class="lil"><button id="padX">Leave</button><span id="padT"></span><small id="padS" role="status"></small><button id="padH" aria-label="Call for help">Help!</button></div>
+  <div id="top"><canvas id="scene"></canvas><div id="hud" class="lil"><span id="clock">3:00</span><span id="pts">0 pts</span><span class="hb"><button id="pauseB">Pause</button><button class="xb" id="hudX" aria-label="Close">✕</button></span></div></div>
+  <div id="padbar" class="lil"><button id="padX" aria-label="Close">✕</button><span id="padT"></span><small id="padS" role="status"></small><button id="padH" aria-label="Call for help">Help!</button></div>
   <div id="rival" hidden aria-label="The other team's kitchen"><i></i><div class="set"><div class="scr"><canvas></canvas><em class="lil">LIVE</em><b class="lil" hidden></b></div><div class="bar lil"><strong></strong><span></span></div></div></div>
   <div id="shout" role="alert" hidden><canvas width="200" height="200"></canvas><div><strong></strong><span></span></div></div>
   <div id="tabs" role="group" aria-label="Switch station"></div>
@@ -160,6 +165,8 @@ body[data-team] #game.tv #pts{margin-right:auto}body[data-team=red] #party #pGo{
 <canvas id="splat" hidden style="position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none"></canvas>
 <div id="pause" class="screen" hidden><div class="in" style="padding-top:18vh"><h1 id="pauseT">Paused</h1><button class="big" id="resume">Keep cooking</button><button class="plain" id="mute">Sound: on</button><button class="plain" id="quit">Back to menu</button></div></div>
 <div id="end" class="screen" hidden><div class="in"><div id="vsEnd" hidden><strong class="lil"></strong><div><span class="b lil"></span><span class="r lil"></span></div><small></small></div><h1 id="endT"></h1><canvas id="stars" width="480" height="150" style="width:240px;height:75px"></canvas><p id="endP" style="font-size:19px"></p><p id="star" class="lil" style="font-size:22px;color:var(--butter)"></p><div id="rep"></div><button class="big" id="again">Cook again</button><button class="plain" id="back">Change stations</button></div></div>
+<div id="ask" class="screen" hidden><div class="in"><h1>Close the game?</h1><p id="askP"></p><button class="big" id="askNo">Keep cooking</button><button class="plain" id="askMenu">Back to menu</button><button class="plain" id="askYes">Close game</button></div></div>
+<div id="closed" class="screen" hidden><div class="in"><h1>Kitchen closed</h1><p id="closedP"></p><button class="big" id="reopen">Play again</button></div></div>
 <div id="crop" class="screen" hidden><div class="in"><h1 style="font-size:34px">Fit the face</h1><p id="fitMsg" role="status" style="min-height:3em"></p><canvas id="cropC" width="560" height="560" style="width:280px;height:280px;border-radius:50%;border:6px solid var(--butter);background:#fff"></canvas><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:280px"><button class="plain" id="zO">Smaller</button><button class="plain" id="zI">Bigger</button><button class="plain" id="rL">Turn left</button><button class="plain" id="rR">Turn right</button></div><button class="plain" id="cropFit" hidden>Fit again</button><div class="row"><button class="big" id="cropOK">Use it</button><button class="plain" id="cropNo">Cancel</button></div></div></div>
 <input type="file" id="file" accept="image/*" hidden>
 
@@ -185,7 +192,7 @@ const ROLES=[
 const crew=ROLES.map((_,i)=>({k:i,name:PARTY[i].name,face:null,custom:false,i}));
 const base=p=>PARTY[crew[p].k].name;let myK=0;
 /* me: the station this player is at. myP: which baker they are. at[p]: the station baker p is at, or -1 when off duty */
-let me=3,myP=3,staff=6,lim='normal',at=ROLES.map((_,i)=>i),speed=1,hand=1,muted=false,mode='solo'; /* solo, tv (the big screen) or pad (a phone at one station) */
+let closed=false,me=3,myP=3,staff=6,lim='normal',at=ROLES.map((_,i)=>i),speed=1,hand=1,muted=false,mode='solo'; /* solo, tv (the big screen) or pad (a phone at one station) */
 const FS=256;
 function mk(w,h=w){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function disc(g,x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,Math.max(0,r),0,TAU);g.fill()}
@@ -676,7 +683,7 @@ function render(tm){let g,w,h;if(mode!=='pad'){[g,w,h]=fit($('#scene'));if(vs&&m
  const c=Math.ceil(S.t),s=`${c/60|0}:${String(c%60).padStart(2,'0')}`,e=$('#clock');if(e.textContent!==s){e.textContent=s;e.classList.toggle('low',c<=30);if(c<=10&&c>0&&S.ready<=0)beep(900,.05)}}
 /* slower phones get softer chefs rather than a slower game */
 let lod=1,slow=0,flagT=0;
-function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000||0;if(raw<.3){slow=slow*.96+raw*.04;if(slow>.03&&lod>.55){lod-=.15;slow=.017}}const dt=Math.min(.05,raw);last=t;still+=ptr.d?0:dt;drawMess(raw>.3?0:raw);if(S&&!paused&&!S.over&&S.ready<=0&&mode!=='pad')kitchenSound(dt);if(S&&mode!=='tv'&&t-flagT>250){flagT=t;flagUI()}if(mode==='pad'){if(net&&doing()!==actWas){actWas=!actWas;tell()}if(S&&me>=0&&!paused){padStep(dt);render(t/1000)}}else if(S&&!paused){step(dt);if(!S.over)render(t/1000)}else if(!$('#menu').hidden){const[g,w,h]=fit($('#hero'));const o=S;S=null;scene(g,w,h,t/1000,true);S=o;
+function loop(t){requestAnimationFrame(loop);if(closed){last=t;return}const raw=(t-last)/1000||0;if(raw<.3){slow=slow*.96+raw*.04;if(slow>.03&&lod>.55){lod-=.15;slow=.017}}const dt=Math.min(.05,raw);last=t;still+=ptr.d?0:dt;drawMess(raw>.3?0:raw);if(S&&!paused&&!S.over&&S.ready<=0&&mode!=='pad')kitchenSound(dt);if(S&&mode!=='tv'&&t-flagT>250){flagT=t;flagUI()}if(mode==='pad'){if(net&&doing()!==actWas){actWas=!actWas;tell()}if(S&&me>=0&&!paused){padStep(dt);render(t/1000)}}else if(S&&!paused){step(dt);if(!S.over)render(t/1000)}else if(!$('#menu').hidden){const[g,w,h]=fit($('#hero'));const o=S;S=null;scene(g,w,h,t/1000,true);S=o;
   if(demoS){S=demoS;g.save();g.translate(w*.5,h*.945);g.scale(h/262,h/262);cake(g,0,true);g.restore();S=o}}}
 let demoS=null;
 /* ---------- input ---------- */
@@ -976,7 +983,16 @@ async function padJoin(){const c=$('#jCode').value.toUpperCase().replace(/[^A-Z]
  if(!n){$('#jNote').textContent='Could not reach the big screen. Check the code, and that this phone is on the same Wi-Fi.';return}
  try{localStorage.setItem('mkitchen_name',$('#jName').value);sessionStorage.setItem('mkitchen_code',c)}catch(e){}
  enter('pad');me=-1;S=null;G=null;want=-1;myT=-1;homeC='';hopping=false;hopAt=0;hpN=0;try{const x=sessionStorage.getItem('mkitchen_team')||'';if(x.slice(0,4)===c)myT=x[4]==='1'?1:0}catch(e){}try{pickK=clamp(+(sessionStorage.getItem('mkitchen_who')??-1),-1,PARTY.length-1)}catch(e){}rep=null;mist={};last1=null;uiK='';doneId=0;net=n;for(const e of['jCode','jGo','jName'])$('#'+e).hidden=true;if(early)padHear(early);tell();tick=setInterval(()=>{tell();padUI();padWatch()},400);padUI()}
-$('#joinB').onclick=()=>joinScreen('');$('#jGo').onclick=padJoin;$('#jCode').onkeydown=e=>{if(e.key==='Enter')padJoin()};$('#jBack').onclick=leave;$('#padX').onclick=leave;
+$('#joinB').onclick=()=>joinScreen('');$('#jGo').onclick=padJoin;$('#jCode').onkeydown=e=>{if(e.key==='Enter')padJoin()};$('#jBack').onclick=leave;$('#padX').onclick=()=>askClose();
+/* the X on every screen: asks first, then goes to the menu or shuts the game down */
+let askHeld=false;
+function askClose(){const on=!!S&&!S.over&&$('#menu').hidden&&mode!=='pad'&&phase==='play';askHeld=on&&!paused;if(askHeld)$('#pauseB').click();
+ $('#askMenu').hidden=!$('#menu').hidden;$('#askNo').textContent=on||mode==='pad'&&S?'Keep cooking':'Stay';$('#askP').textContent=mode==='tv'?'This is the big screen, so leaving ends the game for every phone.':mode==='pad'?'You will leave the kitchen. The others can keep cooking.':on?'This game will end.':'';$('#ask').hidden=false}
+function askMenu(){askHeld=false;$('#ask').hidden=true;if(!$('#versus').hidden)$('#vBack').click();if(mode==='solo'&&$('#join').hidden)toMenu();else leave()}
+document.querySelectorAll('.screen').forEach(e=>{if(['ask','closed','crop'].includes(e.id))return;const b=document.createElement('button');b.className='xb';b.textContent='✕';b.setAttribute('aria-label','Close');b.onclick=askClose;e.append(b)});$('#hudX').onclick=askClose;
+$('#askNo').onclick=()=>{$('#ask').hidden=true;if(askHeld)$('#resume').click();askHeld=false};$('#askMenu').onclick=askMenu;
+$('#askYes').onclick=()=>{askMenu();closed=true;if(ac)ac.suspend().catch(()=>{});$('#closedP').textContent=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches?'Everything is stopped. Go to your Home Screen to leave.':'Everything is stopped. You can close this tab.';$('#closed').hidden=false;try{window.close()}catch(e){}};
+$('#reopen').onclick=()=>{closed=false;$('#closed').hidden=true;audio()};
 document.querySelectorAll('#jTeam button').forEach((b,i)=>b.onclick=()=>{setTeam(i);beep(500,.06);tell();padUI()});$('#jSwap').onclick=()=>{const t=1-(myT<0?0:myT);setTeam(t);want=-1;hopAt=0;beep(500,.06);tell();if(last1&&last1.tm===1&&t===0&&homeC)hop(homeC);padUI()};
 $('#padH').onclick=()=>{const b=$('#padH');if(!S||paused||me<0||S.ready>0||b.disabled)return;b.disabled=true;cue('help');pop('Calling everyone!');setTimeout(()=>b.disabled=false,4000)};
 
