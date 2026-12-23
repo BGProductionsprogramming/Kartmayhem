@@ -2378,17 +2378,30 @@ let vign=null,vw=0,vh=0;
 function vignette(){if(!vign||vw!==CW||vh!==CH){vw=CW;vh=CH;vign=ctx.createRadialGradient(CW/2,CH/2,Math.min(CW,CH)*.35,CW/2,CH/2,Math.hypot(CW,CH)*.62);vign.addColorStop(0,'rgba(0,0,0,0)');vign.addColorStop(1,'rgba(0,0,0,.45)');}
   ctx.fillStyle=vign;ctx.fillRect(0,0,CW,CH);}
 
+/* The camera looks down the road. On the party screen the frame holds every car and also the road in front of them, furthest for whoever leads.
+   camGo moves with the target instead of trailing behind it, so speed never eats into the view ahead. */
+const SIGHT={lead:1.35,rest:.7,min:750,edge:340,side:480};
+function camGo(tx,ty,rate,dt){const dx=tx-(camGo.x??tx),dy=ty-(camGo.y??ty);camGo.x=tx;camGo.y=ty;if(Math.hypot(dx,dy)<2600*dt+4){cam.x+=dx*.9;cam.y+=dy*.9;}
+  const f=1-Math.exp(-rate*dt);cam.x+=(tx-cam.x)*f;cam.y+=(ty-cam.y)*f;}
 function render(dt,time){
   const P=karts[0];
   if(isHost()&&party.phase!=='lobby'&&karts.length){
-    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const inView=karts.some(k=>!k.away)?karts.filter(k=>!k.away):karts;for(const k of inView){x0=Math.min(x0,k.x);x1=Math.max(x1,k.x);y0=Math.min(y0,k.y);y1=Math.max(y1,k.y);}
-    const m=700,zt=clamp(Math.min(CW/(x1-x0+m*2),CH/(y1-y0+m*2)),Math.min(CW,CH)/4600,clamp(Math.min(CW,CH)/1300,.22,.9)),f=Math.min(1,dt*3);
-    cam.x+=((x0+x1)/2-cam.x)*f;cam.y+=((y0+y1)/2-cam.y)*f;cam.z+=(zt-cam.z)*Math.min(1,dt*2);
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const add=(x,y,m)=>{x0=Math.min(x0,x-m);x1=Math.max(x1,x+m);y0=Math.min(y0,y-m);y1=Math.max(y1,y+m);};
+    let on=karts.filter(k=>!k.away);if(!on.length)on=karts;const going=on.filter(k=>!k.finished);if(going.length)on=going;
+    const lead=on.reduce((a,b)=>b.total>a.total?b:a);
+    for(const k of on){add(k.x,k.y,SIGHT.side);k.look=(k.look??SIGHT.min)+(Math.max(SIGHT.min,Math.max(0,k.fs||0)*(k===lead?SIGHT.lead:SIGHT.rest))-(k.look??SIGHT.min))*Math.min(1,dt*1.5);
+      for(let q=4,n=k.look/18;q<=n;q+=4){const i=(k.idx+q)%N;add(TX[i],TY[i],SIGHT.edge);}}
+    x0=Math.max(x0,-150);y0=Math.max(y0,-150);x1=Math.min(x1,W+150);y1=Math.min(y1,H+150);   // no need to frame what is outside the room
+    const zt=clamp(Math.min(CW/(x1-x0),CH/(y1-y0)),Math.min(CW,CH)/4600,clamp(Math.min(CW,CH)/1300,.22,.9));
+    // stay over the room: bare floor or wall at the side is wasted, more road is better
+    const keep=(c,half,lo,hi)=>hi-lo<half*2?(lo+hi)/2:clamp(c,lo+half,hi-half),b=[keep((x0+x1)/2,CW/2/cam.z,-170,W+170),keep((y0+y1)/2,CH/2/cam.z,-330,H+170)],e=1-Math.exp(-6*dt);if(!camGo.b||Math.hypot(b[0]-camGo.b[0],b[1]-camGo.b[1])>2500)camGo.b=b;else for(const i of [0,1])camGo.b[i]+=(b[i]-camGo.b[i])*e;   // iron out the small steps as the road ahead rolls into the frame
+    camGo(camGo.b[0],camGo.b[1],3,dt);cam.z+=(zt-cam.z)*Math.min(1,dt*(zt<cam.z?3.5:1.2));   // quick to pull back, slow to close in
   }else{
-  const tx=P.x+P.vx*.3,ty=P.y+P.vy*.3,f=Math.min(1,dt*(state==='menu'?1.5:4.75));
-  cam.x+=(tx-cam.x)*f;cam.y+=(ty-cam.y)*f;
   const base=clamp(Math.min(CW,CH)/1300,.22,.9)*(state==='menu'?.85:1),sp=Math.hypot(P.vx,P.vy);
-  cam.z+=(base*(1-.1*sp/MAX)-cam.z)*Math.min(1,dt*2);}
+  // lean towards the road ahead, but always keep the car itself well inside the screen
+  let ox=P.vx*.3,oy=P.vy*.3;if(state!=='menu'&&!P.drop){const i=(P.idx+Math.round((350+Math.max(0,P.fs||0)*1.15)/18))%N,lx=CW/cam.z*.27,ly=CH/cam.z*.24;P.lx=(P.lx||0)+(clamp((TX[i]-P.x)*.55,-lx,lx)-(P.lx||0))*Math.min(1,dt*2.5);P.ly=(P.ly||0)+(clamp((TY[i]-P.y)*.55,-ly,ly)-(P.ly||0))*Math.min(1,dt*2.5);ox=P.lx;oy=P.ly;}
+  camGo(P.x+ox,P.y+oy,state==='menu'?1.5:4.75,dt);
+  cam.z+=(base*(1-(state==='menu'?.1:.17)*Math.min(1.3,sp/MAX))-cam.z)*Math.min(1,dt*2);}
   const sx=(Math.random()-.5)*shake*2,sy=(Math.random()-.5)*shake*2;
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#d9d2c5';ctx.fillRect(0,0,cv.width,cv.height);
   const z=cam.z*DPR;ctx.setTransform(z,0,0,z,cv.width/2-(cam.x+sx)*z,cv.height/2-(cam.y+sy)*z);
@@ -2404,7 +2417,7 @@ function render(dt,time){
 let last=performance.now(),clock=0;
 /* ---------------- CONTROLLER (Steam Deck / Xbox / PlayStation) ---------------- */
 const pad={on:false,gp:null,mag:0,ang:0,lx:0,gas:0,brake:0,prev:[],navT:0,edge:false,offT:0};
-const BUILD='Dec 23, 3:00 PM';   // keep build.txt the same
+const BUILD='Dec 23, 3:25 PM';   // keep build.txt the same
 let lastInput=DECK?'pad':isTouch?'touch':'keys',playing=false,padFocus=null;
 function rumble(dur,strong,weak){const gp=pad.gp;if(!gp||!opt.haptics)return;const va=gp.vibrationActuator;
   if(va&&va.playEffect){try{va.playEffect('dual-rumble',{startDelay:0,duration:dur,strongMagnitude:clamp(strong,0,1),weakMagnitude:clamp(weak,0,1)})}catch(e){}}}
