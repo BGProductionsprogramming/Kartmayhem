@@ -127,6 +127,8 @@ body.padmode #hudBtns{display:none!important}
 .realsw{position:absolute;top:0;bottom:0;margin:0;width:50%;height:100%;padding:0;touch-action:none;cursor:pointer;background:transparent;display:block}
 .hsw{position:fixed;top:0;left:0;margin:0;opacity:0;pointer-events:none;z-index:-1}
 #swL{left:0}#swR{right:0}
+#touch.stickmode .realsw{display:none}   /* with the stick every touch belongs to the game, so the phone can't start a swipe, zoom or scroll with it */
+#touch,#touch *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tvCols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px;width:min(860px,100%)}
 .tvCard{background:rgba(12,6,3,.82);border-radius:18px;padding:16px 18px;font-size:15px;line-height:1.4}
 .tvCard h3{margin:0 0 4px;font-size:20px;font-weight:900;color:#ffd23f}.tvCard p{margin:0 0 8px;opacity:.85}
@@ -228,6 +230,7 @@ body.padmode #jBack,body:not(.padmode) #jLeave{display:none}
   <div class="row" id="trialRow"><button class="ghost" id="viewTimes" style="font-size:14px;padding:8px 14px">🏆 Best times</button><button class="ghost" id="clearTimes" style="font-size:14px;padding:8px 14px">🗑 Reset all times</button></div>
   <p class="help deckOnly">D-pad or stick: move · <b>A</b> select · <b>B</b> back · <b>L1 / R1</b> change track · <b>☰</b> start<br>Racing: <b>left stick</b> steer · <b>R2</b> gas · <b>L2</b> brake &amp; powerslide · <b>X / R1</b> nitro · <b>Y / L1</b> item · <b>☰</b> pause</p>
   <p class="help noDeck">Keyboard: ← → steer · ↑ / W gas · ↓ / S / Space brake &amp; powerslide · P pause · M mute<br>Controller / Steam Deck: left stick steer · RT gas · LT brake · X/RB nitro · Y/LB item · Start pause · Keyboard: Shift nitro · E item<br>Touch: point the stick (left thumb) where you want to go — or pick the slider, right thumb gas / brake. Hit the yellow arrows for a boost! Presents hold stars, repairs, snowballs ❄️, oil 🛢️ and shields 🛡️.</p>
+  <p class="sub" id="build" style="opacity:.5;font-size:12px"></p>
 </div></div>
 
 <div id="results" class="screen hidden"><div class="inner">
@@ -1579,23 +1582,49 @@ addEventListener('resize',()=>setTimeout(layoutTouch,50));
 let liftT=0;addEventListener('touchstart',()=>clearTimeout(liftT),{passive:true,capture:true});
 ['touchend','touchcancel'].forEach(ev=>addEventListener(ev,e=>{clearTimeout(liftT);if(!e.touches.length)liftT=setTimeout(()=>{if(stickId!==null)stickUp();if(steerId!==null)releaseSteer();if(tp.size){tp.clear();tpUpdate();}},60);},{passive:true}));
 // and they can report a turn late, or leave the page pushed aside after the keyboard closes: check now and then and put it right
-const typing=()=>/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'');
-setInterval(()=>{if(innerWidth!==CW||innerHeight!==CH)dispatchEvent(new Event('resize'));
+const typing=()=>{const a=document.activeElement||{};return a.tagName==='TEXTAREA'||a.tagName==='INPUT'&&a.type!=='checkbox';};   // the hidden vibration switches are inputs too, but nobody types in them
+for(const id of ['#hsL','#hsR','#hsT','#hapSw'])$(id).addEventListener('focus',e=>e.target.blur());
+['gesturestart','gesturechange','gestureend','dblclick'].forEach(ev=>document.addEventListener(ev,e=>{if(playing)e.preventDefault();},{passive:false}));
+['contextmenu','selectstart'].forEach(ev=>touchEl.addEventListener(ev,e=>e.preventDefault()));
+/* Last line of defence, a few times a second and whenever the view changes: the controls are pinned to the part of the page that is actually
+   visible, a zoomed page is zoomed back, and a stick that is still not where it can be seen is put there by hand. */
+function keepControls(){if(!playing||typing())return;const want=isPad()||(isTouch&&!DECK&&lastInput!=='pad'&&!isHost());if(want&&!touchEl.classList.contains('on'))refreshTouchUI();if(!touchEl.classList.contains('on'))return;
+  const v=window.visualViewport,st=touchEl.style,x=v?v.offsetLeft:0,y=v?v.offsetTop:0,w=v?v.width:innerWidth,h=v?v.height:innerHeight,moved=!!v&&(v.scale>1.02||Math.abs(x)>1||Math.abs(y)>1);
+  if(moved){Object.assign(st,{left:x+'px',top:y+'px',right:'auto',bottom:'auto',width:w+'px',height:h+'px'});if(v.scale>1.02&&performance.now()-(keepControls.z||-1e9)>1500){keepControls.z=performance.now();const m=$('meta[name=viewport]'),c=m.content;m.content=c+',minimum-scale=1';setTimeout(()=>{m.content=c;},60);}}
+  else if(st.width)Object.assign(st,{left:'',top:'',right:'',bottom:'',width:'',height:''});
+  if(opt.ctrl!=='stick'||stickId!==null)return;
+  const off=()=>{const b=$('#stickBase').getBoundingClientRect();return b.width<40||b.left<x-2||b.top<y-2||b.right>x+w+2||b.bottom>y+h+2;};
+  if(off()){Object.assign(stickEl.style,{left:'',top:'',right:'',bottom:'',transform:''});if(off()){touchEl.classList.add('stickmode');const T=touchEl.getBoundingClientRect();Object.assign(stickEl.style,{right:'auto',bottom:'auto',left:(x+w-96-T.left)+'px',top:(y+h-96-T.top)+'px'});}}}
+if(window.visualViewport)for(const ev of ['resize','scroll'])visualViewport.addEventListener(ev,()=>keepControls());
+setInterval(()=>{if(innerWidth!==CW||innerHeight!==CH){stickEl.style.left=stickEl.style.top=stickEl.style.right=stickEl.style.bottom='';dispatchEvent(new Event('resize'));}keepControls();
   if(!typing()&&(scrollX||scrollY||document.body.scrollTop||document.documentElement.scrollTop)){scrollTo(0,0);document.body.scrollTop=document.documentElement.scrollTop=0;}},300);
 function zoneR(e){const btns=[['brake','#tB'],['nitro','#tN'],['item','#tI']];if(!opt.autoGas)btns.push(['gas','#tG']);let best='brake',bd=1e9;
   for(const [z,id] of btns){const el=$(id);if(!el||el.offsetParent===null)continue;const r=el.getBoundingClientRect(),d=Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2));if(d<bd){bd=d;best=z;}}return best;}
 function tpUpdate(){tk.gas=tk.brake=tk.nitro=false;let it=false;for(const v of tp.values())if(v==='item')it=true;else tk[v]=true;if(it&&!tk.itemDown)tk.item++;tk.itemDown=it;$('#tI').classList.toggle('p',it);$('#tG').classList.toggle('p',tk.gas);$('#tB').classList.toggle('p',tk.brake);$('#tN').classList.toggle('p',tk.nitro);}
+/* Stick mode reads the phone's own list of fingers on the glass each time it changes, instead of trusting that every "down" gets its "up".
+   A finger that is there works, one that isn't lets go, and a held thumb is picked up again if the phone dropped it. */
+const sides=new Map();let touchAt=-1e9;
+function touchSync(e){touchAt=performance.now();if(opt.ctrl!=='stick'||!touchEl.classList.contains('on')){sides.clear();return;}
+  const T=touchEl.getBoundingClientRect(),here=[...e.touches].filter(t=>touchEl.contains(t.target)),ids=new Set(here.map(t=>t.identifier));
+  for(const id of [...sides.keys()])if(!ids.has(id))sides.delete(id);
+  for(const t of here)if(!sides.has(t.identifier))sides.set(t.identifier,t.clientX>T.left+T.width/2?'steer':'pedal');
+  const steer=here.filter(t=>sides.get(t.identifier)==='steer'),held=steer.find(t=>'t'+t.identifier===stickId);
+  if(held)stickMove(held,false);else{if(stickId!==null)stickUp();const t=steer[steer.length-1];if(t)stickDown({pointerId:'t'+t.identifier,clientX:t.clientX,clientY:t.clientY});}
+  const old=new Map(tp);tp.clear();let tick=null;for(const t of here)if(sides.get(t.identifier)==='pedal'){const k='t'+t.identifier,z=zoneR(t);tp.set(k,z);if(!old.has(k))tick=[12,'press'];else if(old.get(k)!==z)tick=tick||[8,'zone'];}
+  if(!tick&&old.size>tp.size)tick=[9,'release'];if(tick)Hap.tick(...tick);if(old.size||tp.size)tpUpdate();}
+['touchstart','touchmove','touchend','touchcancel'].forEach(ev=>addEventListener(ev,touchSync,{passive:true,capture:true}));
+const byTouch=e=>e.pointerType==='touch'&&opt.ctrl==='stick';
 const onTouchPad=t=>!!(t&&t.closest&&t.closest('.realsw'));
-touchEl.addEventListener('pointerdown',e=>{if(!onTouchPad(e.target)){e.preventDefault();try{touchEl.setPointerCapture(e.pointerId)}catch(_){}}
+touchEl.addEventListener('pointerdown',e=>{if(byTouch(e))return;if(!onTouchPad(e.target)){e.preventDefault();try{touchEl.setPointerCapture(e.pointerId)}catch(_){}}
   const ar=areaOf(e);if(!ar)return;
   if(ar==='steer'&&opt.ctrl==='stick'){if(stickId===null)stickDown(e);return}
   if(ar==='steer'){if(steerId!==null)return;steerId=e.pointerId;tk.steering=true;steerEl.classList.add('drag');Hap.tick(14,'press');setSteer(e.clientX,true);}
   else{tp.set(e.pointerId,zoneR(e));Hap.tick(12,'press');tpUpdate();}});
-touchEl.addEventListener('pointermove',e=>{
+touchEl.addEventListener('pointermove',e=>{if(byTouch(e))return;
   if(e.pointerId===stickId){stickMove(e,false);return}
   if(e.pointerId===steerId){setSteer(e.clientX,false);return}
   if(tp.has(e.pointerId)){const z=zoneR(e);if(z!==tp.get(e.pointerId)){tp.set(e.pointerId,z);Hap.tick(8,'zone');tpUpdate();}}});
-['pointerup','pointercancel','lostpointercapture'].forEach(ev=>touchEl.addEventListener(ev,e=>{
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>touchEl.addEventListener(ev,e=>{if(byTouch(e))return;
   if(e.pointerId===stickId){stickUp();return}
   if(e.pointerId===steerId){releaseSteer();return}
   if(tp.has(e.pointerId)){tp.delete(e.pointerId);Hap.tick(9,'release');tpUpdate();}}));
@@ -2331,6 +2360,7 @@ function render(dt,time){
 let last=performance.now(),clock=0;
 /* ---------------- CONTROLLER (Steam Deck / Xbox / PlayStation) ---------------- */
 const pad={on:false,gp:null,mag:0,ang:0,lx:0,gas:0,brake:0,prev:[],navT:0,edge:false,offT:0};
+const BUILD='Dec 23, 12:40';   // keep build.txt the same
 let lastInput=DECK?'pad':isTouch?'touch':'keys',playing=false,padFocus=null;
 function rumble(dur,strong,weak){const gp=pad.gp;if(!gp||!opt.haptics)return;const va=gp.vibrationActuator;
   if(va&&va.playEffect){try{va.playEffect('dual-rumble',{startDelay:0,duration:dur,strongMagnitude:clamp(strong,0,1),weakMagnitude:clamp(weak,0,1)})}catch(e){}}}
@@ -2369,7 +2399,7 @@ function padPoll(dt){
   pad.mag=m<DZ?0:Math.min(1,(m-DZ)/(1-DZ));if(m>DZ)pad.ang=Math.atan2(ay,ax);pad.lx=Math.abs(ax)<.12?0:ax;
   pad.gas=Math.max(b(7).value||0,b(0).pressed?1:0);pad.brake=Math.max(b(6).value||0,b(1).pressed?1:0);pad.nitro=!!(b(2).pressed||b(5).pressed);
   const pr=gp.buttons.map(x=>x.pressed),old=pad.prev,edge=i=>pr[i]&&!old[i];pad.prev=pr;
-  if((pr.some(x=>x)||m>.35)&&lastInput!=='pad'){lastInput='pad';refreshTouchUI();}
+  if((pr.some(x=>x)||m>.35&&performance.now()-touchAt>10000)&&lastInput!=='pad'){lastInput='pad';refreshTouchUI();}
   if(edge(9))padStart();if((edge(3)||edge(4))&&!(DECK&&openScreen()))tk.item++;
   const scr=openScreen();
   if(DECK&&scr){
@@ -2769,6 +2799,11 @@ if(DECK){$('#hostBtn').parentNode.prepend($('#go'));$('#hostBtn').parentNode.app
 $('#bMus').addEventListener('click',()=>{opt.music=!opt.music;$('#bMus').style.opacity=opt.music?1:.4;document.querySelectorAll('#musSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===opt.music));if(opt.music)startMusic();else stopMusic();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='race'&&!paused)togglePause();});
 
+// a saved copy of an older version (Home Screen apps keep them for a while) swaps itself for the new one, once, from the main menu
+$('#build').textContent='Version '+BUILD;
+if(/github\.io$/.test(location.hostname))fetch('build.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(b=>{b=b.trim();let was='';try{was=sessionStorage.getItem('mkm_upd')}catch(e){}
+  if(!b||b.length>40||b===BUILD||b===was||party||state!=='menu'||$('#menu').classList.contains('hidden')||location.hash)return;try{sessionStorage.setItem('mkm_upd',b)}catch(e){return;}
+  const q=new URLSearchParams(location.search);q.set('v',b.replace(/\W+/g,'-'));location.replace(location.pathname+'?'+q);}).catch(()=>{});
 loadCup();setTrack(opt.track);syncMode();loadSaved();newRace(true);requestAnimationFrame(frame);
 (()=>{let c='';try{const q=new URLSearchParams(location.search);c=(q.get('code')||q.get('join')||location.hash.slice(1)||'').toUpperCase().replace(/[^A-Z]/g,'');}catch(e){}
   let back='';try{back=sessionStorage.getItem('mkm_in')||''}catch(e){}   // this page was reloaded mid-party: go straight back in
