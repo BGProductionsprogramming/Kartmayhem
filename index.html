@@ -178,6 +178,9 @@ body.padmode #hudBtns{display:none!important}
 #hudBtns.on{display:flex}
 .xb{position:fixed;z-index:2;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:46px;height:46px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(20,10,4,.72);color:#fff;font:900 20px/1 system-ui,sans-serif;cursor:pointer}
 body.padmode #jBack,body:not(.padmode) #jLeave{display:none}
+/* which way the stick steers: from the driver's seat, or as seen on the big screen */
+#padSteer{display:none;position:fixed;z-index:20;top:calc(62px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));flex-direction:column;gap:3px;padding:3px;border-radius:13px;background:rgba(20,10,4,.72);border:1px solid rgba(255,255,255,.35);touch-action:none}
+#padHud:not([hidden])~#padSteer.on{display:flex}#padSteer button{height:34px;padding:0 9px;border:none;border-radius:10px;background:transparent;color:rgba(255,255,255,.75);font:900 11px/1 system-ui,sans-serif;text-align:left;white-space:nowrap}#padSteer button.on{background:#ffd23f;color:#3a2200}
 #padClose{display:none;z-index:20}#padHud:not([hidden])~#padClose{display:block}
 #ask,#closed{z-index:60;background:rgba(18,10,5,.95)}#closed{background:#120a05}#ask p,#closed p{margin:0;max-width:34ch;text-align:center;font-weight:700;line-height:1.4}
 @media (max-width:700px){#menu .inner{padding-top:34px}}
@@ -332,6 +335,7 @@ body.padmode #jBack,body:not(.padmode) #jLeave{display:none}
 </div>
 <div id="toast"></div>
 <button class="xb" id="padClose" aria-label="Close">✕</button>
+<div id="padSteer" role="group" aria-label="Controls"><button data-v="car">🏎 IN-CAR</button><button data-v="tv">📺 BIG SCREEN</button></div>
 <div id="ask" class="screen hidden"><div class="inner"><h2 id="askT">CLOSE THE GAME?</h2><p id="askP"></p>
   <div class="row"><button class="big" id="askNo">KEEP PLAYING</button><button class="ghost" id="askMenu">MAIN MENU</button><button class="ghost" id="askYes">CLOSE GAME</button></div></div></div>
 <div id="closed" class="screen hidden"><div class="inner"><h2>GAME CLOSED</h2><p id="closedP"></p><button class="big" id="reopen">PLAY AGAIN</button></div></div>
@@ -2381,7 +2385,7 @@ function render(dt,time){
 let last=performance.now(),clock=0;
 /* ---------------- CONTROLLER (Steam Deck / Xbox / PlayStation) ---------------- */
 const pad={on:false,gp:null,mag:0,ang:0,lx:0,gas:0,brake:0,prev:[],navT:0,edge:false,offT:0};
-const BUILD='Dec 23, 1:30';   // keep build.txt the same
+const BUILD='Dec 23, 1:20 PM';   // keep build.txt the same
 let lastInput=DECK?'pad':isTouch?'touch':'keys',playing=false,padFocus=null;
 function rumble(dur,strong,weak){const gp=pad.gp;if(!gp||!opt.haptics)return;const va=gp.vibrationActuator;
   if(va&&va.playEffect){try{va.playEffect('dual-rumble',{startDelay:0,duration:dur,strongMagnitude:clamp(strong,0,1),weakMagnitude:clamp(weak,0,1)})}catch(e){}}}
@@ -2821,7 +2825,7 @@ const InCar=(()=>{
     // the view turns smoothly, and only slowly while the car itself is spinning round
     if(yawS===null||(cx3!==null&&Math.hypot(me.x-cx3,me.y-cy)>900)){yawS=me.a;ph3=null;}cx3=me.x;cy=me.y;
     yawS+=angN(me.a-yawS)*(1-Math.exp(-dt*(me.f&(VF.drop|VF.spin|VF.fall)?2.2:20)));
-    const want=me.f&VF.boost?1.13:1;fov+=(want-fov)*Math.min(1,dt*5);const steer=tk.stickMag>0?rel():0;wheelA+=(clamp(steer,-1,1)*1.5-wheelA)*Math.min(1,dt*14);roll+=((me.veh==='bike'?clamp(me.st,-1,1)*.16:clamp(me.st,-1,1)*.025)*clamp(me.sp/500,0,1)-roll)*Math.min(1,dt*7);
+    const want=me.f&VF.boost?1.13:1;fov+=(want-fov)*Math.min(1,dt*5);const steer=!carSteer()?me.st:tk.stickMag>0?rel():0;wheelA+=(clamp(steer,-1,1)*1.5-wheelA)*Math.min(1,dt*14);roll+=((me.veh==='bike'?clamp(me.st,-1,1)*.16:clamp(me.st,-1,1)*.025)*clamp(me.sp/500,0,1)-roll)*Math.min(1,dt*7);
     const ca=Math.cos(yawS),sa=Math.sin(yawS);let ex,ey,ez,pit,ro=0;
     const bk=me.z<-5?130:430,T=[me.x-ca*bk,me.y-sa*bk,Math.max(me.z,-520)+290];if(out){ph3=ph3||[me.x,me.y,V.z*CS];const e=1-Math.exp(-dt*4);for(let i=0;i<3;i++)ph3[i]+=(T[i]-ph3[i])*e;[ex,ey,ez]=ph3;const d=Math.hypot(me.x-ex,me.y-ey);pit=Math.atan2(me.z+60-ez,Math.max(60,d));if(TRACKS[trackId].room){ex=clamp(ex,30,W-30);ey=clamp(ey,30,H-30);}}
     else{ph3=null;const bump=Math.sin(now*.031)*Math.min(1,me.sp/900)*1.1;ex=me.x+ca*V.x*CS;ey=me.y+sa*V.x*CS;ez=me.z+V.z*CS+bump;pit=-.11;ro=roll;}
@@ -2906,7 +2910,7 @@ function padRemember(){try{localStorage.setItem('mkm_pad',JSON.stringify({slot:p
 function padSend(force){if(!isPad())return;const ph=(hostState()||{}).ph;
   const msg={role:'pad',t:BOOT,aw:document.hidden?1:0,slot:padSt.slot,nm:padSt.nm,veh:padSt.veh,rdy:padSt.rdy,
     a:Math.round((tk.stickAng||0)*1000)/1000,m:Math.round((tk.stickMag||0)*100)/100,g:ph!=='race'?0:(opt.autoGas||tk.gas)?1:Math.round((tk.stickMag||0)*100)/100,b:tk.brake?1:0,n:tk.nitro?1:0,i:tk.item,vw:InCar.ok&&!document.hidden?1:0};
-  if(InCar.live){msg.v=1;msg.s=Math.round(InCar.rel()*100)/100;}
+  if(carSteer()){msg.v=1;msg.s=Math.round(InCar.rel()*100)/100;}
   /* send the moment something changes, repeat while racing in case a packet is lost, and back it all up on the reliable lane */
   const now=performance.now(),key=JSON.stringify(msg),since=now-party.lastSend;
   if(!force&&!(key!==party.lastKey?since>14:ph==='race'&&since>50))return;
@@ -2939,9 +2943,16 @@ function padRefresh(){
   $('#padHud').classList.toggle('star',!!(info&&info[6]));
   $('#padInfo').textContent=net.taken?'Playing in another tab':!net.ok&&ph==='race'?'📶 Reconnecting… your car is waiting':info?(info[2]?`🏁 ${ord(info[0])} — ${fmt(info[3])}`:(info[6]?'⭐ STAR! ':info[7]===1?'🔧 FIXED! ':'')+`${ord(info[0])} of ${hp.n||'?'} · Lap ${info[1]}/${hp.laps}`+(info[5]>0?` · 🔧${info[5]}%`:'')):(ph==='race'?'Get ready…':ph==='done'?'Race over — look at the TV':'');
 }
+/* The player can pick how the stick steers. One choice is kept for driving with the in-car view and one for the plain controller,
+   so a phone that loses its view goes back to steering by the big screen. */
+const steerBy={view:'car',plain:'tv'};try{const v=JSON.parse(localStorage.getItem('mkm_steer')||'{}');for(const k in steerBy)if(v[k]==='car'||v[k]==='tv')steerBy[k]=v[k];}catch(e){}
+const steerKey=()=>InCar.live?'view':'plain',carSteer=()=>steerBy[steerKey()]==='car';
+function steerShow(){const el=$('#padSteer'),on=isPad()&&lastHostPh==='race',c=carSteer(),key=on+'|'+c;if(el.dataset.k===key)return;el.dataset.k=key;el.classList.toggle('on',on);
+  el.querySelectorAll('button').forEach(b=>{const y=(b.dataset.v==='car')===c;b.classList.toggle('on',y);b.setAttribute('aria-pressed',y);});$('.padTip').textContent=c?'Push the stick left or right to turn your car':'Point the stick where you want to go · watch the TV';}
+$('#padSteer').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();steerBy[steerKey()]=b.dataset.v;try{localStorage.setItem('mkm_steer',JSON.stringify(steerBy))}catch(_){}steerShow();Hap.tick(14,'press');padSend(true);});
 setInterval(()=>{if(isPad())padSend(true);},400);
 document.addEventListener('visibilitychange',()=>{if(isPad()){padSend(true);if(document.hidden)engineUpdate(0,false);}});   // tell the TV at once when the phone is locked or picked up again
-function padFrame(){padSend();const sp=party.spd??-1;engineUpdate(Math.max(0,sp),sp>=0&&(hostState()||{}).ph==='race'&&party.net.ok&&!document.hidden,.1);if(!padFrame.t||performance.now()-padFrame.t>250){padFrame.t=performance.now();padRefresh();}
+function padFrame(){padSend();steerShow();const sp=party.spd??-1;engineUpdate(Math.max(0,sp),sp>=0&&(hostState()||{}).ph==='race'&&party.net.ok&&!document.hidden,.1);if(!padFrame.t||performance.now()-padFrame.t>250){padFrame.t=performance.now();padRefresh();}
   if(InCar.frame(hostState()||{}))return;
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#16110d';ctx.fillRect(0,0,cv.width,cv.height);}
 
