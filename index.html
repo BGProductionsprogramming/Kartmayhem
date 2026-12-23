@@ -479,6 +479,7 @@ addEventListener('resize',resize);resize();
 /* ---------------- TRACK ---------------- */
 // Each track: centre-line points (0..1 of the table), obstacles, small scattered decor and a table theme.
 // Keep parallel stretches of road at least .2 apart, and don't let the road cross itself: lap progress assumes it never does.
+// widest: the road is `width` at its narrowest and opens out up to this wherever the room allows (see widenRoad).
 // width: road width. lanes: 2 has one dashed centre line and a two-wide grid; 3 has two lines and a three-wide grid.
 let RW=460,LANES=2,LANE=230;
 const TRACKS={
@@ -507,21 +508,21 @@ const TRACKS={
     decor:[{t:'mat',x:W*.5,y:H*.415,w:960,h:3640,r:1900,rot:0},{t:'rolls',x:W*.027,y:H*.115,w:210,h:130,r:130,rot:1.57},{t:'strap',x:W*.68,y:H*.76,w:420,h:330,r:260,rot:.3}],
     overs:[{t:'slats',x:W*.86,y:H*.47,w:760,h:1600,rot:0,r:880}]},
   // the finale: a narrow road round the island, into the sink corner, through three switchbacks and under the dining table
-  kitchen:{name:'Kitchen',icon:'🍳',ground:'walnut',kerb:'#3f7a52',wall:'#7d8678',room:roomKitchen,light:lightKitchen,rails:true,width:370,start:60,pads:[.045,.40,.70],
-    pts:[[.925,.72],[.925,.55],[.925,.36],[.905,.19],[.80,.095],[.67,.125],[.575,.215],[.46,.225],[.37,.12],[.24,.065],[.095,.10],[.085,.215],[.21,.285],[.275,.41],[.245,.56],[.185,.70],[.225,.815],[.35,.80],[.445,.785],[.505,.885],[.60,.915],[.665,.82],[.665,.64],[.665,.47],[.73,.375],[.795,.47],[.795,.64],[.795,.80],[.86,.885],[.925,.82]],
+  kitchen:{name:'Kitchen',icon:'🍳',ground:'walnut',kerb:'#3f7a52',wall:'#7d8678',room:roomKitchen,light:lightKitchen,v:2,rails:true,width:370,widest:620,start:60,pads:[.045,.40,.70],
+    pts:[[.923,.72],[.923,.55],[.923,.37],[.895,.205],[.80,.12],[.68,.14],[.585,.225],[.46,.235],[.36,.15],[.245,.11],[.125,.135],[.105,.225],[.20,.305],[.255,.41],[.25,.55],[.205,.68],[.235,.785],[.345,.795],[.44,.785],[.505,.86],[.58,.90],[.645,.81],[.651,.64],[.651,.47],[.719,.365],[.787,.47],[.787,.64],[.787,.79],[.855,.88],[.923,.81]],
     solids:[{t:'tall',x:270,y:1950,w:540,h:1300,box:true,hw:270,hh:650,r:705,rot:0},
       {t:'counter',x:250,y:3550,w:500,h:1900,box:true,hw:250,hh:950,r:985,rot:0},
       {t:'peninsula',x:1080,y:4270,w:1160,h:460,box:true,hw:580,hh:230,r:625,rot:0},
       {t:'island',x:2170,y:2420,w:900,h:1480,box:true,hw:450,hh:740,r:870,rot:0},
       {t:'pedestal',x:2330,y:640,w:230,h:230,r:95,rot:0},
       {t:'chair',x:2000,y:215,w:330,h:330,r:125,rot:.12},{t:'chair',x:2640,y:215,w:330,h:330,r:125,rot:-.1},{t:'chair',x:2010,y:1455,w:330,h:330,r:125,rot:3.0},{t:'chair',x:2560,y:1455,w:330,h:330,r:125,rot:3.3},
-      ...[[.565,.77,0],[.585,.72,1],[.44,.935,2],[.365,.345,3],[.70,.28,1]].map(([x,y,k])=>({t:'fruit',x:W*x,y:H*y,w:120,h:120,r:50,rot:x*9+y*20,k}))],
+      ...[[.565,.76,0],[.44,.935,2],[.365,.345,3],[.70,.28,1]].map(([x,y,k])=>({t:'fruit',x:W*x,y:H*y,w:120,h:120,r:50,rot:x*9+y*20,k}))],
     overs:[{t:'dining',x:2330,y:690,w:1420,h:900,rot:0,r:850}]}};
 let N,TX,TY,TA,NX,NY,CURV,roadPath,lanePaths=[],PADS=[],trackId=null;
 const solids=[],decor=[],overs=[];   // overs = things karts drive underneath
-function setTrack(id){if(!TRACKS[id])id='coffee';if(id===trackId)return;trackId=id;const T=TRACKS[id];RW=T.width||460;LANES=T.lanes||2;LANE=RW/LANES;buildRoad(T.pts.map(p=>[p[0]*W,p[1]*H]),T.start);
+function setTrack(id){if(!TRACKS[id])id='coffee';if(id===trackId)return;trackId=id;const T=TRACKS[id];RW=T.width||460;LANES=T.lanes||2;LANE=RW/LANES;buildRoad(T.pts.map(p=>[p[0]*W,p[1]*H]),T.start);HALF=null;ROAD=null;
   PADS=T.pads.map(f=>Math.floor(N*f));solids.length=0;solids.push(...T.solids);
-  decor.length=0;decor.push(...(T.decor||[]));overs.length=0;overs.push(...(T.overs||[]));buildRails(T.rails);cacheProps();}
+  decor.length=0;decor.push(...(T.decor||[]));overs.length=0;overs.push(...(T.overs||[]));if(T.widest)widenRoad(T.widest/2);buildRails(T.rails);cacheProps();}
 function buildRoad(P,start){
   const n=P.length,d=[];
   for(let i=0;i<n;i++){const a=P[(i-1+n)%n],b=P[i],c=P[(i+1)%n],e=P[(i+2)%n];
@@ -542,23 +543,35 @@ function buildRoad(P,start){
   lanePaths=(LANES===3?[-LANE/2,LANE/2]:[]).map(o=>{const p=new Path2D();for(let k=0;k<N;k++){const x=TX[k]+NX[k]*o,y=TY[k]+NY[k]*o;let ok=true;   // inside a hairpin the line would loop back over itself: leave those points out
     for(let q=-20;q<=20;q+=2){const i=(k+q+N)%N;if(Math.hypot(TX[i]-x,TY[i]-y)<LANE/2-4){ok=false;break;}}if(ok)p.lineTo(x,y);}p.closePath();return p;});
 }
+/* Roads that change width. HALF[i] is half the road's width at point i: as wide as the furniture, the walls and the next stretch of road allow. */
+let HALF=null,ROAD=null;const RAILGAP=74,halfAt=i=>HALF?HALF[i]:RW/2;
+function widenRoad(most){const least=RW/2,room=new Float32Array(N);
+  for(let i=0;i<N;i++){const x=TX[i],y=TY[i];let m=Math.min(most,x-RAILGAP-20,y-RAILGAP-20,W-x-RAILGAP-20,H-y-RAILGAP-20);
+    for(const s of solids){if(s.t==='fruit')continue;let d;if(s.box){const dx=Math.max(0,Math.abs(x-s.x)-s.hw),dy=Math.max(0,Math.abs(y-s.y)-s.hh);d=Math.hypot(dx,dy);}else d=Math.hypot(x-s.x,y-s.y)-s.r;m=Math.min(m,d-RAILGAP-14);}
+    for(let j=0;j<N;j+=2){const g=Math.min((i-j+N)%N,(j-i+N)%N)*18,d=Math.hypot(TX[j]-x,TY[j]-y);if(g>400&&g>d*1.4)m=Math.min(m,d/2-RAILGAP-10);}
+    room[i]=Math.max(least,m);}
+  const low=room.map((_,i)=>{let m=1e9;for(let q=-22;q<=22;q++)m=Math.min(m,room[(i+q+N)%N]);return m;});   // ease in and out of the narrow parts
+  HALF=low.map((_,i)=>{let t=0;for(let q=-22;q<=22;q++)t+=low[(i+q+N)%N];return t/45;});
+  const fill=o=>{const p=new Path2D();for(const c of edges(o).flat()){c.forEach((v,i)=>i?p.lineTo(v[0],v[1]):p.moveTo(v[0],v[1]));p.closePath();}return p;};
+  ROAD={shadow:fill(15),kerb:fill(13),kerbLine:fill(6.5),edge:fill(0),mid:fill(-15),top:fill(-50)};}
+// both edges of the road, moved out by o; points that would loop back over the road inside a tight bend are left out
+function edges(o,skip){return [-1,1].map(dir=>{const runs=[];let cur=null,first=null,broken=false;
+  for(let i=0;i<N;i++){const h=halfAt(i)+o,x=TX[i]+NX[i]*h*dir,y=TY[i]+NY[i]*h*dir;if(skip&&skip(x,y)){cur=null;broken=true;continue;}
+    let ok=true;for(let j=0;j<N&&ok;j+=2){const dx=TX[j]-x,dy=TY[j]-y,q=halfAt(j)+o-4;if(dx*dx+dy*dy<q*q)ok=false;}if(!ok)continue;
+    if(!cur){runs.push(cur=[]);if(!i)first=cur;}const p=cur[cur.length-1];if(!p||Math.hypot(p[0]-x,p[1]-y)>10)cur.push([x,y]);}
+  if(first&&cur){if(broken&&cur!==first){runs.splice(runs.indexOf(first),1);cur.push(...first);}else if(!broken)cur.push(cur[0]);}return runs;});}   // join up across the start line
 /* Guard rails down both sides of the road, all the way round, so there is no way to cut across and nothing to get stuck behind.
-   They run RAIL.d from the middle of the road; furniture standing on the line takes their place there. */
+   They run RAILGAP outside the road; furniture standing on the line takes their place there. */
 let RAIL=null;
-function buildRails(want){RAIL=null;if(!want)return;const D=RW/2+74,big=solids.filter(s=>s.box),runs=[];
-  for(const dir of [-1,1]){let cur=null,first=null,broken=false;
-    for(let i=0;i<N;i++){const x=TX[i]+NX[i]*D*dir,y=TY[i]+NY[i]*D*dir;if(big.some(s=>contact({x,y,rad:14},s))){cur=null;broken=true;continue;}
-      if(distToRoad(x,y)<D-4)continue;   // these would loop back over the road inside a tight bend
-      if(!cur){runs.push(cur=[]);if(!i)first=cur;}const p=cur[cur.length-1];if(!p||Math.hypot(p[0]-x,p[1]-y)>10)cur.push([x,y]);}
-    if(first&&cur){if(broken&&cur!==first){runs.splice(runs.indexOf(first),1);cur.push(...first);}else cur.push(cur[0]);}}   // join up across the start line
+function buildRails(want){RAIL=null;if(!want)return;const big=solids.filter(s=>s.box),runs=edges(RAILGAP,(x,y)=>big.some(s=>contact({x,y,rad:14},s))).flat();
   const path=new Path2D(),posts=[];for(const c of runs){c.forEach((p,i)=>i?path.lineTo(p[0],p[1]):path.moveTo(p[0],p[1]));let l=0;c.forEach((p,i)=>{if(i)l+=Math.hypot(p[0]-c[i-1][0],p[1]-c[i-1][1]);if(!i||l>150){posts.push(p);l=0;}});}
-  RAIL={d:D,path,posts};}
+  RAIL={path,posts};}
 function drawRails(g){g.lineJoin=g.lineCap='round';g.save();g.translate(9,13);g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=22;g.stroke(RAIL.path);g.restore();
   for(const [c,w] of [['#4d545b',24],['#c9d0d6',18],['#8d969e',7],['#f6f9fb',3]]){g.strokeStyle=c;g.lineWidth=w;g.stroke(RAIL.path);}
   g.fillStyle='#4d545b';g.beginPath();for(const [x,y] of RAIL.posts){g.moveTo(x+15,y);g.arc(x,y,15,0,7);}g.fill();g.fillStyle='#e8433a';g.beginPath();for(const [x,y] of RAIL.posts){g.moveTo(x+9,y);g.arc(x,y,9,0,7);}g.fill();}
 // slide along the rail instead of stopping dead
 function railHit(k){let b=1e18,i=k.idx;for(let q=-14;q<=14;q++){const j=(k.idx+q+N)%N,d=(TX[j]-k.x)**2+(TY[j]-k.y)**2;if(d<b){b=d;i=j;}}
-  const d=Math.sqrt(b),lim=RAIL.d-k.rad;if(d<=lim)return;
+  const d=Math.sqrt(b),lim=halfAt(i)+RAILGAP-k.rad;if(d<=lim)return;
   const ux=(k.x-TX[i])/d,uy=(k.y-TY[i])/d;k.x=TX[i]+ux*lim;k.y=TY[i]+uy*lim;const vn=k.vx*ux+k.vy*uy;if(vn<=0)return;
   k.vx-=1.25*vn*ux;k.vy-=1.25*vn*uy;const f=vn>120?.93:.997;k.vx*=f;k.vy*=f;
   if(vn>120){for(let q=0;q<7;q++)puff(k.x+ux*k.rad,k.y+uy*k.rad,(Math.random()-.5)*340,(Math.random()-.5)*340,.4,3,'255,220,120',-2,true);snd(k,'hit',vn);if(k===karts[0]&&!isHost()){rumble(140,clamp(vn/500,.3,.9),.6);shake=Math.min(9,vn/45);}}}
@@ -1324,7 +1337,7 @@ const vehOf=k=>VEH[k.veh]||VEH.kart;
 /* ---------------- TIME TRIAL GHOSTS ---------------- */
 let driver=0,ghosts=[],rec=null,trialInfo=null;const GHZ=20;
 let _gs=null;
-const ghostKey=laps=>opt.track==='coffee'?String(laps):opt.track+':'+laps;   // coffee keeps the original key, so old records survive
+const ghostKey=laps=>opt.track==='coffee'?String(laps):opt.track+(TRACKS[opt.track].v||'')+':'+laps;   // v: raise it when a track's road moves, so old times and ghosts are not raced on the new one; coffee keeps the original key, so old records survive
 function ghostStore(){if(_gs)return _gs;try{_gs=JSON.parse(localStorage.getItem('mkm_ghosts_v1')||'{}')||{}}catch(e){_gs={}}return _gs;}
 function saveGhostStore(){try{localStorage.setItem('mkm_ghosts_v1',JSON.stringify(_gs))}catch(e){}}
 function i16ToB64(a){const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s);}
@@ -1511,16 +1524,16 @@ function updateProgress(k){
   for(let o=-25;o<=25;o++){const i=(k.idx+o+N)%N,dx=TX[i]-k.x,dy=TY[i]-k.y,d=dx*dx+dy*dy;if(d<best){best=d;bi=i}}
   let dist=Math.sqrt(best);
   const me=(k===karts[0]&&!partyRace())||!!k.remote;
-  if(dist>RW/2+70){let gb=1e18,gi=bi;for(let i=0;i<N;i++){const dx=TX[i]-k.x,dy=TY[i]-k.y,d=dx*dx+dy*dy;if(d<gb){gb=d;gi=i}}
+  if(dist>halfAt(bi)+70){let gb=1e18,gi=bi;for(let i=0;i<N;i++){const dx=TX[i]-k.x,dy=TY[i]-k.y,d=dx*dx+dy*dy;if(d<gb){gb=d;gi=i}}
     let del=gi-k.idx;if(del<-N/2)del+=N;if(del>N/2)del-=N;const cut=Math.abs(del)>40&&(del>0||k.cutEnd!=null),who=k.remote?k.r.name+': ':'';
     // Cutting across to a later bit of road: the car is slowed for two seconds, which is the time to turn back. Only after that is the skipped part not counted.
     if(cut&&me&&state==='race'&&!k.finished){
       if(k.cutEnd==null){k.cutEnd=raceTime+2;flash('✋ '+who+'GO BACK!',2,'#ffd23f');}
-      if(raceTime<k.cutEnd){k.off=Math.sqrt(gb)>RW/2+4;return;}
+      if(raceTime<k.cutEnd){k.off=Math.sqrt(gb)>halfAt(gi)+4;return;}
       flash('✋ '+who+'NO SHORTCUTS!',1.4,'#ff6b6b');}
     if(Math.abs(del)<=40)k.total+=del;k.cutEnd=null;k.idx=gi;dist=Math.sqrt(gb);}
   else{let del=bi-k.idx;if(del<-N/2)del+=N;if(del>N/2)del-=N;k.total+=del;k.idx=bi;k.cutEnd=null;}
-  k.off=dist>RW/2+4;if(!k.off)k.lastOn=k.idx;
+  k.off=dist>halfAt(k.idx)+4;if(!k.off)k.lastOn=k.idx;
 }
 function drive(k,dt){
   if(k.drop)return dropStep(k,dt);
@@ -1533,7 +1546,7 @@ function drive(k,dt){
     const look=7+Math.floor(Math.max(0,fs)/48),ti=(k.idx+look)%N;
     k.laneT-=dt;if(k.laneT<0){k.laneT=2+Math.random()*3;k.laneTarget=LANES===3?(Math.floor(Math.random()*3)-1)*LANE*.85+(Math.random()-.5)*50:(Math.random()-.5)*RW*.5;}
     k.lane+=(k.laneTarget-k.lane)*Math.min(1,dt*.8);
-    const ln=k.lane*(LANES===3?clamp(1.5-CURV[ti]*.6,.35,1):1),tx=TX[ti]+NX[ti]*ln,ty=TY[ti]+NY[ti]*ln;   // drift to the middle lane in tight bends
+    const ln=k.lane*(LANES===3?clamp(1.5-CURV[ti]*.6,.35,1):halfAt(ti)*2/RW),tx=TX[ti]+NX[ti]*ln,ty=TY[ti]+NY[ti]*ln;   // drift to the middle lane in tight bends
     const d=angN(Math.atan2(ty-k.y,tx-k.x)-k.a);
     st=clamp(d*2.6,-1,1);thr=1;
     const cu=CURV[(k.idx+4)%N];
@@ -1573,10 +1586,10 @@ function drive(k,dt){
     const stickOn=opt.ctrl==='stick'&&(tk.stickMag>0||(pad.on&&pad.mag>0));
     // mild assist: a gentle pull toward the road ahead that fades out the harder you steer
     if(opt.assist&&!stickOn&&state==='race'&&fs>60){
-      const off=(k.x-TX[k.idx])*NX[k.idx]+(k.y-TY[k.idx])*NY[k.idx],lane=clamp(off,-RW*.32,RW*.32);
+      const off=(k.x-TX[k.idx])*NX[k.idx]+(k.y-TY[k.idx])*NY[k.idx],hw=halfAt(k.idx),lane=clamp(off,-hw*.64,hw*.64);
       const ti=(k.idx+6+Math.floor(fs/60))%N,ax=TX[ti]+NX[ti]*lane,ay=TY[ti]+NY[ti]*lane,da=angN(Math.atan2(ay-k.y,ax-k.x)-k.a);
       if(Math.abs(da)<1.4){const want=clamp(da*2,-1,1),free=1-Math.min(1,Math.abs(st));
-        st+=want*(0.2*free+(Math.abs(off)>RW*.4?0.2*(1-Math.abs(st)*.5):0));}
+        st+=want*(0.2*free+(Math.abs(off)>hw*.8?0.2*(1-Math.abs(st)*.5):0));}
     }
     // holding full lock tightens the turn over time (up to +80% after ~1.5 s)
     const full=stickOn?false:(tk.steering?tk.atMax:Math.abs(st)>=1);
@@ -1833,7 +1846,7 @@ function spawnPresent(){
   const st=standings().filter(k=>!k.finished);if(!st.length)return;
   let tot=0;const w=st.map((k,i)=>{const v=(i+1)*(i+1);tot+=v;return v;});let r=Math.random()*tot,pick=st[st.length-1];
   for(let i=0;i<st.length;i++){r-=w[i];if(r<=0){pick=st[i];break;}}
-  for(let t=0;t<8;t++){const si=(pick.idx+30+Math.floor(Math.random()*30))%N,lat=(Math.random()-.5)*RW*.6,x=TX[si]+NX[si]*lat,y=TY[si]+NY[si]*lat;
+  for(let t=0;t<8;t++){const si=(pick.idx+30+Math.floor(Math.random()*30))%N,lat=(Math.random()-.5)*halfAt(si)*1.2,x=TX[si]+NX[si]*lat,y=TY[si]+NY[si]*lat;
     if(presents.some(p=>Math.hypot(p.x-x,p.y-y)<500))continue;
     presents.push({x,y,life:28,born:0,col:['#d62828','#2a9d4a','#e9c46a','#3a86ff'][(Math.random()*4)|0],rib:['#ffd23f','#fff','#d62828','#ffd23f'][(Math.random()*4)|0],rot:(Math.random()-.5)*.6});return;}
 }
@@ -2076,6 +2089,10 @@ function drawWorld(v,time){
   const vis=(x,y,r)=>x+r>v.x0&&x-r<v.x1&&y+r>v.y0&&y-r<v.y1;
   for(const p of decor)if(vis(p.x,p.y,p.r+10))drawProp(p);
   g.lineJoin='round';g.lineCap='round';
+  if(ROAD){g.save();g.translate(10,14);g.fillStyle='rgba(0,0,0,.3)';g.fill(ROAD.shadow,'evenodd');g.restore();
+    g.fillStyle=TRACKS[trackId].kerb;g.fill(ROAD.kerb,'evenodd');g.lineCap='butt';g.setLineDash([60,60]);g.strokeStyle='#f4f4f4';g.lineWidth=13;g.stroke(ROAD.kerbLine);g.setLineDash([]);g.lineCap='round';
+    for(const [p,c] of [[ROAD.edge,'#3b4048'],[ROAD.mid,'#434951'],[ROAD.top,'#4a5059'],[ROAD.edge,noisePat]]){g.fillStyle=c;g.fill(p,'evenodd');}
+  }else{
   g.save();g.translate(10,14);g.strokeStyle='rgba(0,0,0,.3)';g.lineWidth=RW+30;g.stroke(roadPath);g.restore();
   g.strokeStyle=TRACKS[trackId].kerb;g.lineWidth=RW+26;g.stroke(roadPath);
   g.lineCap='butt';g.setLineDash([60,60]);g.strokeStyle='#f4f4f4';g.stroke(roadPath);g.setLineDash([]);g.lineCap='round';
@@ -2083,14 +2100,15 @@ function drawWorld(v,time){
   g.strokeStyle='#434951';g.lineWidth=RW-30;g.stroke(roadPath);
   g.strokeStyle='#4a5059';g.lineWidth=RW-100;g.stroke(roadPath);
   g.strokeStyle=noisePat;g.lineWidth=RW;g.stroke(roadPath);
+  }
   g.setLineDash([64,52]);g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=7;for(const p of lanePaths)g.stroke(p);
   if(LANES===2){g.setLineDash([40,44]);g.strokeStyle='rgba(255,255,255,.32)';g.lineWidth=5;g.stroke(roadPath);}g.setLineDash([]);   // two dashed lines, three lanes
   // grid boxes
   g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=3;
   for(let s=0;s<karts.length;s++){const [si,side]=gridSpot(s);g.save();g.translate(TX[si]+NX[si]*side,TY[si]+NY[si]*side);g.rotate(TA[si]);g.scale(CS,CS);g.lineWidth=3/CS;g.beginPath();g.moveTo(26,-24);g.lineTo(-30,-24);g.moveTo(26,24);g.lineTo(-30,24);g.moveTo(26,-24);g.lineTo(26,24);g.stroke();g.restore();}
   // start/finish
-  g.save();g.translate(TX[0],TY[0]);g.rotate(TA[0]);const sq=RW/12;
-  for(let r=0;r<2;r++)for(let c=0;c<RW/sq;c++){g.fillStyle=(r+c)%2?'#111':'#f5f5f5';g.fillRect(-sq+r*sq,-RW/2+c*sq,sq,sq);}g.restore();
+  g.save();g.translate(TX[0],TY[0]);g.rotate(TA[0]);const rw=halfAt(0)*2,sq=rw/12;
+  for(let r=0;r<2;r++)for(let c=0;c<rw/sq;c++){g.fillStyle=(r+c)%2?'#111':'#f5f5f5';g.fillRect(-sq+r*sq,-rw/2+c*sq,sq,sq);}g.restore();
   // pads
   for(const pi of PADS){g.save();g.translate(TX[pi],TY[pi]);g.rotate(TA[pi]);
     g.scale(2,2);g.fillStyle='rgba(0,0,0,.35)';rr(g,-46,-40,92,80,12);g.fill();
