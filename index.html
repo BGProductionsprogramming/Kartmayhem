@@ -178,9 +178,13 @@ body.padmode #hudBtns{display:none!important}
 #hudBtns.on{display:flex}
 .xb{position:fixed;z-index:2;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:46px;height:46px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(20,10,4,.72);color:#fff;font:900 20px/1 system-ui,sans-serif;cursor:pointer}
 body.padmode #jBack,body:not(.padmode) #jLeave{display:none}
-/* which way the stick steers: from the driver's seat, or as seen on the big screen */
-#padSteer{display:none;position:fixed;z-index:20;top:calc(62px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));flex-direction:column;gap:3px;padding:3px;border-radius:13px;background:rgba(20,10,4,.72);border:1px solid rgba(255,255,255,.35);touch-action:none}
-#padHud:not([hidden])~#padSteer.on{display:flex}#padSteer button{height:34px;padding:0 9px;border:none;border-radius:10px;background:transparent;color:rgba(255,255,255,.75);font:900 11px/1 system-ui,sans-serif;text-align:left;white-space:nowrap}#padSteer button.on{background:#ffd23f;color:#3a2200}
+/* which way the stick steers: from the driver's seat, or as seen on the big screen. Top middle, out of reach of both thumbs */
+#padSteer{display:none;position:fixed;z-index:20;top:calc(6px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);gap:3px;padding:3px;border-radius:13px;background:rgba(20,10,4,.72);border:1px solid rgba(255,255,255,.35);touch-action:none}
+#padHud:not([hidden])~#padSteer.on{display:flex}#padSteer button{height:32px;padding:0 9px;border:none;border-radius:10px;background:transparent;color:rgba(255,255,255,.75);font:900 11px/1 system-ui,sans-serif;text-align:left;white-space:nowrap}#padSteer button.on{background:#ffd23f;color:#3a2200}
+@media (orientation:landscape){#padHud.drive #padInfo{top:calc(50px + env(safe-area-inset-top))}}
+@media (max-width:360px){#padHud.drive #padInfo{font-size:14px;padding:5px 8px;max-width:calc(100% - 184px)}#padHud:not(.drive){padding-top:70px}#padHud:not(.drive) #padFace{width:72px;height:72px}}
+@media (orientation:portrait){#padSteer{top:calc(122px + env(safe-area-inset-top))}#padHud.drive #carMsg{top:30%}}
+@media (orientation:landscape) and (max-height:500px){#padHud:not(.drive){justify-content:flex-start;padding:calc(62px + env(safe-area-inset-top)) 0 0;gap:6px}#padHud:not(.drive) #padFace{width:72px;height:72px;border-width:4px}#padHud.drive #carMsg{top:28%}}
 #padClose{display:none;z-index:20}#padHud:not([hidden])~#padClose{display:block}
 #ask,#closed{z-index:60;background:rgba(18,10,5,.95)}#closed{background:#120a05}#ask p,#closed p{margin:0;max-width:34ch;text-align:center;font-weight:700;line-height:1.4}
 @media (max-width:700px){#menu .inner{padding-top:34px}}
@@ -2385,7 +2389,7 @@ function render(dt,time){
 let last=performance.now(),clock=0;
 /* ---------------- CONTROLLER (Steam Deck / Xbox / PlayStation) ---------------- */
 const pad={on:false,gp:null,mag:0,ang:0,lx:0,gas:0,brake:0,prev:[],navT:0,edge:false,offT:0};
-const BUILD='Dec 23, 1:20 PM';   // keep build.txt the same
+const BUILD='Dec 23, 1:30 PM';   // keep build.txt the same
 let lastInput=DECK?'pad':isTouch?'touch':'keys',playing=false,padFocus=null;
 function rumble(dur,strong,weak){const gp=pad.gp;if(!gp||!opt.haptics)return;const va=gp.vibrationActuator;
   if(va&&va.playEffect){try{va.playEffect('dual-rumble',{startDelay:0,duration:dur,strongMagnitude:clamp(strong,0,1),weakMagnitude:clamp(weak,0,1)})}catch(e){}}}
