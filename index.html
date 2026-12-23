@@ -2,6 +2,10 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Domestic Drift</title>
+<!-- opened from a phone's Home Screen the game runs without the browser's bars -->
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Domestic Drift">
+<meta name="theme-color" content="#1a120c"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-180.png">
 <meta name="claude:search" content="A top-down cartoon kart racing game with tiny cars on a coffee table, a living room floor and a yoga studio. Pick a racer and vehicle, then race time-trial ghosts or CPU rivals, or host a party where phones are the controllers. Has nitro, presents, snowballs, oil slicks and shields. Similar to Micro Machines or a mini Mario Kart.">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -213,7 +217,7 @@ body.padmode #hudBtns{display:none!important}
   <p class="cupNote" id="cupNote"></p>
   <button class="big" id="go">START RACE ▶</button>
   <div class="row"><button class="big" id="hostBtn" style="font-size:18px;padding:12px 22px;background:linear-gradient(#7bed9f,#2ec4b6);box-shadow:0 6px 0 #1b7f74">📺 HOST PARTY</button><button class="big" id="joinBtn" style="font-size:18px;padding:12px 22px;background:linear-gradient(#a0c4ff,#3a86ff);box-shadow:0 6px 0 #1d4fae;color:#fff">📱 JOIN PARTY</button></div>
-  <button class="ghost" id="tvBtn" style="font-size:16px;padding:10px 20px">📺 Play on TV</button>
+  <div class="row"><button class="ghost" id="fsBtn" hidden style="font-size:16px;padding:10px 20px">⛶ Full screen</button><button class="ghost" id="tvBtn" style="font-size:16px;padding:10px 20px">📺 Play on TV</button></div>
   <button class="ghost" id="cupReset" hidden style="font-size:14px;padding:8px 14px">↺ Start a new tournament</button>
   <div class="row" id="trialRow"><button class="ghost" id="viewTimes" style="font-size:14px;padding:8px 14px">🏆 Best times</button><button class="ghost" id="clearTimes" style="font-size:14px;padding:8px 14px">🗑 Reset all times</button></div>
   <p class="help deckOnly">D-pad or stick: move · <b>A</b> select · <b>B</b> back · <b>L1 / R1</b> change track · <b>☰</b> start<br>Racing: <b>left stick</b> steer · <b>R2</b> gas · <b>L2</b> brake &amp; powerslide · <b>X / R1</b> nitro · <b>Y / L1</b> item · <b>☰</b> pause</p>
@@ -240,6 +244,14 @@ body.padmode #hudBtns{display:none!important}
       <p>Phone and TV must be on the same Wi-Fi to mirror.</p></div>
   </div>
   <button class="big" id="tvBack">BACK</button>
+</div></div>
+
+<div id="full" class="screen hidden"><div class="inner">
+  <h2>FULL SCREEN</h2>
+  <div class="tvCard" style="max-width:560px"><p>iPhones only hide the browser's bar when the game is opened from your Home Screen. You set it up once, in Safari:</p>
+    <ol><li>Tap the <b>Share</b> button (the square with the arrow pointing up). If you don't see it, tap <b>•••</b> first.</li><li>Tap <b>Add to Home Screen</b>. You may need to scroll down or tap <b>View More</b>.</li><li>If you see <b>Open as Web App</b>, leave it on. Then tap <b>Add</b>.</li><li>Open <b>Domestic Drift</b> from your Home Screen.</li></ol>
+    <p>The Home Screen game keeps its own photos, names and best times, so add your photos again there the first time.</p></div>
+  <button class="big" id="fullBack">BACK</button>
 </div></div>
 
 <div id="lab" class="screen hidden"><div class="inner">
@@ -2074,7 +2086,7 @@ addEventListener('gamepaddisconnected',()=>toast('🎮 Controller disconnected')
 addEventListener('touchstart',()=>{if(DECK)return initAudio();if(lastInput!=='touch'){lastInput='touch';refreshTouchUI();setPadFocus(null);}},{passive:true});
 function refreshTouchUI(){touchEl.classList.toggle('on',playing&&(isPad()||(isTouch&&!DECK&&lastInput!=='pad'&&!isHost())));document.body.classList.toggle('touchctl',touchEl.classList.contains('on'));document.body.classList.toggle('stickctl',touchEl.classList.contains('on')&&opt.ctrl==='stick');}
 function padFocusIn(box){const e=box.querySelector('.padfocus');return e?navItems(box).indexOf(e):-1;}
-function openScreen(){for(const id of ['pause','results','lab','tv','party','join','menu']){const el=$('#'+id);if(!el.classList.contains('hidden'))return el;}return null;}
+function openScreen(){for(const id of ['pause','results','lab','tv','full','party','join','menu']){const el=$('#'+id);if(!el.classList.contains('hidden'))return el;}return null;}
 function setPadFocus(el){if(padFocus)padFocus.classList.remove('padfocus');padFocus=el;if(el){el.classList.add('padfocus');el.scrollIntoView({block:'nearest',inline:'nearest'});}}
 function navItems(scr){return [...scr.querySelectorAll('button,input.nm')].filter(e=>e.offsetParent!==null);}
 function navMove(dx,dy){const scr=openScreen();if(!scr)return;const items=navItems(scr);if(!items.length)return;
@@ -2093,6 +2105,7 @@ function padStart(){const scr=openScreen();
   if(scr&&scr.id==='results')return $('#again').click();
   if(scr&&scr.id==='lab')return $('#labBack').click();
   if(scr&&scr.id==='tv')return $('#tvBack').click();
+  if(scr&&scr.id==='full')return $('#fullBack').click();
   togglePause();}
 function padPoll(dt){
   const gps=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const g of gps)if(g&&g.connected&&g.buttons.length){gp=g;break}
@@ -2137,7 +2150,7 @@ const isHost=()=>!!(party&&party.role==='host');
 const isPad=()=>!!(party&&party.role==='pad');
 const partyRace=()=>isHost()&&party.phase==='race';
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
-function show(id){for(const s of ['menu','results','pause','lab','tv','party','join'])$('#'+s).classList.toggle('hidden',s!==id);}
+function show(id){for(const s of ['menu','results','pause','lab','tv','full','party','join'])$('#'+s).classList.toggle('hidden',s!==id);}
 function newCode(){const L='BCDFGHJKLMNPQRSTVWXZ';let c='';for(let i=0;i<4;i++)c+=L[(Math.random()*L.length)|0];return c;}
 const cleanName=s=>String(s||'').replace(/[^\p{L}\p{N} ._'-]/gu,'').trim().slice(0,12);
 
@@ -2434,6 +2447,17 @@ $('#go').addEventListener('click',startRace);
 // a web page can't start screen mirroring itself, so this explains both ways; the phone's own kind is listed first
 $('#tvBtn').addEventListener('click',()=>{const own=defaultJoinUrl();$('#tvUrl').textContent=/tinyurl/.test(own)?'bgproductionsprogramming.github.io/Kartmayhem':own;
   if(/Android/i.test(navigator.userAgent))$('#tvIos').before($('#tvAnd'));show('tv');$('#tv').scrollTop=0;});
+// full screen: a real switch where the browser has one; an iPhone can only do it from the Home Screen, so there it opens the steps
+(()=>{const b=$('#fsBtn'),de=document.documentElement,req=de.requestFullscreen||de.webkitRequestFullscreen,can=!!req&&!!(document.fullscreenEnabled||document.webkitFullscreenEnabled),on=()=>document.fullscreenElement||document.webkitFullscreenElement;
+  const app=navigator.standalone===true||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches,ios=/iPhone|iPod/.test(navigator.userAgent)&&window.top===window;
+  b.hidden=DECK||app||!(can||ios);
+  b.addEventListener('click',()=>{if(!can){show('full');$('#full').scrollTop=0;return;}
+    try{const p=on()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):req.call(de);if(p&&p.catch)p.catch(()=>{});}catch(e){}});
+  const lab=()=>{b.textContent=on()?'⛶ Exit full screen':'⛶ Full screen';setTimeout(resize,300);};document.addEventListener('fullscreenchange',lab);document.addEventListener('webkitfullscreenchange',lab);
+  $('#fullBack').addEventListener('click',()=>show('menu'));
+  // iPhones can report the old size for a moment after opening or turning a Home Screen app
+  const again=()=>{for(const t of [150,500,1000])setTimeout(()=>{if(innerWidth!==CW||innerHeight!==CH)dispatchEvent(new Event('resize'));},t);};
+  addEventListener('orientationchange',again);if(app)again();})();
 $('#tvBack').addEventListener('click',()=>show('menu'));$('#tvHost').addEventListener('click',hostParty);
 $('#openLab').addEventListener('click',()=>{initAudio();$('#menu').classList.add('hidden');$('#lab').classList.remove('hidden');
   const m=navigator.userAgent.match(/OS (\d+)_(\d+)/);$('#vibNote').textContent=canVib?'Supported on this device':'Not supported in this browser';
