@@ -1328,8 +1328,8 @@ function showCup(c,isMe,sub){const T=cupTable(c),over=!cupLive(c),list=$('#resLi
 
 /* ---------------- RACE SPEEDS ----------------
    The whole race runs faster or slower, handling and all, so every speed drives the same way and only the pace changes. The clock stays in real seconds.
-   tank: how many times longer a full nitro lasts. fill: how much nitro comes back each second while it isn't used */
-const SPEEDS={kids:{k:.68,tank:1,fill:0,tag:'🧸 KIDS'},normal:{k:1,tank:1,fill:0,tag:''},pro:{k:1.25,tank:2,fill:.085,tag:'🔥 PRO'}};
+   tank: how many times longer a full nitro lasts (Pro never runs out). fill: how much nitro comes back each second while it isn't used */
+const SPEEDS={kids:{k:.68,tank:1,fill:0,tag:'🧸 KIDS'},normal:{k:1,tank:1,fill:0,tag:''},pro:{k:1.3,tank:Infinity,fill:1,tag:'🔥 PRO'}};
 let speedId='normal',SPD=1;
 /* ---------------- SETTINGS ---------------- */
 const isTouch=('ontouchstart' in window)||matchMedia('(pointer:coarse)').matches;
@@ -1795,7 +1795,7 @@ function drive(k,dt){
   const xs=clamp((Math.abs(k.steer)-1)/.7,0,1);
   const sf=clamp(fs/(auto?212:175),-1,1);
   k.a+=k.steer*(auto?TURN:TURN*1.15)*V.turn*(1-(auto?.22:.16)*clamp(fs/MAX,0,1)*(1-xs))*sf*dt;
-  k.vx=fx*fs+rx*ls;k.vy=fy*fs+ry*ls;k.fs=fs;
+  k.vx=fx*fs+rx*ls;k.vy=fy*fs+ry*ls;k.fs=fs;if(!auto)jamCheck(k,thr,dt);
   k.x+=k.vx*dt;k.y+=k.vy*dt;
   if(TRACKS[trackId].edge&&state==='race'&&!k.away){if(k.x<-12||k.x>W+12||k.y<-12||k.y>H+12)return startDrop(k);}
   else{
@@ -1893,6 +1893,13 @@ function startDrop(k){
   if(mine){flash('😱 FALLING!',1.4,'#9bdcff');rumble(300,.5,.8);}else if(partyRace()&&k.remote)flash('😱 '+k.r.name+' fell off the table!',1.6,k.r.color);
   snd(k,'fall');
 }
+// jammed: a player who is off the road and trying to drive, but has hardly moved for a few seconds. The helicopter puts the car back on the road
+const JAM={time:3.5,room:170};
+function jamCheck(k,thr,dt){
+  if(state!=='race'||!k.off||k.away||k.finished||Math.hypot(k.x-(k.jx??1e9),k.y-(k.jy??1e9))>JAM.room){k.jx=k.x;k.jy=k.y;k.jamT=0;return;}
+  if(thr!==0)k.jamT=(k.jamT||0)+dt/SPD;if(k.jamT<JAM.time)return;
+  k.jamT=0;k.jx=1e9;k.vx=k.vy=0;k.boost=k.spinT=0;k.nos=false;k.cutEnd=null;k.drop={t:DROP.fall,vx:0,vy:0,spin:0,from:null};
+  if(k===karts[0]&&!isHost())flash('🚁 RESCUE!',1.4,'#9bdcff');else if(partyRace()&&k.remote)flash('🚁 '+k.r.name+' gets a rescue!',1.5,k.r.color);}
 function dropStep(k,dt){
   const d=k.drop,loud=k===karts[0]&&!isHost();d.t+=dt;k.itemN=null;k.steer=k.roll=k.stuck=k.rev=k.fs=0;k.bob+=dt*4;
   if(d.t<DROP.fall){const q=Math.exp(-1.5*dt);k.x+=d.vx*dt;k.y+=d.vy*dt;d.vx*=q;d.vy*=q;k.a+=d.spin*dt;return;}
@@ -2358,7 +2365,7 @@ function hud(time){
   if(SPEEDS[speedId].tag){const y=T+(pr?62:84);ctx.fillStyle='rgba(0,0,0,.42)';rr(ctx,cx-42,y,84,24,12);ctx.fill();ctx.font=`900 13px ${FONT}`;ctx.fillStyle=speedId==='pro'?'#ff9f43':'#7bed9f';ctx.fillText(SPEEDS[speedId].tag,cx,y+17);}
   if(!pr){const bw=124,by=T+62;ctx.fillStyle='rgba(0,0,0,.45)';rr(ctx,cx-62,by,bw,14,7);ctx.fill();
     const ng=ctx.createLinearGradient(cx-62,0,cx+62,0);ng.addColorStop(0,'#3a86ff');ng.addColorStop(1,'#9bd1ff');ctx.fillStyle=ng;rr(ctx,cx-60,by+2,Math.max(0,(bw-4)*P.nitro),10,5);ctx.fill();
-    ctx.font=`900 10px ${FONT}`;ctx.fillStyle='#fff';ctx.fillText('NITRO',cx,by+11);
+    ctx.font=`900 10px ${FONT}`;ctx.fillStyle='#fff';ctx.fillText(SPEEDS[speedId].tank===Infinity?'NITRO ∞':'NITRO',cx,by+11);
     if(P.wob){ctx.font=`800 14px ${FONT}`;ctx.fillStyle='#ffd23f';ctx.fillText('⚠️ 1 hit left',cx,by+30);}
     else if((P.dmg||0)>.02){ctx.font=`800 13px ${FONT}`;ctx.fillStyle=P.dmg>.35?'#ff6b6b':'#ffd23f';ctx.fillText('🔧 damage '+Math.round(P.dmg/.6*100)+'%',cx,by+30);}}
   if(!isPad()){const tn=$('#tN');if(tn)tn.style.setProperty('--n',(P.nitro||0).toFixed(2));}
@@ -2426,7 +2433,7 @@ function render(dt,time){
 let last=performance.now(),clock=0;
 /* ---------------- CONTROLLER (Steam Deck / Xbox / PlayStation) ---------------- */
 const pad={on:false,gp:null,mag:0,ang:0,lx:0,gas:0,brake:0,prev:[],navT:0,edge:false,offT:0};
-const BUILD='Dec 23, 7:05 PM';   // keep build.txt the same
+const BUILD='Dec 23, 7:15 PM';   // keep build.txt the same
 let lastInput=DECK?'pad':isTouch?'touch':'keys',playing=false,padFocus=null;
 function rumble(dur,strong,weak){const gp=pad.gp;if(!gp||!opt.haptics)return;const va=gp.vibrationActuator;
   if(va&&va.playEffect){try{va.playEffect('dual-rumble',{startDelay:0,duration:dur,strongMagnitude:clamp(strong,0,1),weakMagnitude:clamp(weak,0,1)})}catch(e){}}}
