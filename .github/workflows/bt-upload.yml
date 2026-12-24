@@ -25,7 +25,16 @@ jobs:
           KEY: ${{ secrets.ASC_KEY }}
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          for v in KEY_ID ISSUER KEY TEAM; do [ -n "${!v}" ] || { echo "::error::The secret for $v is missing"; exit 1; }; done
+          python3 -I - <<'PY'
+          import os,re,sys
+          rules={'ASC_KEY_ID':('KEY_ID',r'[A-Z0-9]{10}'),'ASC_ISSUER_ID':('ISSUER',r'[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}'),'ASC_KEY':('KEY',r'-----BEGIN PRIVATE KEY-----\s[A-Za-z0-9+/=\s]+-----END PRIVATE KEY-----\s*'),'APPLE_TEAM_ID':('TEAM',r'[A-Z0-9]{10}')}
+          bad=0
+          for name,(env,r) in rules.items():
+              v=os.environ.get(env,''); ok=re.fullmatch(r,v) is not None
+              print('CHECK',name,'ok' if ok else 'MISSING' if not v else 'saved, but not the expected shape'); bad|=not ok
+          if os.environ.get('KEY_ID') and os.environ.get('KEY_ID')==os.environ.get('TEAM'): print('CHECK Key ID and Team ID are the same'); bad=1
+          sys.exit(bad)
+          PY
           K="$RUNNER_TEMP/key.p8"; (umask 077; printf '%s\n' "$KEY" > "$K"); trap 'rm -f "$K"' EXIT
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$K" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
           /usr/libexec/PlistBuddy -c "Add :method string app-store-connect" -c "Add :destination string upload" -c "Add :signingStyle string automatic" -c "Add :teamID string $TEAM" build/export.plist
