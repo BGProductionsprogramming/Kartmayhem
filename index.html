@@ -176,6 +176,12 @@ body.padmode #hudBtns{display:none!important}
 @media (max-height:500px){.vehSel{gap:3px}.vehSel button{font-size:9px!important;letter-spacing:-.35px;padding:3px 0!important;border-width:1px}.face{width:70px;height:70px}h1 .tStack{display:none}h1 .tLine{display:inline-block;width:min(400px,80vw)}.card{padding:10px 8px;gap:6px}.inner{gap:10px}}
 #hudBtns{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 122px);z-index:20;display:none;flex-direction:column;gap:8px}
 #hudBtns.on{display:flex}
+/* playing alone: change the view during a race. Top middle, away from both thumbs */
+#viewBtn{display:none;position:fixed;z-index:20;height:34px;padding:0 12px;border:none;border-radius:12px;background:#1e90ff;color:#fff;font:900 12px/1 system-ui,sans-serif;touch-action:none;right:calc(50% + 74px);top:calc(env(safe-area-inset-top) + 14px)}
+#viewBtn.on{display:block}
+@media (orientation:landscape){body.touchctl #viewBtn{right:calc(50% + 126px)}}@media (orientation:landscape) and (max-width:640px){body.touchctl #viewBtn{right:calc(50% + 74px);top:calc(env(safe-area-inset-top) + 62px)}}
+@media (orientation:portrait){#viewBtn{right:auto;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 124px)}}
+body>#carView{position:fixed;inset:0;width:100%;height:100%}body.solo3>#carView{display:block!important}
 .xb{position:fixed;z-index:2;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:46px;height:46px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(20,10,4,.72);color:#fff;font:900 20px/1 system-ui,sans-serif;cursor:pointer}
 body.padmode #jBack,body:not(.padmode) #jLeave{display:none}
 /* which way the stick steers: from the driver's seat, or as seen on the big screen. Top middle, out of reach of both thumbs */
@@ -193,7 +199,7 @@ body.padmode #jBack,body:not(.padmode) #jLeave{display:none}
 /* Steam Deck layout (?deck=1): everything on one 1280x800 screen, made for a controller */
 .deckOnly{display:none}
 .deck .deckOnly{display:flex}.deck p.deckOnly{display:block}
-.deck .noDeck,.deck #hudBtns,.deck #joinBtn,.deck #ctrlSeg,.deck #sndSeg,.deck #menu .sub,.deck .face .cam{display:none!important}
+.deck .noDeck,.deck #hudBtns,.deck #joinBtn,.deck #sndSeg,.deck #menu .sub,.deck .face .cam{display:none!important}
 .deck body:not(.trial) #viewTimes,.deck body:not(.trial) #clearTimes{display:none}.deck #menu .row{align-items:center}
 .deck .inner{gap:12px;max-width:1220px}
 .deck h1{transform:rotate(-1.5deg)}.deck h1 .tStack{display:none}.deck h1 .tLine{display:inline-block;width:520px}
@@ -232,10 +238,8 @@ body.padmode #jBack,body:not(.padmode) #jLeave{display:none}
     <div class="seg" id="speedSeg"><span class="lbl">SPEED</span><button data-v="kids">🧸 Kids</button><button data-v="normal">🏎 Normal</button><button data-v="pro">🔥 Pro</button></div>
     <div class="seg" id="lapsSeg"><span class="lbl">LAPS</span><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
     <div class="seg rivalsOnly" id="diffSeg"><span class="lbl">RIVALS</span><button data-v="0.8">Chill</button><button data-v="0.87">Normal</button><button data-v="0.95">Spicy</button></div>
-    <div class="seg" id="gasSeg"><span class="lbl">AUTO-GAS</span><button data-v="1">On</button><button data-v="0">Off</button></div>
-    <div class="seg" id="ctrlSeg"><span class="lbl">CONTROL</span><button data-v="stick">Stick</button><button data-v="slider">Slider</button></div>
-    <div class="seg" id="sensSeg"><span class="lbl">STEERING</span><button data-v="1">Original</button><button data-v="2">Quick</button><button data-v="2.8">Twitchy</button></div>
     <div class="seg" id="assistSeg"><span class="lbl">ASSIST</span><button data-v="1">On</button><button data-v="0">Off</button></div>
+    <div class="seg" id="soloView"><span class="lbl">VIEW</span><button data-v="track">🗺 Track</button><button data-v="car">🏎 Car</button><button data-v="behind">🎥 Behind car</button></div>
     <div class="seg" id="viewSeg"><span class="lbl">📱 PARTY PHONES</span><button data-v="1">🏎 3D view</button><button data-v="0">🎮 Controller only</button></div>
     <div class="seg" id="musSeg"><span class="lbl">🎄🎺 MUSIC</span><button data-v="1">On</button><button data-v="0">Off</button></div>
     <div class="seg" id="hapSeg"><span class="lbl">HAPTICS</span><button data-v="1">On</button><button data-v="0">Off</button></div>
@@ -248,7 +252,7 @@ body.padmode #jBack,body:not(.padmode) #jLeave{display:none}
   <button class="ghost" id="cupReset" hidden style="font-size:14px;padding:8px 14px">↺ Start a new tournament</button>
   <div class="row" id="trialRow"><button class="ghost" id="viewTimes" style="font-size:14px;padding:8px 14px">🏆 Best times</button><button class="ghost" id="clearTimes" style="font-size:14px;padding:8px 14px">🗑 Reset all times</button></div>
   <p class="help deckOnly">D-pad or stick: move · <b>A</b> select · <b>B</b> back · <b>L1 / R1</b> change track · <b>☰</b> start<br>Racing: <b>left stick</b> steer · <b>R2</b> gas · <b>L2</b> brake &amp; powerslide · <b>X / R1</b> nitro · <b>Y / L1</b> item · <b>☰</b> pause</p>
-  <p class="help noDeck">Keyboard: ← → steer · ↑ / W gas · ↓ / S / Space brake &amp; powerslide · P pause · M mute<br>Controller / Steam Deck: left stick steer · RT gas · LT brake · X/RB nitro · Y/LB item · Start pause · Keyboard: Shift nitro · E item<br>Touch: point the stick (left thumb) where you want to go — or pick the slider, right thumb gas / brake. Hit the yellow arrows for a boost! Presents hold stars, repairs, snowballs ❄️, oil 🛢️ and shields 🛡️.</p>
+  <p class="help noDeck">Keyboard: ← → steer · ↑ / W gas · ↓ / S / Space brake &amp; powerslide · P pause · M mute<br>Controller / Steam Deck: left stick steer · RT gas · LT brake · X/RB nitro · Y/LB item · Start pause · Keyboard: Shift nitro · E item<br>Touch: hold the stick to go. In track view, point it where you want to drive; in car view, push it left or right. Left thumb: brake and nitro. Hit the yellow arrows for a boost! Presents hold stars, repairs, snowballs ❄️, oil 🛢️ and shields 🛡️.</p>
   <p class="sub" id="build" style="opacity:.5;font-size:12px"></p>
 </div></div>
 
@@ -344,6 +348,7 @@ body.padmode #jBack,body:not(.padmode) #jLeave{display:none}
 <div id="ask" class="screen hidden"><div class="inner"><h2 id="askT">CLOSE THE GAME?</h2><p id="askP"></p>
   <div class="row"><button class="big" id="askNo">KEEP PLAYING</button><button class="ghost" id="askMenu">MAIN MENU</button><button class="ghost" id="askYes">CLOSE GAME</button></div></div></div>
 <div id="closed" class="screen hidden"><div class="inner"><h2>GAME CLOSED</h2><p id="closedP"></p><button class="big" id="reopen">PLAY AGAIN</button></div></div>
+<button id="viewBtn" aria-label="Change the view">🎥 VIEW</button>
 <div id="hudBtns"><button id="bClose" aria-label="Close">✕</button><button id="bPause">❚❚</button><button id="bMute">🔊</button><button id="bMus">🎺</button></div>
 <input type="file" id="file" accept="image/*" hidden>
 <input type="checkbox" switch class="hsw" id="hsL" tabindex="-1" aria-hidden="true"><input type="checkbox" switch class="hsw" id="hsR" tabindex="-1" aria-hidden="true"><input type="checkbox" switch class="hsw" id="hsT" tabindex="-1" aria-hidden="true">
@@ -1331,19 +1336,21 @@ function showCup(c,isMe,sub){const T=cupTable(c),over=!cupLive(c),list=$('#resLi
    tank: how many times longer a full nitro lasts (Pro never runs out). fill: how much nitro comes back each second while it isn't used */
 const SPEEDS={kids:{k:.68,tank:1,fill:0,tag:'🧸 KIDS'},normal:{k:1,tank:1,fill:0,tag:''},pro:{k:1.3,tank:Infinity,fill:1,tag:'🔥 PRO'}};
 let speedId='normal',SPD=1;
+const VIEWS={track:'🗺 Track view',car:'🏎 Car view',behind:'🎥 Behind the car'};   // playing alone: how this screen shows the race
+function saveView(){try{localStorage.setItem('mkm_soloview',opt.view)}catch(e){}}
 /* ---------------- SETTINGS ---------------- */
 const isTouch=('ontouchstart' in window)||matchMedia('(pointer:coarse)').matches;
 const canVib=typeof navigator.vibrate==='function';
-const opt={track:'coffee',laps:3,speed:'normal',diff:0.87,autoGas:isTouch,haptics:true,music:true,partyCpu:true,sens:1,assist:true,ctrl:'stick',mode:'trial',pmode:'race',phoneView:true,sound:false/* no clicks or hum from the touch controls */};
-if(DECK)Object.assign(opt,{autoGas:false,sound:false,mode:'race'});
-try{opt.phoneView=localStorage.getItem('mkm_view')!=='0';const t=localStorage.getItem('mkm_track');if(TRACKS[t])opt.track=t;const v=localStorage.getItem('mkm_speed');if(SPEEDS[v])opt.speed=v;}catch(e){}
+const opt={track:'coffee',laps:3,speed:'normal',diff:0.87,autoGas:true,view:'track',haptics:true,music:true,partyCpu:true,sens:1,assist:true,ctrl:'stick',mode:'trial',pmode:'race',phoneView:true,sound:false/* no clicks or hum from the touch controls */};
+if(DECK)Object.assign(opt,{sound:false,mode:'race'});
+try{opt.phoneView=localStorage.getItem('mkm_view')!=='0';const t=localStorage.getItem('mkm_track');if(TRACKS[t])opt.track=t;const v=localStorage.getItem('mkm_speed');if(SPEEDS[v])opt.speed=v;const w=localStorage.getItem('mkm_soloview');if(VIEWS[w])opt.view=w;}catch(e){}
 const segUpd=[];   // the menu and the party lobby share options, so any click refreshes every row
 function seg(id,key,parse){const el=$(id);const btns=[...el.querySelectorAll('button')];
   const upd=()=>btns.forEach(b=>b.classList.toggle('on',parse(b.dataset.v)===opt[key]));
   btns.forEach(b=>b.addEventListener('click',()=>{opt[key]=parse(b.dataset.v);segUpd.forEach(f=>f());}));segUpd.push(upd);upd();}
 for(const id of ['#trackSeg','#pTrack']){$(id).insertAdjacentHTML('beforeend',Object.keys(TRACKS).map(t=>`<button data-v="${t}">${TRACKS[t].icon} ${TRACKS[t].name}</button>`).join(''));seg(id,'track',v=>v);
   $(id).addEventListener('click',()=>setTimeout(()=>{if(opt.track===trackId)return;try{localStorage.setItem('mkm_track',opt.track)}catch(e){}buildCards();newRace(true);}));}
-for(const id of ['#speedSeg','#pSpeed']){seg(id,'speed',v=>v);$(id).addEventListener('click',()=>{try{localStorage.setItem('mkm_speed',opt.speed)}catch(e){}setTimeout(buildCards);});}seg('#lapsSeg','laps',v=>+v);seg('#diffSeg','diff',v=>+v);seg('#gasSeg','autoGas',v=>v==='1');seg('#hapSeg','haptics',v=>v==='1');seg('#musSeg','music',v=>v==='1');seg('#pLaps','laps',v=>+v);seg('#pCpu','partyCpu',v=>v==='1');for(const id of ['#pView','#viewSeg']){seg(id,'phoneView',v=>v==='1');$(id).addEventListener('click',()=>{try{localStorage.setItem('mkm_view',opt.phoneView?'1':'0')}catch(e){}});}$('#musSeg').addEventListener('click',()=>setTimeout(()=>{initAudio();if(opt.music)startMusic();else stopMusic();}));seg('#sensSeg','sens',v=>+v);seg('#ctrlSeg','ctrl',v=>v);seg('#modeSeg','mode',v=>v);seg('#pMode','pmode',v=>v);
+for(const id of ['#speedSeg','#pSpeed']){seg(id,'speed',v=>v);$(id).addEventListener('click',()=>{try{localStorage.setItem('mkm_speed',opt.speed)}catch(e){}setTimeout(buildCards);});}seg('#lapsSeg','laps',v=>+v);seg('#soloView','view',v=>v);$('#soloView').addEventListener('click',()=>saveView());seg('#diffSeg','diff',v=>+v);seg('#hapSeg','haptics',v=>v==='1');seg('#musSeg','music',v=>v==='1');seg('#pLaps','laps',v=>+v);seg('#pCpu','partyCpu',v=>v==='1');for(const id of ['#pView','#viewSeg']){seg(id,'phoneView',v=>v==='1');$(id).addEventListener('click',()=>{try{localStorage.setItem('mkm_view',opt.phoneView?'1':'0')}catch(e){}});}$('#musSeg').addEventListener('click',()=>setTimeout(()=>{initAudio();if(opt.music)startMusic();else stopMusic();}));seg('#modeSeg','mode',v=>v);seg('#pMode','pmode',v=>v);
 function syncMode(){document.body.classList.toggle('trial',opt.mode==='trial');
   document.body.classList.toggle('cupmode',opt.mode==='cup');
   const live=opt.mode==='cup'&&cupLive(cup);if(live)driver=cup.driver;
@@ -1731,23 +1738,25 @@ function drive(k,dt){
     else if(+ri.m>0){const diff=angN((+ri.a||0)-k.a);st=clamp(diff*3.2,-1,1);if(fs<-20)st=-st;}
   }else{
     const inp=playerInput();wantN=inp.nitro;
-    if(inp.down)thr=-1;else if(inp.up||opt.autoGas)thr=1;
+    // the stick is the gas pedal too: thumb on it drives, thumb off coasts
+    if(inp.down)thr=-1;else if(inp.up||thumbOn()||tk.nitro)thr=1;
     st=inp.steer;
-    if(opt.ctrl==='stick'&&tk.stickMag>0){
+    const seat=InCar.solo;
+    if(seat){if(tk.stickMag>0)st=InCar.rel();else if(pad.on&&pad.lx)st=Math.sign(pad.lx)*Math.pow(Math.abs(pad.lx),1.35);st=seatSteer(k,st,fs,dt);}
+    else if(opt.ctrl==='stick'&&tk.stickMag>0){
       const diff=angN(tk.stickAng-k.a);
       st=clamp(diff*3.2,-1,1);                       // turn toward where the stick points
       if(fs<-20)st=-st;                              // reversing: still head toward the stick
-      if(!opt.autoGas&&!inp.down&&!inp.up)thr=tk.stickMag;   // stick push = throttle when auto-gas is off
     }
     if(pad.on){
-      if(opt.ctrl==='stick'&&pad.mag>0){const diff=angN(pad.ang-k.a);st=clamp(diff*3.2,-1,1);if(fs<-20)st=-st;}
+      if(seat){}else if(opt.ctrl==='stick'&&pad.mag>0){const diff=angN(pad.ang-k.a);st=clamp(diff*3.2,-1,1);if(fs<-20)st=-st;}
       else if(opt.ctrl!=='stick'&&pad.lx)st=Math.sign(pad.lx)*Math.pow(Math.abs(pad.lx),1.22);
       if(pad.brake>.12)thr=-pad.brake;else if(pad.gas>.05)thr=Math.max(thr>0?thr:0,pad.gas);
       if(k.off&&!TRACKS[trackId].ice&&Math.hypot(k.vx,k.vy)>150&&state==='race'){pad.offT-=dt;if(pad.offT<=0){pad.offT=.13;rumble(110,.15,.45);}}
     }
     const stickOn=opt.ctrl==='stick'&&(tk.stickMag>0||(pad.on&&pad.mag>0));
     // mild assist: a gentle pull toward the road ahead that fades out the harder you steer
-    if(opt.assist&&!stickOn&&state==='race'&&fs>60){
+    if(opt.assist&&!stickOn&&!seat&&state==='race'&&fs>60){
       const off=(k.x-TX[k.idx])*NX[k.idx]+(k.y-TY[k.idx])*NY[k.idx],hw=halfAt(k.idx),lane=clamp(off,-hw*.64,hw*.64);
       const ti=(k.idx+6+Math.floor(fs/60))%N,ax=TX[ti]+NX[ti]*lane,ay=TY[ti]+NY[ti]*lane,da=angN(Math.atan2(ay-k.y,ax-k.x)-k.a);
       if(Math.abs(da)<1.4){const want=clamp(da*2,-1,1),free=1-Math.min(1,Math.abs(st));
@@ -1783,7 +1792,7 @@ function drive(k,dt){
   max*=1-.4*(k.dmg||0);   // damage slows the car
   if(thr>0){if(fs<max)fs=Math.min(max,fs+ACC*(ice?.45:1)*(V.acc||1)*(boosting?1.7:1)*(k.nos?1.9:1)*(1-.3*(k.dmg||0))*dt);}
   else if(thr<0){if(fs>20)fs-=BRAKE*(ice?.25:1)*Math.min(1,-thr)*dt;else fs=Math.max(-MAX*.35,fs-ACC*.6*dt);}
-  if(thr===0&&k.remote&&!k.away&&fs>0&&!ice&&state==='race')fs=Math.max(0,fs-360*dt);   // foot off the gas: the engine slows the car
+  if(thr===0&&(k.remote||(k===P&&lastInput==='touch'))&&!k.away&&fs>0&&!ice&&state==='race')fs=Math.max(0,fs-360*dt);   // foot off the gas: the engine slows the car
   if(fs>max)fs-=(fs-max)*(k.cutEnd!=null?4:ice?.5:2.5)*dt;
   fs*=1-(ice?.1:k.off?V.offDrag:.3)*dt;
   let grip=k.off?(auto?4:5):(auto?9:11.5);if(thr<0&&fs>180)grip=2.4;
@@ -2386,6 +2395,8 @@ function hud(time){
     txt(TRACKS[trackId].icon+' '+TRACKS[trackId].name,CW/2,CH*.74,Math.min(34,CW/14),'#fff','center');
     if(raceCup)txt(`🏆 RACE ${raceCup.round+1} OF ${raceCup.order.length}`,CW/2,CH*.74-Math.min(40,CW/12),Math.min(22,CW/20),'#ffd23f','center');}
   if(msg){const a=Math.min(1,msg.t*3),pop=1+Math.max(0,(msg.max-msg.t)<.2?(.2-(msg.max-msg.t))*2:0);ctx.globalAlpha=a;txt(msg.text,CW/2,CH*.36,Math.min(72,CW/9)*pop,msg.col,'center');ctx.globalAlpha=1;}
+  // thumb off the stick and standing still: say how to get going
+  if(!pr&&state==='race'&&lastInput==='touch'&&!P.finished&&!P.drop&&!P.fall&&!thumbOn()&&!tk.nitro&&Math.abs(P.fs)<60){if((hud.idle=hud.idle||time)<time-1)txt('HOLD THE STICK TO GO',CW/2,CH*.6,Math.min(26,CW/15),'#ffd23f','center');}else hud.idle=0;
   if(!partyRace()&&P.wrong>1&&Math.floor(time*3)%2===0)txt('WRONG WAY!',CW/2,CH*.5,Math.min(56,CW/9),'#ff4757','center');
   ctx.restore();
 }
@@ -2433,7 +2444,7 @@ function render(dt,time){
 let last=performance.now(),clock=0;
 /* ---------------- CONTROLLER (Steam Deck / Xbox / PlayStation) ---------------- */
 const pad={on:false,gp:null,mag:0,ang:0,lx:0,gas:0,brake:0,prev:[],navT:0,edge:false,offT:0};
-const BUILD='Dec 23, 7:15 PM';   // keep build.txt the same
+const BUILD='Dec 24, 11:30 AM';   // keep build.txt the same
 let lastInput=DECK?'pad':isTouch?'touch':'keys',playing=false,padFocus=null;
 function rumble(dur,strong,weak){const gp=pad.gp;if(!gp||!opt.haptics)return;const va=gp.vibrationActuator;
   if(va&&va.playEffect){try{va.playEffect('dual-rumble',{startDelay:0,duration:dur,strongMagnitude:clamp(strong,0,1),weakMagnitude:clamp(weak,0,1)})}catch(e){}}}
@@ -2498,8 +2509,18 @@ function frame(t){
   let dt=Math.min(.034,(t-last)/1000);last=t;if(paused)dt=0;clock+=dt;
   if(dt>0){step(dt/2);step(dt/2);}
   const P=karts[0];engineUpdate(P?P.fs*SPD:0,(state==='race'||state==='countdown')&&!paused&&!isHost());if(partyRace()){carSpeeds(t);sendView(t);}
-  render(dt,clock);
+  if(!soloCar())render(dt,clock);
 }
+
+/* Playing alone with the car view: the 3D picture goes underneath and the usual lap, position and map are drawn on top. */
+function soloCar(){
+  const on=opt.view!=='track'&&!party&&playingRace()&&InCar.soloFrame();document.body.classList.toggle('solo3',on);
+  if(!on){InCar.soloOff();return false;}
+  const P=karts[0];cam.x=P.x;cam.y=P.y;camGo.x=P.x;camGo.y=P.y;
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.setTransform(DPR,0,0,DPR,0,0);
+  if(DECK){const w=CW,h=CH,z=1.3;ctx.scale(z,z);CW=w/z;CH=h/z;hud(clock);CW=w;CH=h;}else hud(clock);
+  return true;}
+const playingRace=()=>state==='race'||state==='countdown';
 
 /* ---------------- PARTY MODE (Jackbox-style: one screen hosts, every phone is a controller) ----------------
    PhoneLink (above) carries it: straight over the room's Wi-Fi where the browser allows, else Claude's live room. */
@@ -2701,12 +2722,13 @@ function partyCheckEnd(dt){
    its own 3D view from it: the floor is the normal overhead picture of the room, and furniture, walls and cars stand up from it.
    If a phone can't draw it, or is too slow, that phone goes back to being a plain controller by itself. */
 const VK=Object.keys(VEH),VF={boost:1,star:2,shield:4,away:8,fall:16,drop:32,heli:64,spin:128,done:256};
+// where a car is drawn: its spot, height (falling, or hanging from the helicopter) and what is happening to it
+function placeOf(k){let x=k.x,y=k.y,z=0,f=(k.boost>0||k.nos?VF.boost:0)|(k.star>0?VF.star:0)|(k.shield>0?VF.shield:0)|(k.away?VF.away:0)|(k.fall?VF.fall:0)|(k.spinT>0?VF.spin:0)|(k.finished?VF.done:0);const d=k.drop;
+  if(d){f|=VF.drop;if(!d.from)z=-1000*Math.min(1,d.t/DROP.fall)**2;else{f|=VF.heli;const e=1-Math.pow(1-clamp((d.t-DROP.fall)/DROP.fly,0,1),3),w=clamp((d.t-DROP.fall-DROP.fly)/DROP.lower,0,1);x+=d.from[0]*(1-e);y+=d.from[1]*(1-e);z=(1-w)*230+(1-e)*260;}}
+  return {x,y,z,f};}
 function sendView(t){
   if(!opt.phoneView||!party.net||t-(party.viewT||0)<30)return;party.viewT=t;const R=Math.round;
-  const m={role:'pos',t:R(t),cd:state==='countdown'?Math.max(1,COUNT-Math.floor(cdT)):0,k:karts.map(k=>{
-    let x=k.x,y=k.y,z=0,f=(k.boost>0||k.nos?VF.boost:0)|(k.star>0?VF.star:0)|(k.shield>0?VF.shield:0)|(k.away?VF.away:0)|(k.fall?VF.fall:0)|(k.spinT>0?VF.spin:0)|(k.finished?VF.done:0);const d=k.drop;
-    if(d){f|=VF.drop;if(!d.from)z=-1000*Math.min(1,d.t/DROP.fall)**2;else{f|=VF.heli;const e=1-Math.pow(1-clamp((d.t-DROP.fall)/DROP.fly,0,1),3),w=clamp((d.t-DROP.fall-DROP.fly)/DROP.lower,0,1);x+=d.from[0]*(1-e);y+=d.from[1]*(1-e);z=(1-w)*230+(1-e)*260;}}
-    const o=[k.i,Math.max(0,VK.indexOf(k.veh)),R(x),R(y),R(angN(k.a)*1000),R(clamp(k.steer||0,-2,2)*100),f,R(z)];if(k.fall)o.push(R(k.fall.x),R(k.fall.y));return o;})};
+  const m={role:'pos',t:R(t),cd:state==='countdown'?Math.max(1,COUNT-Math.floor(cdT)):0,k:karts.map(k=>{const p=placeOf(k),o=[k.i,Math.max(0,VK.indexOf(k.veh)),R(p.x),R(p.y),R(angN(k.a)*1000),R(clamp(k.steer||0,-2,2)*100),p.f,R(p.z)];if(k.fall)o.push(R(k.fall.x),R(k.fall.y));return o;})};
   if(presents.length)m.p=presents.map(p=>[R(p.x),R(p.y),p.col]);if(slicks.length)m.s=slicks.map(p=>[R(p.x),R(p.y)]);if(shots.length)m.b=shots.map(p=>[R(p.x),R(p.y)]);
   for(const k of karts)if(k.remote&&(remoteIn.get(k.remote)||{}).vw)party.net.fastTo(k.remote,m);
 }
@@ -2716,7 +2738,7 @@ const SEE={eye:170,back:30,pit:-.175,dash:-.12,kick:.09,shake:.7,behind:false};
 // third person: how far behind and above the car, and how quickly the camera swings round after it
 const CHASE={back:430,up:245,look:230,swing:8};try{SEE.behind=localStorage.getItem('mkm_cam')==='behind';}catch(e){}
 const InCar=(()=>{
-  let cvs=null,gl=null,pr=null,U={},bad='',scene=null,live=false,snaps=[],off=null,late=0,got=-1e9,scale=0,atlas=null,atlasKey='',meshes={},lastT=0,slow=0,frames=0,fpsT=0,cy=null,cx3=null,ph3=null,wrong=0,mapT=0,idx=0,wheelA=0,fov=1,yawS=null,shapes=null,roll=0,oldX=0;
+  let cvs=null,gl=null,pr=null,U={},bad='',scene=null,live=false,snaps=[],off=null,late=0,got=-1e9,scale=0,solo=false,atlas=null,atlasKey='',meshes={},lastT=0,slow=0,frames=0,fpsT=0,cy=null,cx3=null,ph3=null,wrong=0,mapT=0,idx=0,wheelA=0,fov=1,yawS=null,shapes=null,roll=0,oldX=0;
   const TOP=3072,ON=$('#padHud'),MSG=$('#carMsg'),MAP=$('#carMap');
   /* ---- shapes: 9 numbers a corner = place, picture position, colour ---- */
   const rgb=h=>{if(Array.isArray(h))return h;if(h[0]!=='#')return h.match(/[\d.]+/g).slice(0,3).map(v=>v/255);if(h.length===4)h='#'+h[1]+h[1]+h[2]+h[2]+h[3]+h[3];const n=parseInt(h.slice(1),16);return [(n>>16)/255,(n>>8&255)/255,(n&255)/255];},LX=-.35,LY=-.5,LZ=.79;
@@ -2836,9 +2858,9 @@ const InCar=(()=>{
   /* take the overhead picture of the room once, then stand everything up */
   function build(id){
     if(scene){for(const p of scene.parts)gl.deleteBuffer(p.b);for(const t of scene.tex)gl.deleteTexture(t);scene=null;}
-    setTrack(id);skids=[];parts=[];debris=[];presents=[];slicks=[];shots=[];helis=[];
+    if(id!==trackId)setTrack(id);const keep=[skids,parts,debris,presents,slicks,shots,helis];skids=[];parts=[];debris=[];presents=[];slicks=[];shots=[];helis=[];   // a clean floor for the picture
     const T=TRACKS[id],sides=[],tops=[],all=[],texs=[];
-    BAKE=HIDE;let floor;try{cv.width=cv.height=TOP;ctx.setTransform(TOP/W,0,0,TOP/H,0,0);drawWorld({x0:-9e9,y0:-9e9,x1:9e9,y1:9e9},0);floor=tex(cv);}finally{BAKE=null;resize();}
+    BAKE=HIDE;let floor;try{cv.width=cv.height=TOP;ctx.setTransform(TOP/W,0,0,TOP/H,0,0);drawWorld({x0:-9e9,y0:-9e9,x1:9e9,y1:9e9},0);floor=tex(cv);}finally{BAKE=null;resize();[skids,parts,debris,presents,slicks,shots,helis]=keep;}
     texs.push(floor);quad(tops,[[0,0,0],[W,0,0],[W,H,0],[0,H,0]],[[0,0],[1,0],[1,1],[0,1]],[1,1,1]);furniture(sides,tops);
     if(T.room){const w=rgb(T.wall),Z=2500,wall=(a,b,k)=>{quad(sides,[[...a,0],[...b,0],[...b,Z],[...a,Z]],null,w.map(v=>v*k));};
       const E=2;wall([-E,-E],[W+E,-E],1);wall([-E,-E],[-E,H+E],.88);wall([W+E,-E],[W+E,H+E],.94);wall([-E,H+E],[W+E,H+E],.82);quad(sides,[[-E,-E,Z],[W+E,-E,Z],[W+E,H+E,Z],[-E,H+E,Z]],null,[.9,.88,.85]);
@@ -2872,7 +2894,10 @@ const InCar=(()=>{
     if(off===null||o<off||Math.abs(o-off)>3000){if(off===null||Math.abs(o-off)>3000)snaps=[];off=o;}else off+=(o-off)*.002;late+=(Math.max(0,o-off)-late)*.05;got=now;
     let i=snaps.length;while(i&&snaps[i-1].t>=d.t){if(snaps[i-1].t===d.t)return;i--;}snaps.splice(i,0,d);if(snaps.length>24)snaps.shift();}
   // where everything was a moment ago: a short, steady delay hides uneven Wi-Fi
-  function sample(){const t=performance.now()-off-clamp(38+late*2.2,42,140);let i=snaps.length-1;while(i>0&&snaps[i].t>t)i--;const A=snaps[i],B=snaps[i+1]||A;let u=B===A?0:clamp((t-A.t)/(B.t-A.t),0,1),P=null,ex=0;
+  // playing alone: straight from the race on this screen, nothing to wait for
+  function own(){const one=(k,g)=>{const p=placeOf(k);return {i:k.i,veh:VEH[k.veh]?k.veh:'kart',x:p.x,y:p.y,z:p.z,a:k.a,st:clamp(k.steer||0,-2,2),f:p.f,fx:k.fall?k.fall.x:undefined,fy:k.fall?k.fall.y:undefined,sp:Math.hypot(k.vx||0,k.vy||0)*SPD,g};};
+    return {cd:0,p:presents.map(p=>[p.x,p.y,p.col]),s:slicks.map(p=>[p.x,p.y]),b:shots.map(p=>[p.x,p.y]),k:[...karts.map(k=>one(k,0)),...(trial?ghosts.filter(g=>!g.done).map(g=>one(g,1)):[])]};}
+  function sample(){if(solo)return own();const t=performance.now()-off-clamp(38+late*2.2,42,140);let i=snaps.length-1;while(i>0&&snaps[i].t>t)i--;const A=snaps[i],B=snaps[i+1]||A;let u=B===A?0:clamp((t-A.t)/(B.t-A.t),0,1),P=null,ex=0;
     if(B===A&&i>0){P=snaps[i-1];ex=clamp((t-A.t)/(A.t-P.t||1),0,3);}   // nothing newer yet: carry on for a moment
     const byId=new Map((P||B).k.map(k=>[k[0],k]));
     return {cd:A.cd,p:A.p||[],s:A.s||[],b:A.b||[],k:A.k.map(k=>{const q=byId.get(k[0])||k,far=Math.hypot(q[2]-k[2],q[3]-k[3])>420,w=far?0:P?-ex:u,da=angN((q[4]-k[4])/1000);return {i:k[0],veh:VK[k[1]]||'kart',x:k[2]+(q[2]-k[2])*w,y:k[3]+(q[3]-k[3])*w,a:k[4]/1000+da*w,st:k[5]/100,f:k[6],z:k[7]+(far?0:(q[7]-k[7])*w),fx:k[8],fy:k[9],sp:far?0:Math.hypot(q[2]-k[2],q[3]-k[3])/Math.max(1,Math.abs((P||B).t-A.t))*1000};})};}
@@ -2881,12 +2906,12 @@ const InCar=(()=>{
     g.clearRect(0,0,n,n);g.drawImage(drawMap.bg,0,0);if(!S)return;const me=meIdx();for(const q of [...S.k].sort((a,b)=>(a.i===me)-(b.i===me))){if(q.f&VF.drop)continue;g.fillStyle=racers[q.i]?racers[q.i].color:'#fff';g.strokeStyle='#fff';g.lineWidth=n*.018;g.beginPath();if(q.i===me){g.save();g.translate(q.x*k,q.y*k);g.rotate(q.a);g.scale(n/112,n/112);g.moveTo(8,0);g.lineTo(-6,6);g.lineTo(-3,0);g.lineTo(-6,-6);g.closePath();g.restore();}else g.arc(q.x*k,q.y*k,n*.034,0,7);g.fill();g.stroke();}}
   const meIdx=()=>{const s=((hostState()||{}).asg||{})[PhoneLink.me];return s==null?padSt.slot:s;};
   function paint(now){
-    const dt=Math.min(.1,(now-lastT)/1000||.016);lastT=now;const S=sample(),me=api.me=S.k.find(k=>k.i===meIdx());if(!me)return false;tags();
+    const dt=Math.min(.1,(now-lastT)/1000||.016);lastT=now;const S=sample(),me=api.me=solo?S.k[0]:S.k.find(k=>k.i===meIdx()),behind=solo?opt.view==='behind':SEE.behind;if(!me)return false;tags();
     const [w,h]=size(),asp=w/h,V=SEAT[me.veh],out=me.f&(VF.drop|VF.fall|VF.done);
     // the view turns smoothly, and only slowly while the car itself is spinning round
     if(yawS===null||(cx3!==null&&Math.hypot(me.x-cx3,me.y-cy)>900)){yawS=me.a;ph3=null;}cx3=me.x;cy=me.y;
-    const chase=SEE.behind&&!out;yawS+=angN(me.a-yawS)*(1-Math.exp(-dt*(me.f&(VF.drop|VF.spin|VF.fall)?2.2:chase?CHASE.swing:20)));
-    const want=me.f&VF.boost?1+SEE.kick:1;fov+=(want-fov)*Math.min(1,dt*5);const steer=!carSteer()?me.st:tk.stickMag>0?rel():0;wheelA+=(clamp(steer,-1,1)*1.5-wheelA)*Math.min(1,dt*14);roll+=((me.veh==='bike'?clamp(me.st,-1,1)*.16:clamp(me.st,-1,1)*.025)*clamp(me.sp/500,0,1)-roll)*Math.min(1,dt*7);
+    const chase=behind&&!out;yawS+=angN(me.a-yawS)*(1-Math.exp(-dt*(me.f&(VF.drop|VF.spin|VF.fall)?2.2:chase?CHASE.swing:20)));
+    const want=me.f&VF.boost?1+SEE.kick:1;fov+=(want-fov)*Math.min(1,dt*5);const steer=(solo?tk.stickMag<=0:!carSteer())?me.st:tk.stickMag>0?rel():0;wheelA+=(clamp(steer,-1,1)*1.5-wheelA)*Math.min(1,dt*14);roll+=((me.veh==='bike'?clamp(me.st,-1,1)*.16:clamp(me.st,-1,1)*.025)*clamp(me.sp/500,0,1)-roll)*Math.min(1,dt*7);
     const ca=Math.cos(yawS),sa=Math.sin(yawS);let ex,ey,ez,pit,ro=0;
     const bk=me.z<-5?130:430,T=[me.x-ca*bk,me.y-sa*bk,Math.max(me.z,-520)+290];if(out){ph3=ph3||[me.x,me.y,SEE.eye];const e=1-Math.exp(-dt*4);for(let i=0;i<3;i++)ph3[i]+=(T[i]-ph3[i])*e;[ex,ey,ez]=ph3;const d=Math.hypot(me.x-ex,me.y-ey);pit=Math.atan2(me.z+60-ez,Math.max(60,d));if(TRACKS[trackId].room){ex=clamp(ex,30,W-30);ey=clamp(ey,30,H-30);}}
     else if(chase){ph3=null;const d=room4(me.x,me.y,-ca,-sa,CHASE.back);chD+=(d-chD)*Math.min(1,dt*(d<chD?14:2.5));if(chD>d+60)chD=d+60;ex=me.x-ca*chD;ey=me.y-sa*chD;ez=me.z+CHASE.up;pit=Math.atan2(70-CHASE.up,chD+CHASE.look);}
@@ -2896,7 +2921,7 @@ const InCar=(()=>{
     const Q=view(ex,ey,ez,yawS,pit,ro,fx,fy,sy,16,scene.clip);for(const p of scene.parts)draw(p);
     for(const [x,y,c] of S.p){const z=26+Math.sin(now*.004+x)*10;draw(shapes.gift,{x,y,z,a:now*.0012+x,tint:[...rgb(/^#[0-9a-f]{6}$/i.test(c)?c:'#d62828'),1]});draw(shapes.ribbon,{x,y,z,a:now*.0012+x});}
     for(const [x,y] of S.b)draw(shapes.snow,{x,y,z:46});
-    const seen=S.k.filter(k=>k!==me||out||chase),R=[];
+    const seen=S.k.filter(k=>!k.g&&(k!==me||out||chase)),spooks=S.k.filter(k=>k.g),R=[];
     for(const k of seen){const c=(racers[k.i]||racers[0]).color;let t=[1,1,1,1];if(k.f&VF.star){const q=now*.012;t=[1.1+.5*Math.sin(q),1.1+.5*Math.sin(q+2.1),1.1+.5*Math.sin(q+4.2),1];}else if(k.f&VF.shield)t=[.75,1.05,1.5,1];else if(k.f&VF.away)t=[.5,.5,.5,1];
       draw(mesh(k.veh,c,false),{x:k.x,y:k.y,z:k.z+(k.f&VF.fall?26:0),a:k.a,roll:k.f&VF.fall?1.35:k.veh==='bike'?clamp(k.st,-1,1)*.35:0,tint:t});
       if(k.f&VF.boost)draw(shapes.flame,{x:k.x,y:k.y,z:k.z,a:k.a,s:.8+Math.random()*.4});
@@ -2907,10 +2932,14 @@ const InCar=(()=>{
       else if(near>60){const s=43*CS*clamp(near/1500,1,1.7)*clamp(near/420,.4,1),r=Q.r,i=k.i%12,u0=(i%4)/4,v0=(i/4|0)/3,b=z-s*.24,p=(m,q)=>[x+r[0]*s/2*m,y+r[1]*s/2*m,b+s*q];quad(R,[p(-1,1),p(1,1),p(1,0),p(-1,0)],[[u0+.002,v0+.002],[u0+.248,v0+.002],[u0+.248,v0+.331],[u0+.002,v0+.331]],[1,1,1]);}}
     if(R.length)draw({b:buf(R,dyn),n:R.length/9,t:atlas});
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
-    for(const [x,y] of S.s)draw(shapes.shadow,{x,y,z:3,s:118,tint:[1,1,1,.85]});for(const k of seen)if(k.z>-1)draw(shapes.shadow,{x:k.x,y:k.y,z:2.2,s:(k.veh==='bike'?26:36)*CS,tint:[1,1,1,.34]});gl.depthMask(true);gl.disable(gl.BLEND);
+    for(const [x,y] of S.s)draw(shapes.shadow,{x,y,z:3,s:118,tint:[1,1,1,.85]});for(const k of seen)if(k.z>-1)draw(shapes.shadow,{x:k.x,y:k.y,z:2.2,s:(k.veh==='bike'?26:36)*CS,tint:[1,1,1,.34]});
+    if(spooks.length){const G=[];for(const k of spooks){draw(mesh(k.veh,racers[k.i].color,false),{x:k.x,y:k.y,z:0,a:k.a,tint:[1,1,1,.42]});if(Math.hypot(k.x-ex,k.y-ey)<140)continue;const q=43*CS,r=Q.r,i=k.i%12,u0=(i%4)/4,v0=(i/4|0)/3,b=34*CS,p=(m,t)=>[k.x+r[0]*q/2*m,k.y+r[1]*q/2*m,b+q*t];quad(G,[p(-1,1),p(1,1),p(1,0),p(-1,0)],[[u0+.002,v0+.002],[u0+.248,v0+.002],[u0+.248,v0+.331],[u0+.002,v0+.331]],[1,1,1]);}
+      if(G.length)draw({b:buf(G,dyn),n:G.length/9,t:atlas},{tint:[1,1,1,.55]});}   // time-trial ghosts
+    gl.depthMask(true);gl.disable(gl.BLEND);
     // own car, drawn last so nothing in the room can poke through it
     if(!out&&!chase){gl.clear(gl.DEPTH_BUFFER_BIT);const seat=V.z*CS+(tall?0:3);view(V.x*CS,0,seat,0,-.11,ro*.4,fx,fy,sy+(tall?SEE.dash*1.15:SEE.dash),4,900);gl.uniform1f(U.far,1e6);let t=[1,1,1,1];if(me.f&VF.star){const q=now*.012;t=[1.1+.5*Math.sin(q),1.1+.5*Math.sin(q+2.1),1.1+.5*Math.sin(q+4.2),1];}else if(me.f&VF.shield)t=[.75,1.05,1.5,1];
       draw(mesh(me.veh,(racers[me.i]||racers[0]).color,true),{tint:t});wheelDraw(me,V);}
+    if(solo)return true;   // the normal lap counter, map and count-in are drawn over it
     // count-in, wrong way, little map
     idleT=!S.cd&&!out&&opt.autoGas&&!thumbOn()&&me.sp<60?idleT+dt:0;const s=S.cd?String(S.cd):idleT>1?'HOLD THE STICK TO GO':wrong>1.1&&!out?'WRONG WAY!':'';if(MSG.textContent!==s){MSG.textContent=s;MSG.className=S.cd?'n':idleT>1?'g':'w';}
     if(now-mapT>90){const q=(now-mapT)/1000;mapT=now;drawMap(false,S);let b=1e18;for(let i=0;i<N;i+=3){const d=(TX[i]-me.x)**2+(TY[i]-me.y)**2;if(d<b){b=d;idx=i;}}wrong=!S.cd&&me.sp>70&&Math.abs(angN(me.a-TA[idx]))>2?wrong+Math.min(q,.3):0;}
@@ -2924,24 +2953,35 @@ const InCar=(()=>{
   function rel(){const m=tk.stickMag||0,x=Math.cos(tk.stickAng||0)*m;const q=clamp((Math.abs(x)-.06)/.94,0,1);return Math.sign(x)*(.35*q+.65*q*q*q);}
   // phones may drop their 3D picture when they are locked or short of memory: start afresh a few times before giving up
   let lost=0;function again(){if(bad)return;if(++lost>3)return fail('context lost');stop();cvs.remove();gl=scene=shapes=atlas=null;atlasKey='';meshes={};aniso=white=dyn=null;}
-  function fail(why){if(bad)return;bad=why||'error';live=false;ON.classList.remove('drive');try{if(gl){const e=gl.getExtension('WEBGL_lose_context');if(e&&!gl.isContextLost())e.loseContext();}}catch(e){}scene=null;gl=null;if(cvs)cvs.remove();toast('In-car view off. Watch the TV to steer.');}
+  function fail(why){if(bad)return;bad=why||'error';live=false;ON.classList.remove('drive');try{if(gl){const e=gl.getExtension('WEBGL_lose_context');if(e&&!gl.isContextLost())e.loseContext();}}catch(e){}scene=null;gl=null;if(cvs)cvs.remove();toast(solo?'Car view is off: this device can\'t keep up':'In-car view off. Watch the TV to steer.');solo=false;}
   function stop(){live=false;ON.classList.remove('drive');snaps=[];off=null;yawS=null;ph3=null;lastT=0;slow=0;frames=0;fpsT=0;wrong=0;MSG.textContent='';}
   const avail=hp=>!!(!bad&&hp.vw&&party&&party.net&&party.net.direct&&TRACKS[hp.tr]);   // could this phone show the 3D view right now?
+  // too slow? draw fewer dots first, and give up only if that doesn't help
+  function pace(now){if(!fpsT){fpsT=now;frames=0;}frames++;if(now-fpsT>2000){const f=frames*1000/(now-fpsT);api.fps=f;fpsT=now;frames=0;if(f<26&&scale>1){scale=Math.max(1,scale-.5);}else if(f<SLOW){if(++slow>=2)fail('slow');}else slow=0;}}
+  /* once a frame when someone plays alone with the car view: true when the view is up */
+  function soloFrame(){
+    if(bad||document.hidden)return false;
+    try{if(!setup())return false;if(cvs.parentNode!==document.body)cv.before(cvs);
+      if(!solo){stop();solo=true;}
+      if(!scene||scene.id!==trackId){build(trackId);lastT=fpsT=0;}
+      const now=performance.now();if(!paint(now))return false;if(paused)fpsT=0;else pace(now);
+    }catch(e){console.warn('car view',e);fail('error');}
+    return solo&&!bad;}
+  function soloOff(){if(solo){solo=false;stop();}}
   /* once a frame on a phone: true when the view is up */
   function frame(hp){
     const want=hp.ph==='race'&&avail(hp)&&steerBy.view==='car';   // on BIG SCREEN the phone is a plain controller
     if(!want||document.hidden){if(live)stop();return false;}
     try{
-      if(!setup())return false;const now=performance.now();
+      if(!setup())return false;if(cvs.parentNode!==ON)ON.insertBefore(cvs,ON.firstChild);const now=performance.now();
       if(!scene||scene.id!==hp.tr){if(hp.ph!=='race')return false;build(hp.tr);fpsT=0;return live;}
       if(now-got>1500||!snaps.length){if(live)stop();return false;}
       if(!paint(now)){if(live)stop();return false;}
       if(!live){live=true;ON.classList.add('drive');fpsT=0;}
-      // too slow? draw fewer dots first, and give up only if that doesn't help
-      if(!fpsT){fpsT=now;frames=0;}frames++;if(now-fpsT>2000){const f=frames*1000/(now-fpsT);api.fps=f;fpsT=now;frames=0;if(f<26&&scale>1){scale=Math.max(1,scale-.5);}else if(f<SLOW){if(++slow>=2)fail('slow');}else slow=0;}
+      pace(now);
     }catch(e){console.warn('in-car view',e);fail('error');}
     return live;}
-  const SLOW=13,api={frame,push,rel,avail,get live(){return live},get ok(){return !bad},get why(){return bad},fps:0,stop};return api;
+  const SLOW=13,api={frame,push,rel,avail,soloFrame,soloOff,get solo(){return solo},get live(){return live},get ok(){return !bad},get why(){return bad},fps:0,stop};return api;
 })();
 
 // ---------- phone controller ----------
@@ -3026,7 +3066,7 @@ function padFrame(){padSend();steerShow();const sp=party.spd??-1;engineUpdate(Ma
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#16110d';ctx.fillRect(0,0,cv.width,cv.height);}
 
 /* ---------------- SCREENS ---------------- */
-function setPlaying(on){playing=on;if(on&&typing())document.activeElement.blur();if(isPad()){opt.ctrl='stick';}refreshTouchUI();setPadFocus(null);$('#hudBtns').classList.toggle('on',on);$('#tG').classList.toggle('hide',opt.autoGas);touchEl.classList.toggle('auto',opt.autoGas);touchEl.classList.toggle('manual',!opt.autoGas);requestAnimationFrame(layoutTouch);tp.clear();tpUpdate();releaseSteer();stickUp();}
+function setPlaying(on){playing=on;if(on&&typing())document.activeElement.blur();if(isPad()){opt.ctrl='stick';}refreshTouchUI();setPadFocus(null);$('#hudBtns').classList.toggle('on',on);$('#viewBtn').classList.toggle('on',on&&!party);$('#tG').classList.toggle('hide',opt.autoGas);touchEl.classList.toggle('auto',opt.autoGas);touchEl.classList.toggle('manual',!opt.autoGas);requestAnimationFrame(layoutTouch);tp.clear();tpUpdate();releaseSteer();stickUp();}
 function startRace(){initAudio();$('#menu').classList.add('hidden');$('#results').classList.add('hidden');$('#pause').classList.add('hidden');paused=false;
   if(opt.mode==='cup'){if(!cupLive(cup))cup=newCup();driver=cup.driver;saveCup();}
   newRace(false);setPlaying(true);
@@ -3071,7 +3111,7 @@ function showResults(){
   $('#results').classList.remove('hidden');
   karts.forEach(k=>k.ai=true);
 }
-function togglePause(){if(state!=='race'&&state!=='countdown')return;paused=!paused;$('#pause').classList.toggle('hidden',!paused);setPlaying(!paused);if(paused)$('#hudBtns').classList.remove('on');}
+function togglePause(){if(state!=='race'&&state!=='countdown')return;paused=!paused;$('#pause').classList.toggle('hidden',!paused);setPlaying(!paused);if(paused){$('#hudBtns').classList.remove('on');$('#viewBtn').classList.remove('on');}}
 function toggleMute(){muted=!muted;$('#bMute').textContent=muted?'🔇':'🔊';$('#jSnd').textContent=muted?'🔇 Car sounds: off':'🔊 Car sounds: on';musicUpdateGain();}
 $('#go').addEventListener('click',startRace);
 // a web page can't start screen mirroring itself, so this explains both ways; the phone's own kind is listed first
@@ -3112,6 +3152,7 @@ $('#resume').addEventListener('click',togglePause);
 $('#restart').addEventListener('click',startRace);
 $('#quit').addEventListener('click',toMenu);
 $('#bPause').addEventListener('click',togglePause);
+$('#viewBtn').addEventListener('pointerdown',e=>{e.preventDefault();const v=Object.keys(VIEWS);if(!InCar.ok)return toast('Car view can\'t run on this device');opt.view=v[(v.indexOf(opt.view)+1)%v.length];saveView();segUpd.forEach(f=>f());Hap.tick(14,'press');toast(VIEWS[opt.view]);});
 // the X on every screen: asks first, then goes to the menu or shuts the game down
 (()=>{let held=false;const hide=(id,h)=>$('#'+id).classList.toggle('hidden',h);
   // Browsers only let a page close its own window in some cases (such as a tab that has shown nothing but the game); the closed screen covers the rest.
