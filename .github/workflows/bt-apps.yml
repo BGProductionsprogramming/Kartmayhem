@@ -1,0 +1,30 @@
+name: BT apps
+on:
+  push: {branches: [bt-app]}
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    defaults: {run: {working-directory: bt-apps}}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the device-to-device link
+        run: |
+          mkdir -p build && swiftc -O App/NearbyLink.swift test/main.swift -o build/link
+          build/link host QWER & sleep 3; build/link dial QWER; R=$?; kill %1; exit $R
+      - name: Get XcodeGen
+        run: curl -fsSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q /tmp/x.zip -d /tmp && (/tmp/xcodegen/bin/xcodegen --version || brew install xcodegen)
+      - run: python3 prepare.py && (/tmp/xcodegen/bin/xcodegen || xcodegen)
+      - name: Build both for real devices (unsigned)
+        run: for s in FondantFrenzyBT DomesticDriftBT; do xcodebuild -project BTApps.xcodeproj -scheme $s -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning: .*App/|BUILD" ; test ${PIPESTATUS[0]} -eq 0 || exit 1; done
+      - name: Build both for the simulator
+        run: for s in FondantFrenzyBT DomesticDriftBT; do xcodebuild -project BTApps.xcodeproj -scheme $s -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build | grep -E "error:|BUILD"; done
+      - name: Open both on a simulated iPhone
+        timeout-minutes: 18
+        continue-on-error: true
+        run: bash test/look.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: pictures, path: bt-apps/build/shots, if-no-files-found: ignore}

@@ -1,6 +1,0 @@
-/* BT version: instead of scanning a code, tap a kitchen that is close by */
-(()=>{const css=document.createElement('style');css.textContent='#how>div:first-child{display:none!important}.near{width:100%;max-width:440px;display:grid;gap:10px}.near button{background:#ffd766;color:#0e1f45;border-radius:18px;padding:16px;font:400 25px/1.15 "Lilita One",system-ui}.near p{margin:0;text-align:center}';document.head.append(css);
- const add=(before,input,go)=>{const b=document.createElement('div');b.className='near';before.before(b);
-  PhoneLink.near((codes,blocked)=>{b.textContent='';const L=codes.filter(c=>/^[A-Z]{4}$/.test(c));if(!L.length){const p=document.createElement('p');p.textContent=blocked?'This app needs permission to find nearby devices. Open Settings, Apps, Fondant Frenzy BT, and turn on Local Network.':'Looking for kitchens close by… Keep Wi-Fi switched on; it does not have to be connected.';b.append(p);return}
-   for(const c of L){const x=document.createElement('button');x.type='button';x.textContent=L.length>1?'Join kitchen '+c:'Join the kitchen';x.onclick=()=>{input.value=c;go.click()};b.append(x)}})};
- const $=q=>document.querySelector(q);add($('#jGo'),$('#jCode'),$('#jGo'));add($('#vCode'),$('#vCode'),$('#vGo'));})();

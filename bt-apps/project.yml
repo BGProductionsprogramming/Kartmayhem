@@ -1,0 +1,64 @@
+name: BTApps
+options:
+  deploymentTarget: {iOS: "16.0"}
+targets:
+  FondantFrenzyBT:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Icons/Fondant.xcassets
+      - {path: build/fondant/web, type: folder, buildPhase: resources}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bgproductions.fondantfrenzybt
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+    info:
+      path: build/fondant/Info.plist
+      properties:
+        CFBundleDisplayName: Fondant Frenzy BT
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NearbyService: _fondantbt._tcp
+        NSLocalNetworkUsageDescription: Fondant Frenzy BT links the phones and the big screen in your room directly to each other, so you can play together without internet.
+        NSBonjourServices: [_fondantbt._tcp]
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        UIStatusBarHidden: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+  DomesticDriftBT:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Icons/Drift.xcassets
+      - {path: build/drift/web, type: folder, buildPhase: resources}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bgproductions.domesticdriftbt
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+    info:
+      path: build/drift/Info.plist
+      properties:
+        CFBundleDisplayName: Domestic Drift BT
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NearbyService: _driftbt._tcp
+        NSLocalNetworkUsageDescription: Domestic Drift BT links the phones and the big screen in your room directly to each other, so you can play together without internet.
+        NSBonjourServices: [_driftbt._tcp]
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        UIStatusBarHidden: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

@@ -32,6 +32,8 @@ window.PhoneLink=(()=>{
     const ok=await Promise.race([ready,new Promise(r=>setTimeout(()=>r(false),6000))]);
     return{routes:{direct:ok,relay:false},
       send(msg){out={q:++q,d:msg};const t=JSON.stringify(out);for(const l of links.values())if(l.sock)post({op:'send',id:l.sock,text:t})},
+      fastTo(id,x,ready){const l=links.get(id);if(l&&l.sock)post({op:'send',id:l.sock,text:ready?x:JSON.stringify({x}),quick:true})},
+      forget(id){const l=links.get(id);links.delete(id);if(l&&l.sock)shutSock(l.sock)},
       sendTo(id,x){const l=links.get(id);if(l&&l.sock)put(l.sock,{x})},ids:()=>[...links.keys()],
       phones:()=>[...links.values()].filter(l=>l.msg).map(l=>({id:l.id,msg:l.msg,quiet:now()-l.last,rtt:l.rtt,direct:!!l.sock})),
       close(){if(shut)return;shut=true;if(hosting===h){hosting=null;post({op:'unhost'})}}}}
@@ -45,7 +47,7 @@ window.PhoneLink=(()=>{
       socks.set(id,{open(){if(sock!==id)return;live=true;fails=0;heard=now();put(id,{hi:me});o.onLink&&o.onLink()},data:hear,close(){if(sock===id)drop()}});post({op:'dial',id,code:o.code})}
     const check=quiet=>{if(shut)return;const t=now();if(live&&t-heard>quiet)drop();else if(sock&&!live&&t-since>7000)drop();if(!sock&&t>=next)dial()};
     const timer=setInterval(()=>check(2500),300),wake=()=>{if(!document.hidden){next=0;check(1200)}};document.addEventListener('visibilitychange',wake);
-    const self={get direct(){return live},get rtt(){return rtt},get ok(){return now()-heard<2500},
+    const self={get direct(){return live},get rtt(){return rtt},taken:false,get ok(){return now()-heard<2500},
       send(msg,quick){if(shut||!live)return;const t=now(),w={q:++q,d:msg};if(rtt!=null)w.rt=Math.round(rtt);if(t-pinged>500){pinged=t;w.p=t}put(sock,w,quick)},
       close(){if(shut)return;shut=true;clearInterval(timer);document.removeEventListener('visibilitychange',wake);if(sock){if(live)put(sock,{bye:1});socks.delete(sock);shutSock(sock);sock=null;live=false}}};
     dial();
@@ -53,6 +55,6 @@ window.PhoneLink=(()=>{
     return self}
   post({op:'browse'});
   return{me,host,join,awake:true,near(f){lookers.add(f);f(near)}}})();
-/* real haptics, in the web's own pattern format */
-try{Object.defineProperty(navigator,'vibrate',{value:p=>{try{webkit.messageHandlers.nearby.postMessage({op:'feel',p:[].concat(p)})}catch(e){}return true},configurable:true})}catch(e){}
+/* real haptics, in the web's own pattern format (Domestic Drift has its own channel) */
+if(!window.BT||!BT.ownHaptics)try{Object.defineProperty(navigator,'vibrate',{value:p=>{try{webkit.messageHandlers.nearby.postMessage({op:'feel',p:[].concat(p)})}catch(e){}return true},configurable:true})}catch(e){}
 

@@ -58,6 +58,7 @@ final class GameController: UIViewController, WKScriptMessageHandler, WKNavigati
         c.allowsInlineMediaPlayback = true
         c.mediaTypesRequiringUserActionForPlayback = []
         c.userContentController.add(Weak(self), name: "nearby")
+        c.userContentController.add(Weak(self), name: "haptics")
         web = WKWebView(frame: view.bounds, configuration: c)
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         web.isOpaque = false
@@ -84,7 +85,17 @@ final class GameController: UIViewController, WKScriptMessageHandler, WKNavigati
     }
 
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
-        guard let b = m.body as? [String: Any], let op = b["op"] as? String else { return }
+        guard let b = m.body as? [String: Any] else { return }
+        if m.name == "haptics" {           // Domestic Drift's own haptic messages
+            switch b["t"] as? String {
+            case "tap": buzz.tap((b["i"] as? NSNumber)?.floatValue ?? 0.5)
+            case "tension": buzz.tension((b["v"] as? NSNumber)?.floatValue ?? 0)
+            case "stop": buzz.stop()
+            default: break
+            }
+            return
+        }
+        guard let op = b["op"] as? String else { return }
         let id = b["id"] as? String ?? ""
         switch op {
         case "host": link.host(b["code"] as? String ?? "")
@@ -149,4 +160,25 @@ final class Buzz {
         try? engine.start()
         try? engine.makePlayer(with: pattern).start(atTime: CHHapticTimeImmediate)
     }
+
+    // A steady hum that follows the driver's drift, for as long as it lasts.
+    private var hum: CHHapticAdvancedPatternPlayer?
+    func tap(_ i: Float) {
+        guard let engine else { return }
+        let e = CHHapticEvent(eventType: .hapticTransient, parameters: [.init(parameterID: .hapticIntensity, value: max(0.25, min(i, 1))), .init(parameterID: .hapticSharpness, value: 0.6)], relativeTime: 0)
+        guard let p = try? CHHapticPattern(events: [e], parameters: []) else { return }
+        try? engine.start(); try? engine.makePlayer(with: p).start(atTime: CHHapticTimeImmediate)
+    }
+    func tension(_ v: Float) {
+        guard let engine else { return }
+        let k = max(0, min(v, 1))
+        if hum == nil {
+            let e = CHHapticEvent(eventType: .hapticContinuous, parameters: [.init(parameterID: .hapticIntensity, value: 1), .init(parameterID: .hapticSharpness, value: 0.3)], relativeTime: 0, duration: 30)
+            guard let p = try? CHHapticPattern(events: [e], parameters: []) else { return }
+            try? engine.start(); hum = try? engine.makeAdvancedPlayer(with: p); hum?.loopEnabled = true
+            try? hum?.start(atTime: CHHapticTimeImmediate)
+        }
+        try? hum?.sendParameters([.init(parameterID: .hapticIntensityControl, value: 0.15 + 0.85 * k, relativeTime: 0), .init(parameterID: .hapticSharpnessControl, value: k * 0.5, relativeTime: 0)], atTime: CHHapticTimeImmediate)
+    }
+    func stop() { try? hum?.stop(atTime: CHHapticTimeImmediate); hum = nil }
 }

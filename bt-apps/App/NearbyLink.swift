@@ -5,7 +5,8 @@ import Network
 /// Apple's peer-to-peer Wi-Fi (the one AirDrop uses) is used when they share no network; if they do share one, that works too.
 /// Every message is one length-prefixed piece of text. Everything runs on the main queue.
 final class NearbyLink {
-    static let service = "_fondantbt._tcp"
+    /// Each game looks only for its own kind; set in Info.plist.
+    static var service = Bundle.main.object(forInfoDictionaryKey: "NearbyService") as? String ?? "_fondantbt._tcp"
     private static let maxFrame = 512 * 1024
     var emit: ([String: Any]) -> Void = { _ in }
 
