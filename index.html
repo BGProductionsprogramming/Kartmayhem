@@ -32,7 +32,7 @@ h2{margin:0;font-weight:900;font-style:italic;font-size:clamp(30px,7vw,52px);tex
 .vehSel button.on{background:var(--c);border-color:#fff}
 .card .rec{font-size:11px;font-weight:800;opacity:.85;font-variant-numeric:tabular-nums;min-height:14px}
 body.trial .rivalsOnly{display:none}
-body.cupmode #trackSeg,body.cupon #lapsSeg,body.pcup #pTrack,body.pcupon #pLaps{display:none}
+body.cupmode #trackSeg,body.cupon #lapsSeg,body.cupon #speedSeg,body.pcupon #pSpeed,body.pcup #pTrack,body.pcupon #pLaps{display:none}
 .cupNote{display:none;opacity:.9;font-weight:700;text-align:center;margin:0}body.cupmode #cupNote,body.pcup #pCupNote{display:block}
 .res .t small{display:block;text-align:right;color:#7bed9f;font-size:12px}
 body:not(.trial) .trialOnly,body:not(.trial) #trialRow{display:none}
@@ -229,6 +229,7 @@ body.padmode #jBack,body:not(.padmode) #jLeave{display:none}
   <div class="opts">
     <div class="seg" id="modeSeg"><span class="lbl">MODE</span><button data-v="trial">⏱ Time trial</button><button data-v="race">Race vs CPU</button><button data-v="cup">🏆 Tournament</button></div>
     <div class="seg" id="trackSeg"><span class="lbl">TRACK</span></div>
+    <div class="seg" id="speedSeg"><span class="lbl">SPEED</span><button data-v="kids">🧸 Kids</button><button data-v="normal">🏎 Normal</button><button data-v="pro">🔥 Pro</button></div>
     <div class="seg" id="lapsSeg"><span class="lbl">LAPS</span><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
     <div class="seg rivalsOnly" id="diffSeg"><span class="lbl">RIVALS</span><button data-v="0.8">Chill</button><button data-v="0.87">Normal</button><button data-v="0.95">Spicy</button></div>
     <div class="seg" id="gasSeg"><span class="lbl">AUTO-GAS</span><button data-v="1">On</button><button data-v="0">Off</button></div>
@@ -303,7 +304,7 @@ body.padmode #jBack,body:not(.padmode) #jLeave{display:none}
   </div>
   <p class="help" id="pLinks" style="opacity:.85"></p>
   <div id="pList" style="display:flex;flex-direction:column;gap:8px;width:min(460px,100%)"></div>
-  <div class="opts"><div class="seg" id="pMode"><span class="lbl">MODE</span><button data-v="race">Single race</button><button data-v="cup">🏆 Tournament</button></div><div class="seg" id="pTrack"><span class="lbl">TRACK</span></div><div class="seg" id="pLaps"><span class="lbl">LAPS</span><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
+  <div class="opts"><div class="seg" id="pMode"><span class="lbl">MODE</span><button data-v="race">Single race</button><button data-v="cup">🏆 Tournament</button></div><div class="seg" id="pTrack"><span class="lbl">TRACK</span></div><div class="seg" id="pSpeed"><span class="lbl">SPEED</span><button data-v="kids">🧸 Kids</button><button data-v="normal">🏎 Normal</button><button data-v="pro">🔥 Pro</button></div><div class="seg" id="pLaps"><span class="lbl">LAPS</span><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
     <div class="seg" id="pCpu"><span class="lbl">CPU FILL</span><button data-v="1">On</button><button data-v="0">Off</button></div>
     <div class="seg" id="pView"><span class="lbl">📱 PHONE SHOWS</span><button data-v="1">🏎 3D view</button><button data-v="0">🎮 Controller only</button></div></div>
   <p class="cupNote" id="pCupNote"></p>
@@ -1301,7 +1302,7 @@ function buildCards(){
 const CUP_PTS=[15,12,10,9,8,7,6,5,4,3,2,1];
 let cup=null,raceCup=null;   // the solo tournament (kept in this browser), and the one the current race counts for
 const cupLive=c=>!!(c&&c.round<c.order.length);
-const newCup=()=>({order:Object.keys(TRACKS),laps:opt.laps,round:0,driver,pts:{}});
+const newCup=()=>({order:Object.keys(TRACKS),laps:opt.laps,speed:opt.speed,round:0,driver,pts:{}});
 const placePts=p=>p?(CUP_PTS[p-1]||0):0;
 const cupPts=(c,i)=>(c.pts[i]||[]).reduce((a,p)=>a+placePts(p),0);
 function saveCup(){try{if(cupLive(cup))localStorage.setItem('mkm_cup_v1',JSON.stringify(cup));else localStorage.removeItem('mkm_cup_v1');}catch(e){}}
@@ -1325,19 +1326,24 @@ function showCup(c,isMe,sub){const T=cupTable(c),over=!cupLive(c),list=$('#resLi
   $('#again').textContent=over?'NEW TOURNAMENT':`NEXT: ${TRACKS[c.order[c.round]].icon} ${TRACKS[c.order[c.round]].name} ▶`;
   requestAnimationFrame(()=>{$('#results').scrollTop=0;});return T;}
 
+/* ---------------- RACE SPEEDS ----------------
+   The whole race runs faster or slower, handling and all, so every speed drives the same way and only the pace changes. The clock stays in real seconds.
+   tank: how many times longer a full nitro lasts. fill: how much nitro comes back each second while it isn't used */
+const SPEEDS={kids:{k:.68,tank:1,fill:0,tag:'🧸 KIDS'},normal:{k:1,tank:1,fill:0,tag:''},pro:{k:1.25,tank:2,fill:.085,tag:'🔥 PRO'}};
+let speedId='normal',SPD=1;
 /* ---------------- SETTINGS ---------------- */
 const isTouch=('ontouchstart' in window)||matchMedia('(pointer:coarse)').matches;
 const canVib=typeof navigator.vibrate==='function';
-const opt={track:'coffee',laps:3,diff:0.87,autoGas:isTouch,haptics:true,music:true,partyCpu:true,sens:1,assist:true,ctrl:'stick',mode:'trial',pmode:'race',phoneView:true,sound:false/* no clicks or hum from the touch controls */};
+const opt={track:'coffee',laps:3,speed:'normal',diff:0.87,autoGas:isTouch,haptics:true,music:true,partyCpu:true,sens:1,assist:true,ctrl:'stick',mode:'trial',pmode:'race',phoneView:true,sound:false/* no clicks or hum from the touch controls */};
 if(DECK)Object.assign(opt,{autoGas:false,sound:false,mode:'race'});
-try{opt.phoneView=localStorage.getItem('mkm_view')!=='0';const t=localStorage.getItem('mkm_track');if(TRACKS[t])opt.track=t;}catch(e){}
+try{opt.phoneView=localStorage.getItem('mkm_view')!=='0';const t=localStorage.getItem('mkm_track');if(TRACKS[t])opt.track=t;const v=localStorage.getItem('mkm_speed');if(SPEEDS[v])opt.speed=v;}catch(e){}
 const segUpd=[];   // the menu and the party lobby share options, so any click refreshes every row
 function seg(id,key,parse){const el=$(id);const btns=[...el.querySelectorAll('button')];
   const upd=()=>btns.forEach(b=>b.classList.toggle('on',parse(b.dataset.v)===opt[key]));
   btns.forEach(b=>b.addEventListener('click',()=>{opt[key]=parse(b.dataset.v);segUpd.forEach(f=>f());}));segUpd.push(upd);upd();}
 for(const id of ['#trackSeg','#pTrack']){$(id).insertAdjacentHTML('beforeend',Object.keys(TRACKS).map(t=>`<button data-v="${t}">${TRACKS[t].icon} ${TRACKS[t].name}</button>`).join(''));seg(id,'track',v=>v);
   $(id).addEventListener('click',()=>setTimeout(()=>{if(opt.track===trackId)return;try{localStorage.setItem('mkm_track',opt.track)}catch(e){}buildCards();newRace(true);}));}
-seg('#lapsSeg','laps',v=>+v);seg('#diffSeg','diff',v=>+v);seg('#gasSeg','autoGas',v=>v==='1');seg('#hapSeg','haptics',v=>v==='1');seg('#musSeg','music',v=>v==='1');seg('#pLaps','laps',v=>+v);seg('#pCpu','partyCpu',v=>v==='1');for(const id of ['#pView','#viewSeg']){seg(id,'phoneView',v=>v==='1');$(id).addEventListener('click',()=>{try{localStorage.setItem('mkm_view',opt.phoneView?'1':'0')}catch(e){}});}$('#musSeg').addEventListener('click',()=>setTimeout(()=>{initAudio();if(opt.music)startMusic();else stopMusic();}));seg('#sensSeg','sens',v=>+v);seg('#ctrlSeg','ctrl',v=>v);seg('#modeSeg','mode',v=>v);seg('#pMode','pmode',v=>v);
+for(const id of ['#speedSeg','#pSpeed']){seg(id,'speed',v=>v);$(id).addEventListener('click',()=>{try{localStorage.setItem('mkm_speed',opt.speed)}catch(e){}setTimeout(buildCards);});}seg('#lapsSeg','laps',v=>+v);seg('#diffSeg','diff',v=>+v);seg('#gasSeg','autoGas',v=>v==='1');seg('#hapSeg','haptics',v=>v==='1');seg('#musSeg','music',v=>v==='1');seg('#pLaps','laps',v=>+v);seg('#pCpu','partyCpu',v=>v==='1');for(const id of ['#pView','#viewSeg']){seg(id,'phoneView',v=>v==='1');$(id).addEventListener('click',()=>{try{localStorage.setItem('mkm_view',opt.phoneView?'1':'0')}catch(e){}});}$('#musSeg').addEventListener('click',()=>setTimeout(()=>{initAudio();if(opt.music)startMusic();else stopMusic();}));seg('#sensSeg','sens',v=>+v);seg('#ctrlSeg','ctrl',v=>v);seg('#modeSeg','mode',v=>v);seg('#pMode','pmode',v=>v);
 function syncMode(){document.body.classList.toggle('trial',opt.mode==='trial');
   document.body.classList.toggle('cupmode',opt.mode==='cup');
   const live=opt.mode==='cup'&&cupLive(cup);if(live)driver=cup.driver;
@@ -1456,7 +1462,7 @@ const vehOf=k=>VEH[k.veh]||VEH.kart;
 /* ---------------- TIME TRIAL GHOSTS ---------------- */
 let driver=0,ghosts=[],rec=null,trialInfo=null;const GHZ=20;
 let _gs=null;
-const ghostKey=laps=>opt.track==='coffee'?String(laps):opt.track+(TRACKS[opt.track].v||'')+':'+laps;   // v: raise it when a track's road moves, so old times and ghosts are not raced on the new one; coffee keeps the original key, so old records survive
+const ghostKey=laps=>(opt.track==='coffee'?String(laps):opt.track+(TRACKS[opt.track].v||'')+':'+laps)+(opt.speed==='normal'?'':'~'+opt.speed);   // v: raise it when a track's road moves, so old times and ghosts are not raced on the new one; coffee keeps the original key, so old records survive
 function ghostStore(){if(_gs)return _gs;try{_gs=JSON.parse(localStorage.getItem('mkm_ghosts_v1')||'{}')||{}}catch(e){_gs={}}return _gs;}
 function saveGhostStore(){try{localStorage.setItem('mkm_ghosts_v1',JSON.stringify(_gs))}catch(e){}}
 function i16ToB64(a){const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s);}
@@ -1499,7 +1505,7 @@ function makeKart(r,i,slot,ai){
     skill:[1,.93,.96,.985,.95][i]||(.91+((i*37)%8)/100),nitro:1,dmg:0,nos:false,veh:r.veh,rad:(VEH[r.veh]||VEH.kart).rad*CS,m:(VEH[r.veh]||VEH.kart).m,roll:0,rb:1,off:false,wrong:0,lsk:null,bob:Math.random()*6,stuck:0,rev:0,lapStart:0,best:Infinity,fs:0};
 }
 let trial=false;
-function resetRace(c){raceCup=c||null;setTrack(c?c.order[c.round]:opt.track);LAPS=c?c.laps:opt.laps;skids=[];parts=[];debris=[];presents=[];presentT=4;shots=[];slicks=[];helis=[];raceTime=0;finishOrder=[];endT=0;msg=null;lastCd=-1;cdT=0;ghosts=[];}
+function resetRace(c){raceCup=c||null;setTrack(c?c.order[c.round]:opt.track);LAPS=c?c.laps:opt.laps;speedId=c?(SPEEDS[c.speed]?c.speed:'normal'):opt.speed;SPD=SPEEDS[speedId].k;skids=[];parts=[];debris=[];presents=[];presentT=4;shots=[];slicks=[];helis=[];raceTime=0;finishOrder=[];endT=0;msg=null;lastCd=-1;cdT=0;ghosts=[];}
 function newRace(attract){
   resetRace(!attract&&opt.mode==='cup'?cup:null);setItemBtn('');rec=null;trialInfo=null;
   trial=!attract&&opt.mode==='trial';
@@ -1766,7 +1772,7 @@ function drive(k,dt){
   const boosting=k.boost>0;
   // nitro: burns fast whenever it's held, but only boosts on the track
   const nosHeld=wantN&&k.nitro>0&&state==='race'&&thr>=0;
-  if(nosHeld)k.nitro=Math.max(0,k.nitro-dt/1.6);
+  if(nosHeld)k.nitro=Math.max(0,k.nitro-dt/1.6/SPEEDS[speedId].tank);else if(state==='race'&&!wantN)k.nitro=Math.min(1,k.nitro+dt*SPEEDS[speedId].fill);
   k.nos=nosHeld&&!k.off;
   const V=vehOf(k),ice=k.off&&TRACKS[trackId].ice;   // ice: you keep your speed but can barely steer, speed up or brake
   let max=MAX*V.top*(k.off&&!ice?(k.star>0?Math.max(.85,V.offTop):V.offTop):1)*(boosting?1.38:1)*(k.star>0?1.25:1);
@@ -2059,6 +2065,7 @@ function step(dt){
   if(partyRace())partyAway();
   if(state==='countdown'){cdT+=dt;const n=COUNT-Math.floor(cdT);if(n!==lastCd&&n>0){lastCd=n;beep(n>3?330:440,.18,'square',n>3?.06:.1);}   // the last three are louder
     if(cdT>=COUNT){state='race';flash('GO!',1,'#7bed9f');beep(880,.45,'square',.12);}}
+  const real=dt;dt*=SPD;   // from here on the race runs at the chosen speed; clocks use the real time
   for(const k of karts)drive(k,dt);
   for(const h of helis){h.t+=dt;const v=300+h.t*1500;h.x+=Math.cos(h.a)*v*dt;h.y+=Math.sin(h.a)*v*dt;}helis=helis.filter(h=>h.t<2.2);
   collide();
@@ -2068,13 +2075,13 @@ function step(dt){
   for(const k of karts)if(k.hitT>0)k.hitT-=dt;
   for(const p of parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-2*dt;p.vy*=1-2*dt;}
   parts=parts.filter(p=>p.life>0);
-  if(state==='race'){raceTime+=dt;
-    if(partyRace())partyCheckEnd(dt);
+  if(state==='race'){raceTime+=real;
+    if(partyRace())partyCheckEnd(real);
     else if(trial){const P=karts[0];if(!P.finished)while(rec.n<=raceTime*GHZ){rec.f.push(Math.round(P.x),Math.round(P.y),Math.round(angN(P.a)*1000));rec.n++;}
-      if(P.finished){endT+=dt;if(endT>2.5)showResults();}}
-    else if(karts[0].finished){endT+=dt;if(finishOrder.length===karts.length||endT>7)showResults();}}
+      if(P.finished){endT+=real;if(endT>2.5)showResults();}}
+    else if(karts[0].finished){endT+=real;if(finishOrder.length===karts.length||endT>7)showResults();}}
   if(trial&&state!=='countdown')updateGhosts(raceTime);
-  if(msg){msg.t-=dt;if(msg.t<=0)msg=null;}
+  if(msg){msg.t-=real;if(msg.t<=0)msg=null;}
   shake*=Math.exp(-8*dt);
 }
 
@@ -2348,6 +2355,7 @@ function hud(time){
   ctx.fillStyle='rgba(0,0,0,.42)';rr(ctx,cx-62,T,124,56,16);ctx.fill();
   ctx.font=`italic 900 22px ${FONT}`;ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('LAP '+(P.finished?LAPS:lap)+'/'+LAPS,cx,T+25);
   ctx.font=`700 16px ${FONT}`;ctx.fillStyle='#ffd23f';ctx.fillText(fmt(P.finished?P.finishTime:raceTime),cx,T+47);
+  if(SPEEDS[speedId].tag){const y=T+(pr?62:84);ctx.fillStyle='rgba(0,0,0,.42)';rr(ctx,cx-42,y,84,24,12);ctx.fill();ctx.font=`900 13px ${FONT}`;ctx.fillStyle=speedId==='pro'?'#ff9f43':'#7bed9f';ctx.fillText(SPEEDS[speedId].tag,cx,y+17);}
   if(!pr){const bw=124,by=T+62;ctx.fillStyle='rgba(0,0,0,.45)';rr(ctx,cx-62,by,bw,14,7);ctx.fill();
     const ng=ctx.createLinearGradient(cx-62,0,cx+62,0);ng.addColorStop(0,'#3a86ff');ng.addColorStop(1,'#9bd1ff');ctx.fillStyle=ng;rr(ctx,cx-60,by+2,Math.max(0,(bw-4)*P.nitro),10,5);ctx.fill();
     ctx.font=`900 10px ${FONT}`;ctx.fillStyle='#fff';ctx.fillText('NITRO',cx,by+11);
@@ -2382,7 +2390,7 @@ function vignette(){if(!vign||vw!==CW||vh!==CH){vw=CW;vh=CH;vign=ctx.createRadia
 /* The camera looks down the road. On the party screen the frame holds every car and also the road in front of them, furthest for whoever leads.
    camGo moves with the target instead of trailing behind it, so speed never eats into the view ahead. */
 const SIGHT={lead:1.35,rest:.7,min:750,edge:340,side:480};
-function camGo(tx,ty,rate,dt){const dx=tx-(camGo.x??tx),dy=ty-(camGo.y??ty);camGo.x=tx;camGo.y=ty;if(Math.hypot(dx,dy)<2600*dt+4){cam.x+=dx*.9;cam.y+=dy*.9;}
+function camGo(tx,ty,rate,dt){const dx=tx-(camGo.x??tx),dy=ty-(camGo.y??ty);camGo.x=tx;camGo.y=ty;if(Math.hypot(dx,dy)<2600*SPD*dt+4){cam.x+=dx*.9;cam.y+=dy*.9;}
   const f=1-Math.exp(-rate*dt);cam.x+=(tx-cam.x)*f;cam.y+=(ty-cam.y)*f;}
 function render(dt,time){
   const P=karts[0];
@@ -2390,7 +2398,7 @@ function render(dt,time){
     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const add=(x,y,m)=>{x0=Math.min(x0,x-m);x1=Math.max(x1,x+m);y0=Math.min(y0,y-m);y1=Math.max(y1,y+m);};
     let on=karts.filter(k=>!k.away);if(!on.length)on=karts;const going=on.filter(k=>!k.finished);if(going.length)on=going;
     const lead=on.reduce((a,b)=>b.total>a.total?b:a);
-    for(const k of on){add(k.x,k.y,SIGHT.side);k.look=(k.look??SIGHT.min)+(Math.max(SIGHT.min,Math.max(0,k.fs||0)*(k===lead?SIGHT.lead:SIGHT.rest))-(k.look??SIGHT.min))*Math.min(1,dt*1.5);
+    for(const k of on){add(k.x,k.y,SIGHT.side);k.look=(k.look??SIGHT.min)+(Math.max(SIGHT.min,Math.max(0,k.fs||0)*SPD*(k===lead?SIGHT.lead:SIGHT.rest))-(k.look??SIGHT.min))*Math.min(1,dt*1.5);
       for(let q=4,n=k.look/18;q<=n;q+=4){const i=(k.idx+q)%N;add(TX[i],TY[i],SIGHT.edge);}}
     x0=Math.max(x0,-150);y0=Math.max(y0,-150);x1=Math.min(x1,W+150);y1=Math.min(y1,H+150);   // no need to frame what is outside the room
     const zt=clamp(Math.min(CW/(x1-x0),CH/(y1-y0)),Math.min(CW,CH)/4600,clamp(Math.min(CW,CH)/1300,.22,.9));
@@ -2400,7 +2408,7 @@ function render(dt,time){
   }else{
   const base=clamp(Math.min(CW,CH)/1300,.22,.9)*(state==='menu'?.85:1),sp=Math.hypot(P.vx,P.vy);
   // lean towards the road ahead, but always keep the car itself well inside the screen
-  let ox=P.vx*.3,oy=P.vy*.3;if(state!=='menu'&&!P.drop){const i=(P.idx+Math.round((350+Math.max(0,P.fs||0)*1.15)/18))%N,lx=CW/cam.z*.27,ly=CH/cam.z*.24;P.lx=(P.lx||0)+(clamp((TX[i]-P.x)*.55,-lx,lx)-(P.lx||0))*Math.min(1,dt*2.5);P.ly=(P.ly||0)+(clamp((TY[i]-P.y)*.55,-ly,ly)-(P.ly||0))*Math.min(1,dt*2.5);ox=P.lx;oy=P.ly;}
+  let ox=P.vx*.3,oy=P.vy*.3;if(state!=='menu'&&!P.drop){const i=(P.idx+Math.round((350+Math.max(0,P.fs||0)*SPD*1.15)/18))%N,lx=CW/cam.z*.27,ly=CH/cam.z*.24;P.lx=(P.lx||0)+(clamp((TX[i]-P.x)*.55,-lx,lx)-(P.lx||0))*Math.min(1,dt*2.5);P.ly=(P.ly||0)+(clamp((TY[i]-P.y)*.55,-ly,ly)-(P.ly||0))*Math.min(1,dt*2.5);ox=P.lx;oy=P.ly;}
   camGo(P.x+ox,P.y+oy,state==='menu'?1.5:4.75,dt);
   cam.z+=(base*(1-(state==='menu'?.1:.17)*Math.min(1.3,sp/MAX))-cam.z)*Math.min(1,dt*2);}
   const sx=(Math.random()-.5)*shake*2,sy=(Math.random()-.5)*shake*2;
@@ -2418,7 +2426,7 @@ function render(dt,time){
 let last=performance.now(),clock=0;
 /* ---------------- CONTROLLER (Steam Deck / Xbox / PlayStation) ---------------- */
 const pad={on:false,gp:null,mag:0,ang:0,lx:0,gas:0,brake:0,prev:[],navT:0,edge:false,offT:0};
-const BUILD='Dec 23, 5:50 PM';   // keep build.txt the same
+const BUILD='Dec 23, 7:05 PM';   // keep build.txt the same
 let lastInput=DECK?'pad':isTouch?'touch':'keys',playing=false,padFocus=null;
 function rumble(dur,strong,weak){const gp=pad.gp;if(!gp||!opt.haptics)return;const va=gp.vibrationActuator;
   if(va&&va.playEffect){try{va.playEffect('dual-rumble',{startDelay:0,duration:dur,strongMagnitude:clamp(strong,0,1),weakMagnitude:clamp(weak,0,1)})}catch(e){}}}
@@ -2482,7 +2490,7 @@ function frame(t){
   padPoll(Math.min(.05,(t-last)/1000));
   let dt=Math.min(.034,(t-last)/1000);last=t;if(paused)dt=0;clock+=dt;
   if(dt>0){step(dt/2);step(dt/2);}
-  const P=karts[0];engineUpdate(P?P.fs:0,(state==='race'||state==='countdown')&&!paused&&!isHost());if(partyRace()){carSpeeds(t);sendView(t);}
+  const P=karts[0];engineUpdate(P?P.fs*SPD:0,(state==='race'||state==='countdown')&&!paused&&!isHost());if(partyRace()){carSpeeds(t);sendView(t);}
   render(dt,clock);
 }
 
@@ -2620,7 +2628,7 @@ function hostRefresh(){
 function carSound(k,name,v){const t=performance.now();if(name==='hit'){if(t-(k.sndHit||0)<120)return;k.sndHit=t;}
   const e=[party.sndN=(party.sndN||0)+1,name,Math.round(v)||0];(k.snds=(k.snds||[]).filter(o=>t-o.t<700).slice(-3)).push({t,e});
   if(party.net)party.net.sendTo(k.remote,{role:'snd',e});}
-const carSpeed=k=>(state==='race'||state==='countdown')&&!paused&&!k.away?(k.drop||k.fall?0:Math.round(Math.abs(k.fs||0))):-1;
+const carSpeed=k=>(state==='race'||state==='countdown')&&!paused&&!k.away?(k.drop||k.fall?0:Math.round(Math.abs(k.fs||0)*SPD)):-1;
 function carSpeeds(t){if(!party.net||t-(party.spdT||0)<100)return;party.spdT=t;
   for(const k of karts)if(k.remote){const v=carSpeed(k);if(k.spdS==null||Math.abs(v-k.spdS)>5||(v<0)!==(k.spdS<0)){k.spdS=v;party.net.sendTo(k.remote,{role:'spd',v});}}}
 function hostBroadcast(){
@@ -3090,7 +3098,7 @@ $('#pUrlEdit').addEventListener('click',editJoinUrl);$('#pStart').addEventListen
 $('#jName').addEventListener('input',()=>{padSt.nm=cleanName($('#jName').value);padRemember();padSend();});
 document.querySelectorAll('#jVeh button').forEach(b=>b.addEventListener('click',()=>{padSt.veh=b.dataset.v;padRemember();padSend();padRefresh();}));
 $('#jReady').addEventListener('click',()=>{padSt.rdy=!padSt.rdy;Hap.tick(12,'press');padSend();padRefresh();});
-$('#viewTimes').addEventListener('click',()=>{trialInfo=null;showTimes(`🏆 ${TRACKS[opt.track].name.toUpperCase()} — ${opt.laps} LAPS`,'Pick a driver and beat the ghosts!');});
+$('#viewTimes').addEventListener('click',()=>{trialInfo=null;showTimes(`🏆 ${TRACKS[opt.track].name.toUpperCase()} — ${opt.laps} LAPS${SPEEDS[opt.speed].tag?' · '+SPEEDS[opt.speed].tag:''}`,'Pick a driver and beat the ghosts!');});
 $('#clearTimes').addEventListener('click',()=>{if(confirm('Reset ALL time trials? This deletes every best time and ghost on every track.')){_gs={};saveGhostStore();try{localStorage.removeItem('mkm_ghosts_v1')}catch(e){}buildCards();}});
 $('#toMenu').addEventListener('click',()=>isHost()?partyLobby():toMenu());
 $('#resume').addEventListener('click',togglePause);
