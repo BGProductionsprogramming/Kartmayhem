@@ -18,9 +18,11 @@ jobs:
         run: curl -fsSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q /tmp/x.zip -d /tmp && (/tmp/xcodegen/bin/xcodegen --version || brew install xcodegen)
       - run: python3 prepare.py && (/tmp/xcodegen/bin/xcodegen || xcodegen)
       - name: Build both for real devices (unsigned)
-        run: for s in FondantFrenzyBT DomesticDriftBT; do xcodebuild -project BTApps.xcodeproj -scheme $s -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning: .*App/|BUILD" ; test ${PIPESTATUS[0]} -eq 0 || exit 1; done
+        run: |
+          for s in FondantFrenzyBT DomesticDriftBT; do xcodebuild -project BTApps.xcodeproj -scheme $s -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning: .*App/|BUILD" ; test ${PIPESTATUS[0]} -eq 0 || exit 1; done
       - name: Build both for the simulator
-        run: for s in FondantFrenzyBT DomesticDriftBT; do xcodebuild -project BTApps.xcodeproj -scheme $s -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build | grep -E "error:|BUILD"; done
+        run: |
+          for s in FondantFrenzyBT DomesticDriftBT; do xcodebuild -project BTApps.xcodeproj -scheme $s -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build | grep -E "error:|BUILD"; done
       - name: Open both on a simulated iPhone
         timeout-minutes: 18
         continue-on-error: true
