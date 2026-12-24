@@ -25,7 +25,9 @@ jobs:
           KEY: ${{ secrets.ASC_KEY }}
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          python3 -I - <<'PY'
+          RAW="$KEY_ID"; KEY_ID=$(printf '%s' "$RAW" | tr -d '[:space:]"' | sed -E 's/^.*AuthKey_//; s/[.(].*$//' | tr '[:lower:]' '[:upper:]'); export KEY_ID
+          [ -z "$KEY_ID" ] || echo "::add-mask::$KEY_ID"
+          python3 -I - "${#RAW}" <<'PY'
           import os,re,sys
           rules={'ASC_KEY_ID':('KEY_ID',r'[A-Z0-9]{10}'),'ASC_ISSUER_ID':('ISSUER',r'[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}'),'ASC_KEY':('KEY',r'-----BEGIN PRIVATE KEY-----\s[A-Za-z0-9+/=\s]+-----END PRIVATE KEY-----\s*'),'APPLE_TEAM_ID':('TEAM',r'[A-Z0-9]{10}')}
           bad=0
@@ -33,6 +35,9 @@ jobs:
               v=os.environ.get(env,''); ok=re.fullmatch(r,v) is not None
               print('CHECK',name,'ok' if ok else 'MISSING' if not v else 'saved, but not the expected shape'); bad|=not ok
           if os.environ.get('KEY_ID') and os.environ.get('KEY_ID')==os.environ.get('TEAM'): print('CHECK Key ID and Team ID are the same'); bad=1
+          k=os.environ.get('KEY_ID','')
+          if not re.fullmatch(r'[A-Z0-9]{10}',k):
+              print('CHECK Key ID hint: saved length',sys.argv[1],'| has key text',('PRIVATEKEY' in k),'| looks like the Issuer ID',k.lower()==os.environ.get('ISSUER','').lower(),'| only letters and numbers',k.isalnum())
           sys.exit(bad)
           PY
           K="$RUNNER_TEMP/key.p8"; (umask 077; printf '%s\n' "$KEY" > "$K"); trap 'rm -f "$K"' EXIT
