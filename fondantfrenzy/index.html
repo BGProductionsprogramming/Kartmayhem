@@ -225,7 +225,9 @@ function save(){if(mode!=='solo')return;try{localStorage.setItem('mkitchen_v2',J
 try{const s=JSON.parse(localStorage.getItem('mkitchen_v2')||localStorage.getItem('mkitchen_v1'));if(s){me=myP=clamp(s.me|0,0,5);myK=clamp(s.who|0,0,PARTY.length-1);staff=clamp(s.staff|0||6,1,6);if(LIMITS[s.lim])lim=s.lim;speed=+s.speed||1;hand=s.hand===-1?-1:1}}catch(e){}
 
 /* ---------- sound ---------- */
-let ac;function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+let ac;function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();warmCrowd()}catch(e){}}
+/* tablets can silence a page after a call, an alarm or a locked screen: any touch wakes the sound again */
+addEventListener('pointerup',()=>{if(ac&&ac.state!=='running')try{ac.resume()}catch(e){}},{passive:true});
 function beep(f,d=.1,type='triangle',v=.12,to){if(!ac||muted)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start();o.stop(t+d)}
 /* kitchen sounds. Each comes from where it happens: pan is -1 (left) to 1 (right) */
 let bus=null,grit=null;
@@ -233,6 +235,17 @@ function out(pan,v){if(!ac||muted)return null;if(!bus){bus=ac.createDynamicsComp
 function env(g,t,d,a=.004){g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(1,t+a);g.gain.exponentialRampToValueAtTime(.001,t+d)}
 function tone(pan,v,f,d,type='sine',to=0,at=0){const o=out(pan,v);if(!o)return;const t=ac.currentTime+at,q=ac.createOscillator(),g=ac.createGain();q.type=type;q.frequency.setValueAtTime(f,t);if(to)q.frequency.exponentialRampToValueAtTime(to,t+d);env(g,t,d);q.connect(g).connect(o);q.start(t);q.stop(t+d+.02)}
 function hiss(pan,v,f,d,type='bandpass',q=1,to=0,at=0,a=.004){const o=out(pan,v);if(!o)return;const t=ac.currentTime+at,n=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();n.buffer=grit;n.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(to)b.frequency.exponentialRampToValueAtTime(to,t+d);env(g,t,d,a);n.connect(b).connect(g).connect(o);n.start(t,Math.random()*.8);n.stop(t+d+.02)}
+const crowd={},RATE=22050;
+function level(d,want){let m=0;/* loudest tenth of a second */for(let i=0;i+2205<d.length;i+=1100){let q=0;for(let k=0;k<2205;k++)q+=d[i+k]*d[i+k];m=Math.max(m,q/2205)}const g=want/Math.sqrt(m||1);for(let i=0;i<d.length;i++)d[i]=Math.tanh(d[i]*g);return d}
+/* clapping: hundreds of short cracks, each pair of hands with its own pitch and rhythm */
+function makeClap(){const d=new Float32Array(RATE*4.2);for(let p=0;p<34;p++){const f=rnd(800,2300),gap=rnd(.16,.27),v=rnd(.4,1),R=Math.exp(-rnd(160,320)/RATE),w=2*Math.cos(TAU*f/RATE)*R,q=R*R;for(let t=rnd(0,.5);t<4;t+=gap*rnd(.88,1.12)){let a=0,b=0,n=t*RATE|0;const V=v*rnd(.6,1);for(let i=0;i<700&&n+i<d.length;i++){const y=w*a-q*b+(i<90?(Math.random()*2-1)*V:0);b=a;a=y;d[n+i]+=y}}}
+ for(let i=0;i<d.length;i++){const t=i/RATE;d[i]*=Math.min(1,.25+t*2.2)*(t>3?Math.max(0,(4.2-t)/1.2):1)}
+ for(const[at,f]of[[.6,1900],[1.7,2150]]){let ph=0;for(let i=0;i<RATE*.5;i++){const k=i/(RATE*.5);ph+=TAU*(f+Math.sin(k*Math.PI)*900)/RATE;d[(at*RATE|0)+i]+=Math.sin(ph)*Math.sin(k*Math.PI)*.9}}return level(d,.3)}
+/* booing: voices singing an open "boo", heavy between 400 and 1000 Hz where tablets and phones are strong */
+function makeBoo(done){/* one voice at a time, so the game never waits for it */const L=2.1,d=new Float32Array(RATE*L);let p=0;const voice=()=>{const f0=p%3?rnd(125,190):rnd(210,300),st=rnd(0,.3),len=rnd(1.2,1.65),wv=rnd(4,6),n0=st*RATE|0,n=len*RATE|0,F=[rnd(420,520),rnd(800,980)];let ph=rnd(0,TAU);const H=[];for(let h=1;h*f0<2600;h++){const f=h*f0*.9;H.push([h,Math.exp(-(((f-F[0])/170)**2))+.8*Math.exp(-(((f-F[1])/210)**2))+.12*Math.exp(-(((f-2300)/400)**2))+.03])}
+  for(let i=0;i<n&&n0+i<d.length;i++){const k=i/n,f=f0*(1.06-.3*k*k)*(1+.012*Math.sin(TAU*wv*i/RATE));ph+=TAU*f/RATE;let y=0;for(const[h,a]of H)y+=a*Math.sin(ph*h);d[n0+i]+=y*Math.min(1,i/(RATE*.09))*Math.min(1,(1-k)*3.2)}if(++p<13)setTimeout(voice,40);else done(level(d,.3))};voice()}
+function warmCrowd(){if(!ac||crowd.t)return;crowd.t=1;const put=(k,d)=>{const b=ac.createBuffer(1,d.length,RATE);b.getChannelData(0).set(d);crowd[k]=b};setTimeout(()=>put('clap',makeClap()),250);setTimeout(()=>makeBoo(d=>put('boo',d)),500)}
+function roar(k,v,at=0,len=0){if(!crowd[k])return warmCrowd();const o=out(0,v);if(!o)return;const t=ac.currentTime+at,n=ac.createBufferSource();n.buffer=crowd[k];if(len&&len<4){o.gain.setValueAtTime(v,t+Math.max(.1,len-.7));o.gain.linearRampToValueAtTime(.0001,t+len)}n.connect(o);n.start(t);if(len)n.stop(t+Math.min(4.2,len+.1))}
 const bell=(p,v,f,at=0)=>[[1,1,1.5],[2.01,.45,1],[2.99,.3,.7],[4.2,.15,.4]].forEach(a=>tone(p,v*a[1],f*a[0],a[2],'sine',0,at));
 const K={
  step:(p,k)=>{hiss(p,1.1,k?950:760,.06,'bandpass',2);tone(p,.8,k?150:125,.08,'sine',70)},
@@ -254,9 +267,9 @@ const K={
  chime:p=>[1047,1319,1568].forEach((f,i)=>tone(p,.13,f,.4,'sine',0,i*.07)),
  order:()=>{bell(0,.3,2093);bell(0,.3,2093,.22);K.clap(3.4,.35)},
  /* good-natured booing: a dozen low voices sliding down, not all together. At most one every four seconds */
- boo:()=>{const now=performance.now();if(now-(K.booAt||-1e9)<4000)return;K.booAt=now;for(let i=0;i<12;i++){const f=rnd(150,290),a=rnd(0,.28),d=rnd(1,1.6),p=rnd(-.8,.8);tone(p,rnd(.05,.085),f*1.06,d,'triangle',f*.72,.35+a);tone(p,rnd(.012,.024),f*1.06,d,'sawtooth',f*.72,.35+a)}hiss(0,.05,420,1.4,'bandpass',1.2,260,.35)},
+ boo:()=>{const now=performance.now();if(now-(K.booAt||-1e9)<4000)return;K.booAt=now;roar('boo',1,.3)},
  /* a room full of hands: swells, holds, then thins out, with a couple of whistles */
- clap:(len=3.4,at=0,loud=1)=>{const n=Math.round(len*46);for(let i=0;i<n;i++){const k=i/n,v=Math.min(1,k*7)*(k<.6?1:(1-k)/.4);hiss(rnd(-.9,.9),rnd(.1,.3)*(.25+.75*v)*loud,rnd(900,2400),rnd(.03,.06),'bandpass',1.3,0,at+k*len+rnd(0,.06))}for(const w of[.7,1.5])tone(rnd(-.5,.5),.07*loud,1500,.28,'sine',2500,at+w)},
+ clap:(len=3.4,at=0,loud=1)=>roar('clap',loud,at,len),
  pot:p=>{for(let i=0;i<7;i++)tone(p,.07,rnd(190,330),.09,'sine',rnd(420,620),i*rnd(.09,.16))},
  spoil:p=>{tone(p,.3,330,.3,'triangle',250);tone(p,.3,247,.5,'triangle',150,.28)},
  crack:(p,big)=>{const n=big?11:5;for(let i=0;i<n;i++){const a=i*(big?.045:.08)+rnd(0,.03);hiss(p,big?.5:.3,rnd(1500,3800),.03,'bandpass',2.5,0,a);tone(p,big?.16:.09,rnd(500,1100),.025,'square',0,a)}},
@@ -303,10 +316,10 @@ const DRYC='#a08c6e',IVORY='#f5e9d0',GOLD='#f2a516',TIERS=4;
 let S=null,tvOn=null,LEN=180;const LENS=[180,300,420],lenSet=v=>{if(LENS.includes(+v))LEN=+v};/* tvOn: the other team's kitchen, while it is being drawn on the little TV */
 /* seconds that finished work may wait for somebody to reach the next station. The clock runs only while the item is
    waiting and that station could be working on it; small crews get longer because they have further to run */
-const LIMITS={relaxed:22,normal:15,tight:10,melt:10,mare:10},FEW=[1.6,1.35,1.15,1,1,1];
+const LIMITS={relaxed:22,normal:15,tight:10,melt:10,mare:10,imp:10},FEW=[1.6,1.35,1.15,1,1,1];
 /* Meltdown and Nightmare grow with the number of people playing: up to twice and three times as tight as Frantic for six. Computer cooks do not count */
-const folk=()=>mode==='pad'?num(last1&&last1.pn,1,6,1)|0:mode==='tv'?clamp(players(),1,6):1,heatUp=n=>lim==='mare'||mode==='pad'&&last1&&last1.lv===4?2.25+.15*(n-1):1.5+.1*(n-1);
-const limit=()=>(LIMITS[lim]||30)*(S?FEW[clamp(S.n,1,6)-1]:1)/(lim==='melt'||lim==='mare'?heatUp(folk()):1);
+const folk=()=>mode==='pad'?num(last1&&last1.pn,1,6,1)|0:mode==='tv'?clamp(players(),1,6):1,heatUp=(n,l=lim)=>l==='imp'?4.5+.3*(n-1):l==='mare'?2.25+.15*(n-1):1.5+.1*(n-1);
+const limit=()=>(LIMITS[lim]||30)*(S?FEW[clamp(S.n,1,6)-1]:1)/(['melt','mare','imp'].includes(lim)?heatUp(folk()):1);
 const dryT=()=>limit()*1.5;/* fondant keeps half as long again as batter and cake */
 function addOrder(){const o=S.orders.length,n=TIERS,i0=S.T.length;S.orders.push({i0,n,done:false});
  for(let i=0;i<n;i++)S.T.push({k:i0+i,o,i,shape:'fin'+i,hue:IVORY,coat:IVORY,base:'none',fond:'none',age:0,fresh:1,clock:false,pts:outline('fin'+i),x:0,q:{}})}
@@ -368,7 +381,7 @@ function left(r){{const t=junkAt(r);if(t)return t.jk===4?-3:-2}const j=S.jobs[r]
 /* how urgent a waiting station is: 0 when the food has just arrived, 1 when it is about to spoil */
 function rush(r){if(!needs(r)||junkAt(r))return 0;const j=S.jobs[r],t=j?j.t:find(r);if(!t)return 0;return r===5||r===1?clamp(t.age/limit(),0,1):r===3||r===2?clamp(1-t.fresh,0,1):0}
 /* the last six seconds of the most urgent station: dive alarm */
-const ALARM=()=>clamp(Math.ceil(limit()*.4),3,6);
+const ALARM=()=>clamp(Math.ceil(limit()*.4),2,6);
 function crisis(){if(tvOn||!S||S.over||S.ready>0||mode==='pad')return null;let b=null;for(let i=0;i<ROLES.length;i++){const u=rush(i);if(u>.5&&left(i)<=ALARM()&&(!b||u>b.u))b={r:i,u,L:left(i)}}return b}
 const leftAt=r=>mode==='pad'?(last1&&Array.isArray(last1.lf)?num(last1.lf[r],-3,999,-1):-1):left(r);
 function fx(s,x,y,c){S.fx.push({s,x,y,c,t:0})}
@@ -701,9 +714,9 @@ let demoS=null;
 const keys={};addEventListener('keydown',e=>{if(e.key==='ArrowLeft')keys.l=1;if(e.key==='ArrowRight')keys.r=1;if(e.key==='ArrowDown')keys.d=1});addEventListener('keyup',e=>{if(e.key==='ArrowLeft')keys.l=0;if(e.key==='ArrowRight')keys.r=0;if(e.key==='ArrowDown')keys.d=0});
 const pos=e=>{const b=wk.getBoundingClientRect();ptr.x=(e.clientX-b.left-view.x)/view.s;ptr.y=(e.clientY-b.top-view.y)/view.s};let pid=null;
 /* what each difficulty changes besides spoil times: oven speed once perfect, stirring speed that splashes, fondant pushes lost */
-const HARD={relaxed:{oven:1.4,splash:19,back:1,say:'More time for everything, and gentle mistakes.'},normal:{oven:3,splash:16.5,back:2,say:'A brisk kitchen. The oven races once a cake is perfect.'},tight:{oven:4.5,heat:.25,splash:14.5,back:3,say:'Everything is faster, and the oven runs hot and cold. Expect fires!'},melt:{say:'Up to twice as hard as Frantic. The more people play, the harder it gets!'},mare:{say:'Harder than Meltdown, with dirty tricks. PERFECT moves around, red arrows lie, and the layers wobble. Good luck!'}},LEVELS=Object.keys(HARD);
+const HARD={relaxed:{oven:1.4,splash:19,back:1,say:'More time for everything, and gentle mistakes.'},normal:{oven:3,splash:16.5,back:2,say:'A brisk kitchen. The oven races once a cake is perfect.'},tight:{oven:4.5,heat:.25,splash:14.5,back:3,say:'Everything is faster, and the oven runs hot and cold. Expect fires!'},melt:{say:'Up to twice as hard as Frantic. The more people play, the harder it gets!'},mare:{say:'Harder than Meltdown, with dirty tricks. PERFECT moves around, red arrows lie, and the layers wobble. Good luck!'},imp:{say:'Half the time of Nightmare, with every dirty trick. We warned you.'}},LEVELS=Object.keys(HARD);
 /* a phone follows whatever the big screen chose */
-function hard(){const l=mode==='pad'?LEVELS[num(last1&&last1.lv,0,4,1)|0]:lim;if(l==='melt'){const k=heatUp(folk());return{oven:4.5*k,heat:.4,splash:18.5-4*k,back:Math.round(3*k)}}if(l==='mare'){const n=folk();return{oven:9+.3*(n-1),heat:.45,splash:11-.2*(n-1),back:8,roam:1,trick:.35,sway:1.6+.08*(n-1),aim:5}}return HARD[l]||HARD.normal}
+function hard(){const l=mode==='pad'?LEVELS[num(last1&&last1.lv,0,5,1)|0]:lim;if(l==='melt'){const k=heatUp(folk(),l);return{oven:4.5*k,heat:.4,splash:18.5-4*k,back:Math.round(3*k)}}if(l==='imp'){const n=folk();return{oven:18+.6*(n-1),heat:.5,splash:9.5-.2*(n-1),back:8,roam:1,trick:.5,sway:2.1+.08*(n-1),aim:4}}if(l==='mare'){const n=folk();return{oven:9+.3*(n-1),heat:.45,splash:11-.2*(n-1),back:8,roam:1,trick:.35,sway:1.6+.08*(n-1),aim:5}}return HARD[l]||HARD.normal}
 const live=()=>G&&!paused&&!(G.end>0);
 wk.addEventListener('pointermove',e=>{if(e.pointerId!==pid||!ptr.d||!live()||!S.jobs[me]&&!G.leave||G.idle)return;if(Math.hypot(e.clientX-actX,e.clientY-actY)>2){actX=e.clientX;actY=e.clientY;actT=performance.now()}});
 wk.addEventListener('pointerdown',e=>{if(pid!=null)return;pid=e.pointerId;try{wk.setPointerCapture(pid)}catch(_){}pos(e);ptr.d=true;ptr.sx=ptr.x;ptr.sy=ptr.y;ptr.g=G;still=0;if(live()&&G.press)G.press()});
@@ -715,7 +728,7 @@ const lift=e=>{if(e.pointerId!==pid)return;pid=null;if(live()&&G.drop&&ptr.g===G
 /* ---------- screens ---------- */
 function lenUI(){document.querySelectorAll('.lens').forEach(b=>{b.textContent='';for(const v of LENS){const x=document.createElement('button');x.textContent=v/60+' min';x.dataset.v=v;x.className=v===LEN?'on':'';x.setAttribute('aria-pressed',v===LEN);x.onclick=()=>{LEN=v;try{localStorage.setItem('mkitchen_len',v)}catch(e){}lenUI()};b.append(x)}})}
 try{lenSet(localStorage.getItem('mkitchen_len'))}catch(e){}
-function limUI(){lenUI();document.querySelectorAll('.lims').forEach(b=>{b.textContent='';for(const k in LIMITS){const x=document.createElement('button');x.textContent={relaxed:'Relaxed',normal:'Normal',tight:'Frantic',melt:'Meltdown',mare:'Nightmare'}[k];x.dataset.v=k;x.className=k===lim?'on':'';x.setAttribute('aria-pressed',k===lim);x.onclick=()=>{lim=k;if(mode==='solo')save();else try{localStorage.setItem('mkitchen_lim',k)}catch(e){}limUI()};b.append(x)}});document.querySelectorAll('.limP').forEach(p=>p.textContent=lim==='mare'?`${HARD.mare.say} With six players, food spoils in about 3 seconds.`:lim==='melt'?`${HARD.melt.say} With six players, food spoils after 5 seconds and fondant after 8.`:`${HARD[lim].say} Food spoils after ${LIMITS[lim]} seconds, fondant after ${Math.round(LIMITS[lim]*1.5)}.`)}
+function limUI(){lenUI();document.querySelectorAll('.lims').forEach(b=>{b.textContent='';for(const k in LIMITS){const x=document.createElement('button');x.textContent={relaxed:'Relaxed',normal:'Normal',tight:'Frantic',melt:'Meltdown',mare:'Nightmare',imp:'Impossible'}[k];x.dataset.v=k;x.className=k===lim?'on':'';x.setAttribute('aria-pressed',k===lim);x.onclick=()=>{lim=k;if(mode==='solo')save();else try{localStorage.setItem('mkitchen_lim',k)}catch(e){}limUI()};b.append(x)}});document.querySelectorAll('.limP').forEach(p=>p.textContent=lim==='imp'?`${HARD.imp.say} With two players and six cooks, food spoils in about 2 seconds.`:lim==='mare'?`${HARD.mare.say} With six players, food spoils in about 3 seconds.`:lim==='melt'?`${HARD.melt.say} With six players, food spoils after 5 seconds and fondant after 8.`:`${HARD[lim].say} Food spoils after ${LIMITS[lim]} seconds, fondant after ${Math.round(LIMITS[lim]*1.5)}.`)}
 function staffUI(){limUI();document.querySelectorAll('.stf').forEach(b=>{b.textContent='';for(let n=1;n<=6;n++){const x=document.createElement('button');x.textContent=n===1?(mode==='tv'?'Just us':'Just me'):n;x.className=n===staff?'on':'';x.setAttribute('aria-pressed',n===staff);x.onclick=()=>{staff=n;if(mode==='solo')save();else try{localStorage.setItem('mkitchen_staff',n)}catch(e){}staffUI()};b.append(x)}});
  $('#stfP').textContent=staff===1?'No computer cooks. Up to six phones, and everyone can change stations during the game.':`Computer cooks join until there are ${staff} in the kitchen. Everyone can change stations during the game.`}
 function cooksUI(){staffUI();cast(myP,myK);whoGrid($('#who'),myK,[],k=>{myK=k;save();beep(500,.06);cooksUI()});
