@@ -1,0 +1,35 @@
+name: BT upload to TestFlight
+# Runs only when bt-apps/upload.txt changes on this branch. That file names the apps to send, one per line.
+on:
+  push: {branches: [bt-app], paths: ['bt-apps/upload.txt']}
+permissions: {contents: read}
+concurrency: {group: bt-upload}
+jobs:
+  upload:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    defaults: {run: {working-directory: bt-apps}}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); echo "$X"; sudo xcode-select -s "$X"; xcodebuild -version
+      - name: Get XcodeGen
+        run: |
+          curl -fsSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q /tmp/x.zip -d /tmp
+          python3 prepare.py && /tmp/xcodegen/bin/xcodegen
+      - name: Sign and upload
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY: ${{ secrets.ASC_KEY }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for v in KEY_ID ISSUER KEY TEAM; do [ -n "${!v}" ] || { echo "::error::The secret for $v is missing"; exit 1; }; done
+          K="$RUNNER_TEMP/key.p8"; (umask 077; printf '%s\n' "$KEY" > "$K"); trap 'rm -f "$K"' EXIT
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$K" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          /usr/libexec/PlistBuddy -c "Add :method string app-store-connect" -c "Add :destination string upload" -c "Add :signingStyle string automatic" -c "Add :teamID string $TEAM" build/export.plist
+          grep -E '^[A-Za-z]+$' upload.txt | while read -r app; do
+            xcodebuild -project BTApps.xcodeproj -scheme "$app" -configuration Release -destination 'generic/platform=iOS' -archivePath "build/$app.xcarchive" DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" "${AUTH[@]}" archive > "build/$app.log" 2>&1 < /dev/null || { grep -E "error:" "build/$app.log" | head -20; exit 1; }
+            xcodebuild -exportArchive -archivePath "build/$app.xcarchive" -exportOptionsPlist build/export.plist -exportPath "build/$app" "${AUTH[@]}" < /dev/null 2>&1 | tail -15; [ "${PIPESTATUS[0]}" -eq 0 ] || exit 1
+          done

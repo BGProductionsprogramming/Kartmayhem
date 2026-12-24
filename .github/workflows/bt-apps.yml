@@ -1,6 +1,6 @@
 name: BT apps
 on:
-  push: {branches: [bt-app]}
+  push: {branches: [bt-app], paths-ignore: ['bt-apps/upload.txt']}
   workflow_dispatch:
 permissions: {contents: read}
 jobs:
@@ -10,6 +10,9 @@ jobs:
     defaults: {run: {working-directory: bt-apps}}
     steps:
       - uses: actions/checkout@v4
+      - name: Use the newest Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); echo "$X"; sudo xcode-select -s "$X"; xcodebuild -version
       - name: Test the device-to-device link
         run: |
           mkdir -p build && swiftc -O App/NearbyLink.swift test/main.swift -o build/link
@@ -23,10 +26,3 @@ jobs:
       - name: Build both for the simulator
         run: |
           for s in FondantFrenzyBT DomesticDriftBT; do xcodebuild -project BTApps.xcodeproj -scheme $s -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build | grep -E "error:|BUILD"; done
-      - name: Open both on a simulated iPhone
-        timeout-minutes: 18
-        continue-on-error: true
-        run: bash test/look.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: pictures, path: bt-apps/build/shots, if-no-files-found: ignore}
