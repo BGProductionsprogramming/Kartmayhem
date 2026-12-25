@@ -193,6 +193,7 @@ body[data-team] #game.tv #pts{margin-right:auto}body[data-team=red] #party #pGo{
 <div id="join" class="screen" hidden><div class="in">
   <h1 id="jT">Join the kitchen</h1>
   <p id="jNote" role="status">Enter the code on the big screen.</p>
+  <button class="plain" id="tutJ">How to play / Cómo jugar</button>
   <input id="jName" maxlength="10" placeholder="Name (if not in the crew)" aria-label="Your name, only if you are not one of the bakers" autocomplete="off">
   <input id="jCode" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false">
   <button class="big" id="jGo">Join</button>
@@ -1080,7 +1081,7 @@ function padStep(dt){if(S.ready>0){const b=Math.ceil(S.ready);S.ready-=dt;if(Mat
 let uiK='';
 function padUI(){if(mode!=='pad'||!net)return;const d=last1||{},ok=net.ok,play=d.ph==='play'||d.ph==='pause',sig=!ok?'Reconnecting…':(net.direct?'Direct':'Through Claude')+(net.rtt!=null?`, ${Math.round(net.rtt)} ms`:''),taken=Object.entries(d.who||{}).filter(x=>x[0]!==PhoneLink.me).map(x=>x[1]);
  if(taken.includes(want))want=me;
- $('#join').hidden=play&&me>=0;const pick=d.tm===0&&myT<0,wait=d.tm===0&&myT===1,tm=d.tm===0||d.tm===1?TEAM[wait?1:d.tm]:'';$('#jT').textContent=d.ph==='end'?(typeof d.win==='string'&&d.win?d.win.slice(0,20):'Time\'s up!'):pick?'Which team are you on?':tm||'You\'re in!';
+ if(tutOn&&play&&me>=0){tutFrom=null;tutShut();return}/* cooking has started */$('#join').hidden=play&&me>=0;const pick=d.tm===0&&myT<0,wait=d.tm===0&&myT===1,tm=d.tm===0||d.tm===1?TEAM[wait?1:d.tm]:'';$('#jT').textContent=d.ph==='end'?(typeof d.win==='string'&&d.win?d.win.slice(0,20):'Time\'s up!'):pick?'Which team are you on?':tm||'You\'re in!';
  const cn=Array.isArray(d.tc)?d.tc:[0,0];$('#jTeam').hidden=!pick;$('#jWho').hidden=pick;$('#jSt').hidden=$('#jQ').hidden=pick||wait;$('#jSwap').hidden=pick||!tm||play||hopping;{const f=num(cn[myT===1?0:1],0,99,0)>=6;$('#jSwap').disabled=f;$('#jSwap').textContent=f?'Other team is full':'Change team'}
  document.querySelectorAll('#jTeam button').forEach((b,i)=>{const n=num(cn[i],0,99,0);b.disabled=n>=6;b.querySelector('span').textContent=n>=6?'This team is full':n?`${n} ${n===1?'player':'players'} so far`:'Be the first'});
  $('#jNote').textContent=!ok?'Lost the big screen. Reconnecting…':pick?'Tap your team.':wait?(hopping||d.rc?'Moving to the Red team\'s screen…':'Pick your face. We are waiting for the Red team\'s screen to connect.'):d.ph==='end'?`${d.ck|0} ${d.ck===1?'cake':'cakes'} delivered, ${d.sc|0} points${tm?' for the '+tm:''}. The grades are on the big screen.`:me<0?'All six stations are taken. You can pick one when it opens up.':`Tap your face, then a station. Look up when it starts.  ${sig}.`;
@@ -1170,10 +1171,10 @@ const TX=r=>-150+60*POS[r];
 function tutStage(g,w,h,tm){g.fillStyle='#fff6e6';g.fillRect(0,0,w,h);const z=Math.min(w/360,h/350);
  if(tutI===7){const b=62*z;scene(g,w,h-b,tm);g.save();g.translate(w/2,h/2);const y=h/2-b;g.fillStyle='#12306b';g.fillRect(-w/2,y,w,b);const f=w/360;ORDER.forEach(r=>{const x=TX(r)*f;box(g,x-28*f,y+7*z,56*f,b-14*z,10,r===me?'#ffd766':'#2d5cad');text(g,ROLES[r].tab,x,y+b/2+1,15*z,r===me?'#0e1f45':'#fff')});hand2(g,ptr.x*f,y+b*.55-(148-ptr.y)*z,ptr.d);g.restore();return}
  g.save();g.translate(w/2,h/2-10*z);g.scale(z,z);if(G)G.draw(g,tm);if(G&&!(G.end>0))hand2(g,ptr.x,ptr.y,ptr.d);g.restore()}
-function tutStep(dt,tm){const c=$('#tutS'),[g,w,h]=fit(c);if(!w)return;tutDt=dt;const was=[S,G,me,at,lim,ptr],T0=taught.slice(),ph=tutPh;
- try{lim='normal';if(!tut){at=ROLES.map((_,i)=>i);newGame();S.ready=0;G=null;ptr={d:false,x:110,y:150,px:0,py:0};tutPh=0;tut={run:SHOW[tutI]()}}else({S,G,me,at,ptr}=tut);
+function tutStep(dt,tm){const c=$('#tutS'),[g,w,h]=fit(c);if(!w)return;tutDt=dt;const was=[S,G,me,at,lim,ptr,mode],T0=taught.slice(),ph=tutPh;
+ try{lim='normal';mode='solo';if(!tut){at=ROLES.map((_,i)=>i);newGame();S.ready=0;G=null;ptr={d:false,x:110,y:150,px:0,py:0};tutPh=0;tut={run:SHOW[tutI]()}}else({S,G,me,at,ptr}=tut);
   const end=tut.run.next().done;if(G){if(G.end>0){G.end-=dt;if(G.end<=0)G=null}else if(G.up)G.up(dt)}tutStage(g,w,h,tm);Object.assign(tut,{S,G,me,at,ptr});if(end)tut=null}
- catch(e){console.warn(e);tut=null}finally{[S,G,me,at,lim,ptr]=was;T0.forEach((v,i)=>taught[i]=v)}if(tutPh!==ph)tutNow()}
+ catch(e){console.warn(e);tut=null}finally{[S,G,me,at,lim,ptr,mode]=was;T0.forEach((v,i)=>taught[i]=v)}if(tutPh!==ph)tutNow()}
 function tutNow(){document.querySelectorAll('#tutD li').forEach((x,i)=>x.classList.toggle('now',i===tutPh))}
 function tutUI(){const T=TUT[tutL],p=T.p[tutI],last=tutI===T.p.length-1,D=$('#tutD');$('#tut').lang=tutL;$('#tutT').textContent=T.t;$('#tutS').setAttribute('aria-label',p[0]+': '+p[1].join('. '));D.style.setProperty('--c',TUT_C[tutI]);D.querySelector('h2').textContent=p[0];
  const o=D.querySelector('ol'),q=D.querySelector('p'),b=document.createElement('strong');o.textContent='';p[1].forEach((s,i)=>{const x=document.createElement('li');x.textContent=(p[1].length>1?i+1+'. ':'')+s;o.append(x)});b.textContent=T.tip;q.textContent='';q.append(b,p[2]);tutNow();
@@ -1181,8 +1182,9 @@ function tutUI(){const T=TUT[tutL],p=T.p[tutI],last=tutI===T.p.length-1,D=$('#tu
  const n=$('#tutN');n.textContent='';T.p.forEach((x,i)=>{const e=document.createElement('button');e.textContent=TUT_I[i];e.setAttribute('aria-label',x[0]);e.setAttribute('aria-pressed',i===tutI);e.className=i===tutI?'on':'';e.onclick=()=>tutGo(i);n.append(e)});
  document.querySelectorAll('#tutL button').forEach(x=>{const on=x.dataset.l===tutL;x.className=on?'on':'';x.setAttribute('aria-pressed',on)})}
 function tutGo(i){tutI=i;tutPh=0;tut=null;tutUI()}
-function tutShut(){tutOn=false;tut=null;$('#tut').hidden=true;me=myP;tabsUI();$('#tutB').focus()}
-$('#tutB').onclick=()=>{tutOn=true;$('#tut').hidden=false;$('#tut').scrollTop=0;tutGo(0)};$('#tutC').onclick=tutShut;$('#tutP').onclick=()=>tutGo(Math.max(0,tutI-1));$('#tutX').onclick=()=>tutI<SHOW.length-1?tutGo(tutI+1):tutShut();
+let tutFrom=null;
+function tutShut(){tutOn=false;tut=null;$('#tut').hidden=true;sayK='';if(mode==='pad'){uiK='';padUI()}else tabsUI();if(tutFrom)tutFrom.focus()}
+$('#tutB').onclick=$('#tutJ').onclick=e=>{tutFrom=e.currentTarget;tutOn=true;$('#tut').hidden=false;$('#tut').scrollTop=0;tutGo(0)};$('#tutC').onclick=tutShut;$('#tutP').onclick=()=>tutGo(Math.max(0,tutI-1));$('#tutX').onclick=()=>tutI<SHOW.length-1?tutGo(tutI+1):tutShut();
 document.querySelectorAll('#tutL button').forEach(x=>x.onclick=()=>{tutL=x.dataset.l;try{localStorage.setItem('mkitchen_tut',tutL)}catch(e){}tutUI()});
 
 newGame();S.orders.length=1;demoS=S;S=null;cooksUI();if(chefs.is3D)chefs.ready.then(()=>{if(mode==='solo'&&!$('#menu').hidden)cooksUI();uiK='';if(mode==='tv')seatsUI()});requestAnimationFrame(loop);
