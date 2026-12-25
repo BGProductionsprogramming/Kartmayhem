@@ -41,21 +41,56 @@ button:disabled{opacity:.5}
 .seg button{background:none;padding:4px 14px}.lims{max-width:100%;flex-wrap:wrap;justify-content:center}.lims button{padding:4px clamp(7px,2.9vw,14px)}.seg .on{background:#fff;color:var(--ink)}
 #go{position:sticky;bottom:0;z-index:2;width:100%;border:4px solid #fff}
 </style>
-<div id="menu" class="screen"><div class="in">
-  <h1>Fondant Frenzy</h1>
-  <p style="font-size:20px;font-weight:900">The wedding cake game</p>
+<style>
+#menu{background:repeating-conic-gradient(from 0deg at 50% 34%,#1f5fc4 0 10deg,#2a6bd0 10deg 20deg)}
+#mTitle{max-width:900px;min-height:100%;justify-content:center;gap:18px}
+#mTitle h1{font-size:clamp(64px,19vw,132px);line-height:.84;-webkit-text-stroke:14px var(--deep);paint-order:stroke fill;text-shadow:0 9px 0 var(--deep);animation:logo .6s ease-out both}
+#mTitle h1 span{display:block}#mTitle h1 span+span{color:var(--butter)}
+@keyframes logo{0%{transform:scale(.5);opacity:0}65%{transform:scale(1.06);opacity:1}100%{transform:none}}
+#mTitle #hero{height:clamp(200px,40vh,430px);border:5px solid #fff;box-shadow:0 8px 0 rgba(14,31,69,.35)}
+#startZ{width:100%;max-width:340px;min-height:112px;display:grid;gap:12px;align-content:start}
+#load{color:#fff;text-align:center;font-size:20px}
+#load i{display:block;height:24px;margin-top:8px;border-radius:14px;background:var(--deep);border:4px solid #fff;overflow:hidden}
+#load b{display:block;height:100%;width:8%;border-radius:8px;background:var(--butter);animation:fill 5s cubic-bezier(.1,.7,.3,1) forwards}
+#load.full b{animation:none;width:100%;transition:width .3s}
+@keyframes fill{to{width:88%}}
+#startB{width:100%;font-size:32px;border:4px solid #fff;animation:logo .4s ease-out both}
+#mMode .mode{width:100%;display:grid;grid-template-columns:62px minmax(0,1fr);gap:14px;align-items:center;text-align:left;background:var(--cream);color:var(--ink);border-radius:20px;padding:14px 16px;border-left:10px solid var(--c);box-shadow:0 5px 0 rgba(14,31,69,.35)}
+#mMode .mode:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(14,31,69,.35)}
+#mMode .mode>span:first-child{font-size:44px;line-height:1;text-align:center}
+#mMode .mode strong{display:block;font:400 24px/1.1 "Lilita One",system-ui}#mMode .mode small{display:block;font-size:15px;line-height:1.25;margin-top:3px}
+#opts{width:100%;color:#fff}#opts summary{list-style:none;cursor:pointer;background:var(--deep);border-radius:14px;padding:11px 16px;text-align:center;font-weight:900}#opts summary::-webkit-details-marker{display:none}#opts summary::after{content:" \25BE"}#opts[open] summary::after{content:" \25B4"}
+#opts>div{display:flex;flex-direction:column;gap:12px;align-items:center;padding-top:14px}
+</style>
+<div id="menu" class="screen">
+<div class="in" id="mTitle">
+  <h1 aria-label="Fondant Frenzy"><span>Fondant</span><span>Frenzy</span></h1>
   <canvas id="hero" aria-label="A wedding cake kitchen"></canvas>
-  <p>Build a four-layer wedding cake together. Tap your face, press Start, and copy the moving hand.</p>
-  <h2 class="q lil">Who are you?</h2><div id="who" class="who"></div>
-  <h2 class="q lil">Where do you start?</h2><div id="cooks"></div><p id="wherP"></p>
-  <div id="stfT" style="color:#fff;font-weight:900">Cooks in the kitchen</div><div class="row"><div class="seg stf" role="group" aria-label="Cooks in the kitchen"></div></div>
-  <div class="limT" style="color:#fff;font-weight:900">Difficulty</div><div class="seg lims" role="group" aria-label="Difficulty"></div><p class="limP"></p>
-  <div style="color:#fff;font-weight:900">Match length</div><div class="seg lens" role="group" aria-label="Match length"></div>
-  <div class="row"><div class="seg" id="spd" role="group" aria-label="Computer cook speed"><button data-v="1.35">Calm crew</button><button data-v="1">Normal</button><button data-v=".75">Fast</button></div><div class="seg" id="hnd" role="group" aria-label="Which hand holds the knife"><button data-v="1">Right-handed</button><button data-v="-1">Left-handed</button></div></div>
-  <div class="row"><button class="plain" id="hostB">Host on this big screen</button><button class="plain" id="joinB">Join with this phone</button></div>
-  <div class="row"><button class="plain" id="vsB">Team vs team</button></div>
-  <button class="big" id="go">Start cooking</button>
+  <div id="startZ"><div id="load" class="lil" role="status">Warming up the oven…<i><b></b></i></div>
+  <button class="big" id="startB" hidden>Start</button>
+  <button class="plain" id="tutB" hidden>How to play / Cómo jugar</button></div>
+</div>
+<div class="in" id="mMode" hidden>
+  <h1>Select mode</h1>
+  <button class="mode" id="soloB" style="--c:#ffd766"><span aria-hidden="true">🎂</span><span><strong>Play here</strong><small>On this device, with computer cooks to help</small></span></button>
+  <button class="mode" id="hostB" style="--c:#2f9e57"><span aria-hidden="true">📺</span><span><strong>Host on this big screen</strong><small>This screen shows the kitchen and everyone plays with a phone</small></span></button>
+  <button class="mode" id="joinB" style="--c:#e2632b"><span aria-hidden="true">📱</span><span><strong>Join with this phone</strong><small>Enter the code from the big screen</small></span></button>
+  <button class="mode" id="vsB" style="--c:#e0344f"><span aria-hidden="true">🏆</span><span><strong>Team vs team</strong><small>Two big screens race to bake the most</small></span></button>
   <claude-share></claude-share>
+  <button class="plain" id="modeX">Back</button>
+</div>
+<div class="in" id="mWho" hidden>
+  <h1>Choose your baker</h1>
+  <div id="who" class="who"></div>
+  <h2 class="q lil">Where do you start?</h2><div id="cooks"></div><p id="wherP"></p>
+  <details id="opts"><summary>Difficulty, match length and options</summary><div>
+  <div class="limT" style="font-weight:900">Difficulty</div><div class="seg lims" role="group" aria-label="Difficulty"></div><p class="limP"></p>
+  <div style="font-weight:900">Match length</div><div class="seg lens" role="group" aria-label="Match length"></div>
+  <div id="stfT" style="font-weight:900">Cooks in the kitchen</div><div class="seg stf" role="group" aria-label="Cooks in the kitchen"></div>
+  <div class="seg" id="spd" role="group" aria-label="Computer cook speed"><button data-v="1.35">Calm crew</button><button data-v="1">Normal</button><button data-v=".75">Fast</button></div>
+  <div class="seg" id="hnd" role="group" aria-label="Which hand holds the knife"><button data-v="1">Right-handed</button><button data-v="-1">Left-handed</button></div></div></details>
+  <button class="plain" id="whoX">Back</button>
+  <button class="big" id="go">Start cooking</button>
 </div></div>
 
 <style>
@@ -709,7 +744,7 @@ function render(tm){let g,w,h;if(mode!=='pad'){[g,w,h]=fit($('#scene'));if(vs&&m
  const c=Math.ceil(S.t),s=`${c/60|0}:${String(c%60).padStart(2,'0')}`,e=$('#clock');if(e.textContent!==s){e.textContent=s;e.classList.toggle('low',c<=30);if(c<=10&&c>0&&S.ready<=0)beep(900,.05)}}
 /* slower phones get softer chefs rather than a slower game */
 let lod=1,slow=0,flagT=0;
-function loop(t){requestAnimationFrame(loop);if(closed){last=t;return}const raw=(t-last)/1000||0;if(raw<.3){slow=slow*.96+raw*.04;if(slow>.03&&lod>.55){lod-=.15;slow=.017}}const dt=Math.min(.05,raw);last=t;still+=ptr.d?0:dt;drawMess(raw>.3?0:raw);if(S&&!paused&&!S.over&&S.ready<=0&&mode!=='pad')kitchenSound(dt);if(S&&mode!=='tv'&&t-flagT>250){flagT=t;flagUI()}if(mode==='pad'){if(net&&doing()!==actWas){actWas=!actWas;tell()}if(S&&me>=0&&!paused){padStep(dt);render(t/1000)}}else if(S&&!paused){step(dt);if(!S.over)render(t/1000)}else if(!$('#menu').hidden){const[g,w,h]=fit($('#hero'));const o=S;S=null;scene(g,w,h,t/1000,true);S=o;
+function loop(t){requestAnimationFrame(loop);if(closed){last=t;return}const raw=(t-last)/1000||0;if(raw<.3){slow=slow*.96+raw*.04;if(slow>.03&&lod>.55){lod-=.15;slow=.017}}const dt=Math.min(.05,raw);last=t;still+=ptr.d?0:dt;drawMess(raw>.3?0:raw);if(S&&!paused&&!S.over&&S.ready<=0&&mode!=='pad')kitchenSound(dt);if(S&&mode!=='tv'&&t-flagT>250){flagT=t;flagUI()}if(mode==='pad'){if(net&&doing()!==actWas){actWas=!actWas;tell()}if(S&&me>=0&&!paused){padStep(dt);render(t/1000)}}else if(S&&!paused){step(dt);if(!S.over)render(t/1000)}else if(!$('#menu').hidden&&menuAt==='title'){const[g,w,h]=fit($('#hero'));const o=S;S=null;scene(g,w,h,t/1000,true);S=o;
   if(demoS){S=demoS;g.save();g.translate(w*.5,h*.945);g.scale(h/262,h/262);cake(g,0,true);g.restore();S=o}}}
 let demoS=null;
 /* ---------- input ---------- */
@@ -742,7 +777,10 @@ function tabsUI(){const b=$('#tabs');b.textContent='';inOrder((r,i)=>{const x=do
 function flagUI(){document.querySelectorAll('#tabs button').forEach((b,i)=>{const r=ORDER[i],on=r!==me&&needs(r),L=on?leftAt(r):-1;b.classList.toggle('need',on);b.classList.toggle('look',r===lookR);b.dataset.n=L===-3?'FIRE':L===-2?'Trash':L<0?'!':L;const f=L/(mode==='pad'?num(last1&&last1.lm,1,999,30):limit());b.classList.toggle('t1',L>5&&f>.5);b.classList.toggle('t2',L>5&&f>.25&&f<=.5);b.classList.toggle('t3',L<-1||L>5&&f<=.25);b.classList.toggle('t4',L>=0&&L<=5)})}
 function hudUI(){$('#pts').textContent=S.score+' pts'}
 function start(){audio();if(mode==='solo'){me=myP;cast(myP,myK);shuffleCrew([myP])}else shuffleCrew([...seats.values()].filter(x=>x.p>=0).map(x=>x.p));if(vs){if(vs.team===0)vs.n++;vs.K=null;vs.told=false;vs.mine=vs.theirs=false;$('#vsEnd').hidden=true}save();phase='play';newGame();for(const s of['menu','end','pause','party'])$('#'+s).hidden=true;paused=false;sayK='';if(vs)news()}
-function toMenu(){if(mode==='tv')return tvLobby();me=myP;paused=true;for(const s of['end','pause'])$('#'+s).hidden=true;cooksUI();$('#menu').hidden=false}
+/* the menu is three screens: title, mode, then baker */
+let menuAt='title';const MENUS={title:'#mTitle',mode:'#mMode',who:'#mWho'};
+function menuGo(k){menuAt=k;for(const n in MENUS)$(MENUS[n]).hidden=n!==k;$('#menu').scrollTop=0}
+function toMenu(){if(mode==='tv')return tvLobby();me=myP;paused=true;for(const s of['end','pause'])$('#'+s).hidden=true;cooksUI();menuGo('mode');$('#menu').hidden=false}
 /* targets for a crew of 1 to 6 */const STARS=[[80,200,420],[200,450,700],[300,700,1050],[350,800,1200],[350,850,1250],[350,850,1300]];let STAR=STARS[5];
 /* ---------- the cakes on display, exactly as they were made ---------- */
 let shows=[],showOn=false;
@@ -784,7 +822,7 @@ function endGame(){S.over=true;paused=true;if(vs)vs.over=performance.now();news(
   d.innerHTML=`<div class="av" style="border-color:${r.c}"></div><div><strong></strong>${m('Quality',x.q)}${m('Speed',x.s)}<small>${x.n?`${x.n} ${x.n===1?'task':'tasks'}: ${x.at}`:'No tasks finished'}</small></div><div class="gr lil" style="background:${GC[L]||'#8fa3c4'}">${L}</div>`;
   d.querySelector('strong').textContent=crew[x.i].name+x.who;const f=mk(FS);chefs?chefs.portrait(x.i,f):f.getContext('2d').drawImage(crew[x.i].face,0,0);d.querySelector('.av').append(f);b.append(d)}
  $('#end').hidden=false;$('#end').scrollTop=0;$('#rival').hidden=true;vsEnd();cakeShow();if(!vs)n?(happy(),K.clap(2.6,.3)):sad()}
-$('#go').onclick=start;$('#again').onclick=start;$('#back').onclick=toMenu;$('#quit').onclick=toMenu;$('#pauseB').onclick=()=>{if(vs){vs.mine=true;return holdUI()}paused=true;$('#pause').hidden=false;news()};$('#resume').onclick=()=>{if(vs){vs.mine=false;return holdUI()}paused=false;$('#pause').hidden=true;news()};
+$('#go').onclick=start;$('#again').onclick=start;$('#back').onclick=()=>{const solo=mode==='solo';toMenu();if(solo)menuGo('who')};for(const[b,k]of[['#startB','mode'],['#modeX','title'],['#soloB','who'],['#whoX','mode']])$(b).onclick=()=>{audio();beep(500,.06);menuGo(k)};$('#quit').onclick=toMenu;$('#pauseB').onclick=()=>{if(vs){vs.mine=true;return holdUI()}paused=true;$('#pause').hidden=false;news()};$('#resume').onclick=()=>{if(vs){vs.mine=false;return holdUI()}paused=false;$('#pause').hidden=true;news()};
 $('#mute').onclick=()=>{muted=!muted;$('#mute').textContent='Sound: '+(muted?'off':'on')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&!paused&&mode!=='pad')$('#pauseB').click()});
 /* face photos */
@@ -847,7 +885,7 @@ const unpack=s=>{if(typeof s!=='string'||s.length!==NP*2||/[^\w-]/.test(s))retur
 const num=(v,a,b,d=a)=>Number.isFinite(+v)?clamp(+v,a,b):d,tidy=s=>String(s||'').replace(/[^\p{L}\p{N} ._'-]/gu,'').trim().slice(0,10);
 let net=null,home=null,visit=0;
 const enter=m=>{$('#jBack').textContent=m==='pad'?'Leave':'Back to menu';if(!home)home={me,staff,lim,ok:1};mode=m;$('#game').className=m};
-function leave(){$('#jBack').textContent='Back to menu';visit++;vsDrop();delete document.body.dataset.team;if(net)net.close();net=null;clearInterval(tick);seats.clear();mode='solo';$('#game').className='';$('#hold').hidden=true;if(home){me=home.me;staff=home.staff;lim=home.lim;crew.forEach((c,i)=>c.name=base(i));home=null}S=null;G=null;paused=true;for(const s of['party','join','end','pause'])$('#'+s).hidden=true;cooksUI();$('#menu').hidden=false}
+function leave(){$('#jBack').textContent='Back to menu';visit++;vsDrop();delete document.body.dataset.team;if(net)net.close();net=null;clearInterval(tick);seats.clear();mode='solo';$('#game').className='';$('#hold').hidden=true;if(home){me=home.me;staff=home.staff;lim=home.lim;crew.forEach((c,i)=>c.name=base(i));home=null}S=null;G=null;paused=true;for(const s of['party','join','end','pause'])$('#'+s).hidden=true;cooksUI();menuGo('mode');$('#menu').hidden=false}
 
 /* ---------- team against team ----------
  Each team's screen runs its own kitchen exactly as before. The two screens swap the same short description that phones already get,
@@ -977,7 +1015,7 @@ async function tvHost(){audio();enter('tv');try{staff=clamp(+localStorage.getIte
 /* say plainly whether this screen will stay on by itself */
 function sleepUI(){const e=$('#pSleep'),on=PhoneLink.awake;e.hidden=phase!=='lobby';e.textContent=on?'This screen will stay on while you play.':'This screen may go to sleep. Turn off sleep or Auto-Lock in its settings.';e.style.cssText=on?'':'background:#ffd766;color:#0e1f45;border-radius:14px;padding:8px 14px;font-weight:900'}
 function tvLobby(){phase='lobby';if(vs){vs.K=null;vs.told=false;vs.st='phones';vs.theirs=vs.mine=false;$('#rival').hidden=true;$('#vsEnd').hidden=true}paused=true;S=null;for(const s of['end','pause'])$('#'+s).hidden=true;$('#party').hidden=false;news();seatsUI()}
-$('#hostB').onclick=()=>tvHost();$('#vsB').onclick=vsScreen;$('#vBack').onclick=()=>{visit++;delete document.body.dataset.team;$('#versus').hidden=true;$('#menu').hidden=false};$('#vBlue').onclick=()=>{vsMake(0);tvHost()};$('#vRed').onclick=()=>{$('#vCodeB').hidden=false;$('#vCode').focus()};$('#vGo').onclick=vsJoin;$('#vCode').oninput=()=>$('#vNote').textContent='';$('#vCode').onkeydown=e=>{if(e.key==='Enter')vsJoin()};$('#pBack').onclick=leave;$('#pGo').onclick=()=>{if(vs&&vs.team===0&&!rivalUp()){vs.st='link';vsUI();$('#party').scrollTop=0;return}start()};$('#pPh').onclick=()=>{if(vs){vs.st='phones';vsUI()}};
+$('#hostB').onclick=()=>tvHost();$('#vsB').onclick=vsScreen;$('#vBack').onclick=()=>{visit++;delete document.body.dataset.team;$('#versus').hidden=true;menuGo('mode');$('#menu').hidden=false};$('#vBlue').onclick=()=>{vsMake(0);tvHost()};$('#vRed').onclick=()=>{$('#vCodeB').hidden=false;$('#vCode').focus()};$('#vGo').onclick=vsJoin;$('#vCode').oninput=()=>$('#vNote').textContent='';$('#vCode').onkeydown=e=>{if(e.key==='Enter')vsJoin()};$('#pBack').onclick=leave;$('#pGo').onclick=()=>{if(vs&&vs.team===0&&!rivalUp()){vs.st='link';vsUI();$('#party').scrollTop=0;return}start()};$('#pPh').onclick=()=>{if(vs){vs.st='phones';vsUI()}};
 
 /* a phone */
 let myT=-1,hopping=false,hopAt=0,lostAt=0,homeC='',hpN=0,extId=0,pickK=-1,stn=[],want=-1,rep=null,mist={},last1=null,cur=0,doneId=0;
@@ -1058,7 +1096,51 @@ document.querySelectorAll('#jTeam button').forEach((b,i)=>b.onclick=()=>{setTeam
 $('#padH').onclick=()=>{const b=$('#padH');if(!S||paused||me<0||S.ready>0||b.disabled)return;b.disabled=true;cue('help');pop('Calling everyone!');setTimeout(()=>b.disabled=false,4000)};
 
 newGame();S.orders.length=1;demoS=S;S=null;cooksUI();if(chefs.is3D)chefs.ready.then(()=>{if(mode==='solo'&&!$('#menu').hidden)cooksUI();uiK='';if(mode==='tv')seatsUI()});requestAnimationFrame(loop);
+/* the bar fills while the bakers and lettering arrive; a slow network never holds the game back for long */
+{const wait=n=>new Promise(r=>setTimeout(r,n)),fonts=document.fonts?document.fonts.ready:0;
+ Promise.race([Promise.allSettled([chefs.is3D?chefs.ready:0,fonts,wait(900)]),wait(8000)]).then(()=>{$('#load').className='lil full';return wait(350)}).then(()=>{$('#load').hidden=true;$('#startB').hidden=$('#tutB').hidden=false})}
 {const get=k=>{try{return(new URLSearchParams(location.search).get(k)||'').toUpperCase().replace(/[^A-Z]/g,'')}catch(e){return''}},c=get('code'),d=get('red');if(c.length===4)joinScreen(c);else if(d.length===4)vsScreen(d)}
 window.__k={hard,folk,get vs(){return vs},rivalUp,get lod(){return lod},working,doing,crew,seats,get chefs(){return chefs},K,crisis,cues,beat,limit,left,rush,find,needs,get S(){return S},get at(){return at},get G(){return G},get me(){return me},get mode(){return mode},get net(){return net},get doneId(){return doneId},finish,set me(v){me=v},step,newGame,view,setPaused(v){paused=v}};
+}
+</script><style>
+#tut .c{width:100%;background:var(--cream);color:var(--ink);border-radius:18px;padding:12px 16px;border-left:10px solid var(--c)}
+#tut .c h2{margin:0 0 4px;font-size:24px;line-height:1.15}
+#tut .c p{margin:0 0 6px;color:inherit;text-align:left;max-width:none}
+#tut .c p:last-child{margin:0}
+</style>
+<div id="tut" class="screen" role="dialog" aria-labelledby="tutT" hidden><div class="in">
+  <h1 id="tutT"></h1>
+  <div class="seg" id="tutL" role="group" aria-label="Language / Idioma"><button data-l="en" lang="en">English</button><button data-l="es" lang="es">Español</button></div>
+  <p id="tutI"></p>
+  <div id="tutC" style="display:grid;gap:10px;width:100%"></div>
+  <button class="big" id="tutX"></button>
+</div></div>
+<script>
+{
+const q=s=>document.querySelector(s),COL=['#e2632b','#d9487d','#0d6470','#2f66c4','#d59a0b','#8a3fa0','#e0344f'];
+const TXT={
+ en:{t:'How to play',x:'Got it',tip:'Tip: ',i:'You have 3, 5 or 7 minutes to build four-layer wedding cakes. Each finished cake earns 100 bonus points.',c:[
+  ['🥣 Mix','Move your finger in circles to stir the batter.','Go fast, but stay out of the red. Each splash costs 10 points.'],
+  ['🔥 Oven','Slide the pan up into the oven and let go. Tap when the arrow is on green.','The arrow speeds up once it reaches green. Wait too long and the cake catches fire!'],
+  ['🏗️ Stack','Slide left or right to keep the layer between the dashed lines as it comes down.','Drag your finger down to drop it faster, but it wobbles more.'],
+  ['💪 Knead','Push the dough the way the arrow points, then lift. When it is soft, roll it up and down until it is flat.','A push the wrong way sets you back. In Nightmare and Impossible, a red arrow lies: push the opposite way!'],
+  ['🔪 Cut','Hold the red handle and cut all the way around the blue line.','If you miss a bit, a red arrow shows you where.'],
+  ['🖌️ Glue','Rub glue on every purple dot. Then drag the 5 pieces onto their outlines.','Let go when the outline turns green. You can pick up a crooked piece and try again.'],
+  ['🚨 Emergencies','Fire: hold your finger on the flames and move side to side. Spoiled food: drag it into the trash. Drying fondant: use it soon, or tap it to spray water if your station is waiting.','A number on a station is the seconds left before food spoils there. Go and help!']]},
+ es:{t:'Cómo jugar',x:'Entendido',tip:'Consejo: ',i:'Tienen 3, 5 o 7 minutos para armar pasteles de boda de cuatro pisos. Cada pastel terminado da 100 puntos extra.',c:[
+  ['🥣 Mix (Mezclar)','Mueve el dedo en círculos para batir la mezcla.','Ve rápido, pero sin llegar al rojo. Cada salpicadura quita 10 puntos.'],
+  ['🔥 Oven (Hornear)','Desliza el molde hacia arriba y suéltalo dentro del horno. Toca cuando la flecha esté en verde.','La flecha se acelera al llegar al verde. Si esperas demasiado, ¡el pastel se incendia!'],
+  ['🏗️ Stack (Apilar)','Desliza a la izquierda o a la derecha para mantener el piso entre las líneas punteadas mientras baja.','Arrastra el dedo hacia abajo para que baje más rápido, pero se tambalea más.'],
+  ['💪 Knead (Amasar)','Empuja la masa hacia donde apunta la flecha y levanta el dedo. Cuando esté suave, pasa el rodillo de arriba a abajo hasta aplanarla.','Si empujas al lado equivocado, pierdes avance. En Nightmare e Impossible, la flecha roja miente: ¡empuja al lado contrario!'],
+  ['🔪 Cut (Cortar)','Sostén el mango rojo y corta por toda la línea azul.','Si te falta un pedazo, una flecha roja te lo señala.'],
+  ['🖌️ Glue (Pegar)','Frota todos los puntos morados con pegamento. Luego arrastra las 5 piezas a sus contornos.','Suelta la pieza cuando el contorno esté verde. Si queda chueca, puedes levantarla otra vez.'],
+  ['🚨 Emergencias','Fuego: mantén el dedo sobre las llamas y muévelo de lado a lado. Comida echada a perder: arrástrala a la basura. Fondant secándose: úsalo pronto, o tócalo para rociarle agua si tu estación está en espera.','El número en una estación son los segundos que quedan antes de que la comida se eche a perder. ¡Ve a ayudar!']]}};
+let l=/^es/i.test(navigator.language||'')?'es':'en';try{const s=localStorage.getItem('mkitchen_tut');if(s==='en'||s==='es')l=s}catch(e){}
+function draw(){const T=TXT[l],b=q('#tutC');q('#tut').lang=l;q('#tutT').textContent=T.t;q('#tutI').textContent=T.i;q('#tutX').textContent=T.x;b.textContent='';
+ T.c.forEach((c,i)=>{const d=document.createElement('div'),h=document.createElement('h2'),p=document.createElement('p'),z=document.createElement('p'),s=document.createElement('strong');d.className='c';d.style.setProperty('--c',COL[i]);h.textContent=c[0];p.textContent=c[1];s.textContent=T.tip;z.append(s,c[2]);d.append(h,p,z);b.append(d)});
+ document.querySelectorAll('#tutL button').forEach(x=>{const on=x.dataset.l===l;x.className=on?'on':'';x.setAttribute('aria-pressed',on)})}
+document.querySelectorAll('#tutL button').forEach(x=>x.onclick=()=>{l=x.dataset.l;try{localStorage.setItem('mkitchen_tut',l)}catch(e){}draw()});
+q('#tutB').onclick=()=>{draw();q('#tut').hidden=false;q('#tut').scrollTop=0};
+q('#tutX').onclick=()=>{q('#tut').hidden=true;q('#tutB').focus()};
 }
 </script></body></html>
