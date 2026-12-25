@@ -209,6 +209,26 @@ body[data-team] #game.tv #pts{margin-right:auto}body[data-team=red] #party #pGo{
 <div id="crop" class="screen" hidden><div class="in"><h1 style="font-size:34px">Fit the face</h1><p id="fitMsg" role="status" style="min-height:3em"></p><canvas id="cropC" width="560" height="560" style="width:280px;height:280px;border-radius:50%;border:6px solid var(--butter);background:#fff"></canvas><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:280px"><button class="plain" id="zO">Smaller</button><button class="plain" id="zI">Bigger</button><button class="plain" id="rL">Turn left</button><button class="plain" id="rR">Turn right</button></div><button class="plain" id="cropFit" hidden>Fit again</button><div class="row"><button class="big" id="cropOK">Use it</button><button class="plain" id="cropNo">Cancel</button></div></div></div>
 <input type="file" id="file" accept="image/*" hidden>
 
+<style>
+#tut{z-index:6}#tut .in{gap:10px;max-width:520px;min-height:100%}
+#tut h1{font-size:26px;white-space:nowrap;margin-right:auto}
+#tutTop{display:flex;width:100%;align-items:center;gap:8px;padding-right:52px}#tutTop .seg button{padding:2px 10px;font-size:14px}
+#tutN{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:5px;width:100%}
+#tutN button{background:var(--deep);border-radius:12px;font-size:21px;padding:0}#tutN .on{background:var(--butter)}
+#tutS{width:100%;height:min(40vh,96vw,440px);flex:none;border-radius:20px;border:4px solid #fff;background:#fff6e6;display:block}
+#tutD{width:100%;background:var(--cream);color:var(--ink);border-radius:18px;padding:10px 14px;border-left:10px solid var(--c)}
+#tutD h2{margin:0 0 4px;font-size:24px;line-height:1.15}#tutD ol{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+#tutD li{padding:4px 10px;border-radius:10px;line-height:1.25}#tutD li.now{background:var(--butter)}
+#tutD p{margin:6px 0 0;color:inherit;text-align:left;max-width:none;font-size:15px;line-height:1.3}
+#tutF{display:grid;grid-template-columns:1fr 2fr;gap:10px;width:100%;position:sticky;bottom:0;margin-top:auto}#tutF .plain{min-height:52px}
+</style>
+<div id="tut" class="screen" role="dialog" aria-labelledby="tutT" hidden><div class="in" style="padding-top:0">
+  <div id="tutTop"><h1 id="tutT"></h1><div class="seg" id="tutL" role="group" aria-label="Language / Idioma"><button data-l="en" lang="en">English</button><button data-l="es" lang="es">Español</button></div></div>
+  <div id="tutN" role="group"></div>
+  <canvas id="tutS" role="img"></canvas>
+  <div id="tutD"><h2></h2><ol></ol><p></p></div>
+  <div id="tutF"><button class="plain" id="tutP"></button><button class="big" id="tutX"></button></div>
+</div><button class="xb" id="tutC" aria-label="Close / Cerrar">✕</button></div>
 <script src="bakers2d.js"></script>
 <script src="vendor/three.min.js"></script>
 <script src="bakers3d.js"></script>
@@ -231,7 +251,7 @@ const ROLES=[
 const crew=ROLES.map((_,i)=>({k:i,name:PARTY[i].name,face:null,custom:false,i}));
 const base=p=>PARTY[crew[p].k].name;let myK=0;
 /* me: the station this player is at. myP: which baker they are. at[p]: the station baker p is at, or -1 when off duty */
-let closed=false,me=3,myP=3,staff=6,lim='normal',at=ROLES.map((_,i)=>i),speed=1,hand=1,muted=false,mode='solo'; /* solo, tv (the big screen) or pad (a phone at one station) */
+let tutOn=false,closed=false,me=3,myP=3,staff=6,lim='normal',at=ROLES.map((_,i)=>i),speed=1,hand=1,muted=false,mode='solo'; /* solo, tv (the big screen) or pad (a phone at one station) */
 const FS=256;
 function mk(w,h=w){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function disc(g,x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,Math.max(0,r),0,TAU);g.fill()}
@@ -265,10 +285,10 @@ try{const s=JSON.parse(localStorage.getItem('mkitchen_v2')||localStorage.getItem
 let ac;function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();warmCrowd()}catch(e){}}
 /* tablets can silence a page after a call, an alarm or a locked screen: any touch wakes the sound again */
 addEventListener('pointerup',()=>{if(ac&&ac.state!=='running')try{ac.resume()}catch(e){}},{passive:true});
-function beep(f,d=.1,type='triangle',v=.12,to){if(!ac||muted)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start();o.stop(t+d)}
+function beep(f,d=.1,type='triangle',v=.12,to){if(!ac||muted||tutOn)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start();o.stop(t+d)}
 /* kitchen sounds. Each comes from where it happens: pan is -1 (left) to 1 (right) */
 let bus=null,grit=null;
-function out(pan,v){if(!ac||muted)return null;if(!bus){bus=ac.createDynamicsCompressor();bus.connect(ac.destination);grit=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=grit.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}const g=ac.createGain();g.gain.value=v;if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=clamp(pan||0,-1,1);g.connect(p).connect(bus)}else g.connect(bus);return g}
+function out(pan,v){if(!ac||muted||tutOn)return null;if(!bus){bus=ac.createDynamicsCompressor();bus.connect(ac.destination);grit=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=grit.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}const g=ac.createGain();g.gain.value=v;if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=clamp(pan||0,-1,1);g.connect(p).connect(bus)}else g.connect(bus);return g}
 function env(g,t,d,a=.004){g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(1,t+a);g.gain.exponentialRampToValueAtTime(.001,t+d)}
 function tone(pan,v,f,d,type='sine',to=0,at=0){const o=out(pan,v);if(!o)return;const t=ac.currentTime+at,q=ac.createOscillator(),g=ac.createGain();q.type=type;q.frequency.setValueAtTime(f,t);if(to)q.frequency.exponentialRampToValueAtTime(to,t+d);env(g,t,d);q.connect(g).connect(o);q.start(t);q.stop(t+d+.02)}
 function hiss(pan,v,f,d,type='bandpass',q=1,to=0,at=0,a=.004){const o=out(pan,v);if(!o)return;const t=ac.currentTime+at,n=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();n.buffer=grit;n.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(to)b.frequency.exponentialRampToValueAtTime(to,t+d);env(g,t,d,a);n.connect(b).connect(g).connect(o);n.start(t,Math.random()*.8);n.stop(t+d+.02)}
@@ -325,7 +345,7 @@ const PAN=r=>(AT(r)-.5)*1.5,DOING=[['whisk',.24,.36],['clink',1.1,2.2],['squish'
 const cues={},CUES=['door','ding','burn','slip','buzz','spray','help'];
 /* feel it in the hand. Android vibrates in patterns; iPhones have no such thing for web pages, but on some versions flipping a hidden switch gives one small tap */
 const FEEL={tap:14,good:28,buzz:[170,170,170],slip:90,burn:[260,90,260],ding:45,door:20,dry:[50,60,50],bad:[90,60,160],help:[180,80,180,80,300]};let flip=null;
-function feel(k){try{if(navigator.vibrate){navigator.vibrate(FEEL[k]);return}if(!('switch' in HTMLInputElement.prototype))return;if(!flip){flip=document.createElement('label');flip.style.display='none';flip.setAttribute('aria-hidden','true');const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;flip.append(i);document.body.append(flip)}flip.click()}catch(e){}}
+function feel(k){if(tutOn)return;try{if(navigator.vibrate){navigator.vibrate(FEEL[k]);return}if(!('switch' in HTMLInputElement.prototype))return;if(!flip){flip=document.createElement('label');flip.style.display='none';flip.setAttribute('aria-hidden','true');const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;flip.append(i);document.body.append(flip)}flip.click()}catch(e){}}
 function cue(k){K[k](0);if(FEEL[k]&&k!=='help')feel(k);if(k==='help')feel('good');if(mode==='pad'){cues[k]=(cues[k]||0)+1;tell()}}
 const beat={t:ROLES.map(()=>0),k:0,job:0,step:[],near:4,at:null};
 function kitchenSound(dt){if(!ac||muted)return;
@@ -617,7 +637,7 @@ function glueG(j){const t=j.t,C=7,Rw=4,A=Array(C*Rw).fill(0);let lx,ly;const px=
    const left=set.filter(c=>c===null).length-(held?1:0);if(!(G&&G.end)){box(g,-112,112,224,58,16,'#0d6470');box(g,-106,117,212,46,12,'#2b98a6');for(let i=0;i<left;i++)finPiece(g,t.pts,(i-(left-1)/2)*38,TY-2,20,hardC(t),dryOf(t))}
    if(back)finPiece(g,t.pts,back.x,back.y,24,hardC(t),dryOf(t));
    if(held){g.save();g.translate(held.x,held.y);g.rotate(over?clamp(over.off/34,-1,1)*.3:0);finPiece(g,t.pts,0,0,52,hardC(t),dryOf(t));g.restore()}
-   else if(!back&&t0>.5&&!(G&&G.end)){/* show how, until a finger takes over */const i=set.indexOf(null),k=(tm*.55)%1,m=k<.15?0:k>.75?1:(k-.15)/.6,e=m*m*(3-2*m);g.globalAlpha=k>.9?(1-k)*8:.8;const x=lerp(0,X(i),e),y=lerp(TY,CYY+46,e);finPiece(g,t.pts,x,y-46*e,lerp(20,46,e),hardC(t),dryOf(t));hand2(g,x+4,y+10,true);g.globalAlpha=1}}}}}
+   else if(!tutOn&&!back&&t0>.5&&!(G&&G.end)){/* show how, until a finger takes over */const i=set.indexOf(null),k=(tm*.55)%1,m=k<.15?0:k>.75?1:(k-.15)/.6,e=m*m*(3-2*m);g.globalAlpha=k>.9?(1-k)*8:.8;const x=lerp(0,X(i),e),y=lerp(TY,CYY+46,e);finPiece(g,t.pts,x,y-46*e,lerp(20,46,e),hardC(t),dryOf(t));hand2(g,x+4,y+10,true);g.globalAlpha=1}}}}}
 /* a single cut fin, lying flat */
 function finPiece(g,p,x,y,s,c,d=0){g.lineJoin='round';poly(g,p,x+s*.05,y+s*.13,s,'rgba(40,28,10,.26)');/* thickness, then a softly lit face with a bevelled edge */poly(g,p,x+s*.015,y+s*.06,s,mix(c,'#7a5a2c',.45));g.lineWidth=Math.max(1,s*.025);const q=g.createLinearGradient(x-s*.7,y-s,x+s*.6,y+s);q.addColorStop(0,mix(c,'#ffffff',.6));q.addColorStop(.5,c);q.addColorStop(1,mix(c,'#a9854c',.28));poly(g,p,x,y,s,q,mix(c,'#8d6a35',.45));if(s>30){g.lineWidth=s*.03;let cx=0,cy=0;p.forEach(a=>{cx+=a[0]/p.length;cy+=a[1]/p.length});g.save();g.beginPath();p.forEach((a,i)=>i?g.lineTo(x+a[0]*s,y+a[1]*s):g.moveTo(x+a[0]*s,y+a[1]*s));g.clip();g.translate(s*.035,s*.05);poly(g,p,x,y,s,null,`rgba(255,255,255,${.85*(1-d*.8)})`);g.restore()}if(d>0){g.save();g.beginPath();p.forEach((a,i)=>i?g.lineTo(x+a[0]*s,y+a[1]*s):g.moveTo(x+a[0]*s,y+a[1]*s));g.clip();cracks(g,x,y,s*.8,s,d);g.restore()}}
 /* how far each height of the cut fin sticks out, read from the outline the player cut */
@@ -744,7 +764,7 @@ function render(tm){let g,w,h;if(mode!=='pad'){[g,w,h]=fit($('#scene'));if(vs&&m
  const c=Math.ceil(S.t),s=`${c/60|0}:${String(c%60).padStart(2,'0')}`,e=$('#clock');if(e.textContent!==s){e.textContent=s;e.classList.toggle('low',c<=30);if(c<=10&&c>0&&S.ready<=0)beep(900,.05)}}
 /* slower phones get softer chefs rather than a slower game */
 let lod=1,slow=0,flagT=0;
-function loop(t){requestAnimationFrame(loop);if(closed){last=t;return}const raw=(t-last)/1000||0;if(raw<.3){slow=slow*.96+raw*.04;if(slow>.03&&lod>.55){lod-=.15;slow=.017}}const dt=Math.min(.05,raw);last=t;still+=ptr.d?0:dt;drawMess(raw>.3?0:raw);if(S&&!paused&&!S.over&&S.ready<=0&&mode!=='pad')kitchenSound(dt);if(S&&mode!=='tv'&&t-flagT>250){flagT=t;flagUI()}if(mode==='pad'){if(net&&doing()!==actWas){actWas=!actWas;tell()}if(S&&me>=0&&!paused){padStep(dt);render(t/1000)}}else if(S&&!paused){step(dt);if(!S.over)render(t/1000)}else if(!$('#menu').hidden&&menuAt==='title'){const[g,w,h]=fit($('#hero'));const o=S;S=null;scene(g,w,h,t/1000,true);S=o;
+function loop(t){requestAnimationFrame(loop);if(closed){last=t;return}const raw=(t-last)/1000||0;if(raw<.3){slow=slow*.96+raw*.04;if(slow>.03&&lod>.55){lod-=.15;slow=.017}}const dt=Math.min(.05,raw);last=t;still+=ptr.d?0:dt;drawMess(raw>.3?0:raw);if(tutOn)return tutStep(dt,t/1000);if(S&&!paused&&!S.over&&S.ready<=0&&mode!=='pad')kitchenSound(dt);if(S&&mode!=='tv'&&t-flagT>250){flagT=t;flagUI()}if(mode==='pad'){if(net&&doing()!==actWas){actWas=!actWas;tell()}if(S&&me>=0&&!paused){padStep(dt);render(t/1000)}}else if(S&&!paused){step(dt);if(!S.over)render(t/1000)}else if(!$('#menu').hidden&&menuAt==='title'){const[g,w,h]=fit($('#hero'));const o=S;S=null;scene(g,w,h,t/1000,true);S=o;
   if(demoS){S=demoS;g.save();g.translate(w*.5,h*.945);g.scale(h/262,h/262);cake(g,0,true);g.restore();S=o}}}
 let demoS=null;
 /* ---------- input ---------- */
@@ -1088,12 +1108,82 @@ const shut=()=>{const go=()=>{try{window.close()}catch(e){}};setTimeout(()=>{if(
 function askClose(){const on=!!S&&!S.over&&$('#menu').hidden&&mode!=='pad'&&phase==='play';askHeld=on&&!paused;if(askHeld)$('#pauseB').click();
  $('#askYes').textContent=mode==='pad'?'Leave':'Close game';$('#askMenu').hidden=mode==='pad'||!$('#menu').hidden;$('#askNo').textContent=on||mode==='pad'&&S?'Keep cooking':'Stay';$('#askP').textContent=mode==='tv'?'This is the big screen, so leaving ends the game for every phone.':mode==='pad'?'You will leave the kitchen. The others can keep cooking.':on?'This game will end.':'';$('#ask').hidden=false}
 function askMenu(){askHeld=false;$('#ask').hidden=true;if(!$('#versus').hidden)$('#vBack').click();if(mode==='solo'&&$('#join').hidden)toMenu();else leave()}
-document.querySelectorAll('.screen').forEach(e=>{if(['ask','closed','crop'].includes(e.id))return;const b=document.createElement('button');b.className='xb';b.textContent='✕';b.setAttribute('aria-label','Close');b.onclick=askClose;e.append(b)});$('#hudX').onclick=askClose;
+document.querySelectorAll('.screen').forEach(e=>{if(['ask','closed','crop','tut'].includes(e.id))return;const b=document.createElement('button');b.className='xb';b.textContent='✕';b.setAttribute('aria-label','Close');b.onclick=askClose;e.append(b)});$('#hudX').onclick=askClose;
 $('#askNo').onclick=()=>{$('#ask').hidden=true;if(askHeld)$('#resume').click();askHeld=false};$('#askMenu').onclick=askMenu;
 $('#askYes').onclick=()=>{askMenu();closed=true;if(ac)ac.suspend().catch(()=>{});$('#closedP').textContent=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches?'Everything is stopped. Go to your Home Screen to leave.':'Everything is stopped. You can close this tab.';$('#closed').hidden=false;shut()};
 $('#reopen').onclick=()=>{closed=false;$('#closed').hidden=true;audio()};
 document.querySelectorAll('#jTeam button').forEach((b,i)=>b.onclick=()=>{setTeam(i);beep(500,.06);tell();padUI()});$('#jSwap').onclick=()=>{const t=1-(myT<0?0:myT);setTeam(t);want=-1;hopAt=0;beep(500,.06);tell();if(last1&&last1.tm===1&&t===0&&homeC)hop(homeC);padUI()};
 $('#padH').onclick=()=>{const b=$('#padH');if(!S||paused||me<0||S.ready>0||b.disabled)return;b.disabled=true;cue('help');pop('Calling everyone!');setTimeout(()=>b.disabled=false,4000)};
+
+/* ---------- how to play ----------
+   Each page plays the real mini game with a scripted finger. While it draws, the demo's own kitchen is swapped in
+   and swapped back out again, and tutOn keeps it silent. */
+const TUT_LIE=!!HARD.mare,TUT={
+ en:{t:'How to play',back:'Back',next:'Next',end:'Got it',tip:'Tip: ',p:[
+  ['Mix',['Stir round and round','Swipe up to pass it to Oven'],'Go fast, but stay out of the red. Each splash costs 10 points.'],
+  ['Oven',['Slide the pan in and let go','Tap when the arrow is on green','Swipe up to pass it to Stack'],'The arrow speeds up on green. Wait too long and the cake catches fire!'],
+  ['Stack',['Slide left or right to stay between the lines'],'Drag down to drop it faster, but it wobbles more.'],
+  ['Knead',['Push the way the arrow points, then lift','Roll up and down until it is flat','Swipe up to pass it to Cut'],TUT_LIE?'In Nightmare and Impossible, a red arrow lies. Push the opposite way!':'A push the wrong way sets you back.'],
+  ['Cut',['Hold the red handle and follow the blue line','Swipe up to pass it to Glue'],'If you miss a bit, a red arrow shows you where.'],
+  ['Glue',['Rub every purple dot','Drag the 5 pieces onto the cake'],'Let go when the outline turns green. You can pick up a crooked piece again.'],
+  ['Pass it on',['Swipe up to send it to the next station','Or just tap it'],'You do this after Mix, Oven, Knead and Cut. Stack and Glue finish by themselves.'],
+  ['Change stations',['Tap a station name to run over there'],'Go where you see a number or a !. The number is the seconds left before food spoils. A station another player is using is taken.'],
+  ['Fire!',['Hold your finger on the flames, side to side','Drag the burnt cake into the trash'],'Flames grow back if you stop too soon.'],
+  ['Spoiled food',['Drag it into the trash'],'Food spoils when it waits too long, so pass it on quickly.'],
+  ['Dry fondant',['Tap the fondant to spray water on it'],'You can do this while your station is waiting.']]},
+ es:{t:'Cómo jugar',back:'Atrás',next:'Siguiente',end:'Entendido',tip:'Consejo: ',p:[
+  ['Mix (Mezclar)',['Bate en círculos','Desliza hacia arriba para pasarlo a Oven'],'Ve rápido, pero sin llegar al rojo. Cada salpicadura quita 10 puntos.'],
+  ['Oven (Hornear)',['Mete el molde y suéltalo','Toca cuando la flecha esté en verde','Desliza hacia arriba para pasarlo a Stack'],'La flecha se acelera en el verde. Si esperas demasiado, ¡el pastel se incendia!'],
+  ['Stack (Apilar)',['Desliza a los lados para quedar entre las líneas'],'Arrastra hacia abajo para que baje más rápido, pero se tambalea más.'],
+  ['Knead (Amasar)',['Empuja hacia la flecha y levanta el dedo','Pasa el rodillo hasta aplanarla','Desliza hacia arriba: va a Cut'],TUT_LIE?'En Nightmare e Impossible, la flecha roja miente. ¡Empuja al lado contrario!':'Si empujas al lado equivocado, pierdes avance.'],
+  ['Cut (Cortar)',['Sostén el mango rojo y sigue la línea azul','Desliza hacia arriba para pasarlo a Glue'],'Si te falta un pedazo, una flecha roja te lo señala.'],
+  ['Glue (Pegar)',['Frota todos los puntos morados','Arrastra las 5 piezas al pastel'],'Suelta cuando el contorno esté verde. Si queda chueca, puedes levantarla otra vez.'],
+  ['Pásalo',['Desliza hacia arriba para mandarlo a la siguiente estación','O solo tócalo'],'Se hace después de Mix, Oven, Knead y Cut. Stack y Glue terminan solos.'],
+  ['Cambia de estación',['Toca el nombre de una estación para correr hacia allá'],'Ve a donde veas un número o un !. El número son los segundos antes de que la comida se eche a perder. Si otro jugador usa una estación, está ocupada.'],
+  ['¡Fuego!',['Mantén el dedo sobre las llamas, de lado a lado','Arrastra el pastel quemado a la basura'],'Las llamas vuelven a crecer si paras antes de tiempo.'],
+  ['Comida echada a perder',['Arrástrala a la basura'],'La comida se echa a perder si espera demasiado, así que pásala rápido.'],
+  ['Fondant seco',['Toca el fondant para rociarle agua'],'Puedes hacerlo mientras tu estación está en espera.']]}};
+const TUT_I=['🥣','🔥','🏗️','💪','🔪','🖌️','👆','🏃','🚒','🗑️','💧'],TUT_C=['#e2632b','#d9487d','#0d6470','#2f66c4','#d59a0b','#8a3fa0','#1f5fc4','#2f9e57','#e0344f','#6b4a26','#2f8fb8'];
+let tutI=0,tutPh=0,tutDt=0,tut=null,tutL=/^es/i.test(navigator.language||'')?'es':'en';try{const s=localStorage.getItem('mkitchen_tut');if(TUT[s])tutL=s}catch(e){}
+/* the scripted finger: same calls, in the same order, as a real one */
+const fDown=()=>{ptr.d=true;ptr.sx=ptr.x;ptr.sy=ptr.y;ptr.g=G;if(G&&!(G.end>0)&&G.press)G.press()},fUp=()=>{if(G&&!(G.end>0)&&G.drop&&ptr.g===G)G.drop();ptr.d=false};
+function fMove(x,y){ptr.x=x;ptr.y=y;if(ptr.d&&G&&!(G.end>0)&&ptr.g===G&&G.move)G.move()}
+function*fTo(x,y,s){const a=ptr.x,b=ptr.y,g=G;let t=0;while(t<s){t+=tutDt;const k=Math.min(1,t/s),e=k*k*(3-2*k);fMove(lerp(a,x,e),lerp(b,y,e));yield;if(G!==g&&ptr.d){ptr.d=false;return}}}
+function*fWait(s){while(s>0){s-=tutDt;yield}}
+function*fPass(ph){tutPh=ph;yield*fWait(.45);yield*fTo(0,70,.45);fDown();yield*fWait(.15);yield*fTo(0,-75,.5);fUp();yield*fWait(.9)}
+function*fDrag(x,y,X,Y,s){yield*fTo(x,y,.32);fDown();yield*fWait(.08);yield*fTo(X,Y,s);yield*fWait(.12);fUp()}
+const tutJob=(r,t,more)=>{const j={r,t,id:1e6,at:0,dur:9,hum:0,...more};S.jobs[r]=j;return j};
+const SHOW=[
+ function*(){const g=G=mixG(tutJob(0,S.T[0]));me=0;yield*fTo(70,25,.6);fDown();let a=0,v=3;while(G===g){v=Math.min(11,v+tutDt*9);a+=v*tutDt;fMove(Math.cos(a)*70,25+Math.sin(a)*70);yield}ptr.d=false;yield*fPass(1)},
+ function*(){const g=G=ovenG(tutJob(5,S.T[0]));me=5;yield*fDrag(0,126,0,18,.8);tutPh=1;yield*fTo(60,60,.6);while(G===g&&!g.msg.startsWith('Now!'))yield;yield*fTo(20,20,.2);fDown();yield*fWait(.05);fUp();yield*fPass(2)},
+ function*(){me=1;S.T[0].base=S.T[1].base='stacked';const g=G=stackG(tutJob(1,S.T[2]));yield*fTo(0,80,.4);fDown();const x0=g.x;let q=0;while(G===g&&!(g.end>0)){q=lerp(q,clamp(-x0/1.15-g.x*.9,-120,120),1-Math.exp(-tutDt*7));fMove(q,80);yield}ptr.d=false;yield*fWait(1.3)},
+ function*(){me=4;const g=G=kneadG(tutJob(4,S.T[0]));while(G===g){const e=g.demo(1);yield*fTo(0,20,.2);fDown();yield*fTo(e[0],e[1],.32);fUp();yield*fWait(.05)}tutPh=1;const r=G;yield*fTo(0,-100,.4);fDown();for(let k=0;G===r&&k<30;k++)yield*fTo(0,k%2?-105:118,.6);ptr.d=false;yield*fPass(2)},
+ function*(){me=3;const t=S.T[0];t.clock=true;const g=G=cutG(tutJob(3,t)),D=hand,P=outline(t.shape).map(p=>[p[0]*102-62*D+90*D,p[1]*102+2+16]);yield*fTo(P[0][0],P[0][1],.6);fDown();let k=0;while(G===g&&k<NP*1.3){k+=tutDt*14;const i=Math.floor(k)%NP,n=(i+1)%NP,f=k%1;fMove(lerp(P[i][0],P[n][0],f),lerp(P[i][1],P[n][1],f));yield}ptr.d=false;yield*fPass(1)},
+ function*(){me=2;const t=S.T[0];t.base='stacked';t.clock=true;const g=G=glueG(tutJob(2,t));yield*fTo(-88,-28,.5);fDown();for(let r=0;r<4&&G===g;r++){yield*fTo(r%2?-88:88,-28+r*30,.6);if(G===g&&r<3)yield*fTo(r%2?-88:88,2+r*30,.15)}ptr.d=false;tutPh=1;yield*fWait(.3);
+  for(const i of[2,1,3,0,4])yield*fDrag(0,142,Math.sin((-1+2*(i+.5)/5)*1.5)*132,50,.6);yield*fWait(1.3)},
+ function*(){me=0;for(const tap of[0,1]){tutPh=tap;send(tutJob(0,S.T[tap]),.95,5,g=>pan(g,1,'#f0c877'));if(!tap)yield*fPass(0);else{yield*fWait(.5);yield*fTo(0,30,.5);fDown();yield*fWait(.12);fUp();yield*fWait(1)}}},
+ function*(){S.T[0].base='batter';at=ROLES.map(()=>-1);me=0;at[myP]=0;yield*fWait(1);for(const r of[5,1,3,0]){yield*fTo(TX(r),148,.6);ptr.d=true;yield*fWait(.12);me=r;at[myP]=r;yield*fWait(.15);ptr.d=false;yield*fWait(1.5)}},
+ function*(){me=5;const t=S.T[0];Object.assign(t,{base:'junk',js:5,jk:4});const g=G=trashG(tutJob(5,t,{trash:true}));yield*fWait(.6);yield*fTo(-85,5,.5);fDown();for(let k=0;G===g&&k<12;k++)yield*fTo(k%2?-85:85,5,1.2);ptr.d=false;tutPh=1;yield*fWait(.4);yield*fDrag(0,100,0,-35,.8);yield*fWait(1.1)},
+ function*(){me=5;const t=S.T[0];Object.assign(t,{base:'junk',js:5,jk:0});G=trashG(tutJob(5,t,{trash:true}));yield*fWait(.7);yield*fDrag(0,100,0,-35,.9);yield*fWait(1.2)},
+ function*(){me=3;for(const[i,f]of[[0,.32],[1,.5]])Object.assign(S.T[i],{fond:'sheet',clock:true,fresh:f});G=waiting();yield*fWait(.6);for(const x of[-56,56]){yield*fTo(x,16,.4);for(let k=0;k<9;k++){fDown();yield*fWait(.1);fUp();yield*fWait(.14)}}yield*fWait(1)}];
+const TX=r=>-150+60*POS[r];
+function tutStage(g,w,h,tm){g.fillStyle='#fff6e6';g.fillRect(0,0,w,h);const z=Math.min(w/360,h/350);
+ if(tutI===7){const b=62*z;scene(g,w,h-b,tm);g.save();g.translate(w/2,h/2);const y=h/2-b;g.fillStyle='#12306b';g.fillRect(-w/2,y,w,b);const f=w/360;ORDER.forEach(r=>{const x=TX(r)*f;box(g,x-28*f,y+7*z,56*f,b-14*z,10,r===me?'#ffd766':'#2d5cad');text(g,ROLES[r].tab,x,y+b/2+1,15*z,r===me?'#0e1f45':'#fff')});hand2(g,ptr.x*f,y+b*.55-(148-ptr.y)*z,ptr.d);g.restore();return}
+ g.save();g.translate(w/2,h/2-10*z);g.scale(z,z);if(G)G.draw(g,tm);if(G&&!(G.end>0))hand2(g,ptr.x,ptr.y,ptr.d);g.restore()}
+function tutStep(dt,tm){const c=$('#tutS'),[g,w,h]=fit(c);if(!w)return;tutDt=dt;const was=[S,G,me,at,lim,ptr],T0=taught.slice(),ph=tutPh;
+ try{lim='normal';if(!tut){at=ROLES.map((_,i)=>i);newGame();S.ready=0;G=null;ptr={d:false,x:110,y:150,px:0,py:0};tutPh=0;tut={run:SHOW[tutI]()}}else({S,G,me,at,ptr}=tut);
+  const end=tut.run.next().done;if(G){if(G.end>0){G.end-=dt;if(G.end<=0)G=null}else if(G.up)G.up(dt)}tutStage(g,w,h,tm);Object.assign(tut,{S,G,me,at,ptr});if(end)tut=null}
+ catch(e){console.warn(e);tut=null}finally{[S,G,me,at,lim,ptr]=was;T0.forEach((v,i)=>taught[i]=v)}if(tutPh!==ph)tutNow()}
+function tutNow(){document.querySelectorAll('#tutD li').forEach((x,i)=>x.classList.toggle('now',i===tutPh))}
+function tutUI(){const T=TUT[tutL],p=T.p[tutI],last=tutI===T.p.length-1,D=$('#tutD');$('#tut').lang=tutL;$('#tutT').textContent=T.t;$('#tutS').setAttribute('aria-label',p[0]+': '+p[1].join('. '));D.style.setProperty('--c',TUT_C[tutI]);D.querySelector('h2').textContent=p[0];
+ const o=D.querySelector('ol'),q=D.querySelector('p'),b=document.createElement('strong');o.textContent='';p[1].forEach((s,i)=>{const x=document.createElement('li');x.textContent=(p[1].length>1?i+1+'. ':'')+s;o.append(x)});b.textContent=T.tip;q.textContent='';q.append(b,p[2]);tutNow();
+ $('#tutP').textContent=T.back;$('#tutP').disabled=!tutI;$('#tutX').textContent=last?T.end:T.next;
+ const n=$('#tutN');n.textContent='';T.p.forEach((x,i)=>{const e=document.createElement('button');e.textContent=TUT_I[i];e.setAttribute('aria-label',x[0]);e.setAttribute('aria-pressed',i===tutI);e.className=i===tutI?'on':'';e.onclick=()=>tutGo(i);n.append(e)});
+ document.querySelectorAll('#tutL button').forEach(x=>{const on=x.dataset.l===tutL;x.className=on?'on':'';x.setAttribute('aria-pressed',on)})}
+function tutGo(i){tutI=i;tutPh=0;tut=null;tutUI()}
+function tutShut(){tutOn=false;tut=null;$('#tut').hidden=true;me=myP;tabsUI();$('#tutB').focus()}
+$('#tutB').onclick=()=>{tutOn=true;$('#tut').hidden=false;$('#tut').scrollTop=0;tutGo(0)};$('#tutC').onclick=tutShut;$('#tutP').onclick=()=>tutGo(Math.max(0,tutI-1));$('#tutX').onclick=()=>tutI<SHOW.length-1?tutGo(tutI+1):tutShut();
+document.querySelectorAll('#tutL button').forEach(x=>x.onclick=()=>{tutL=x.dataset.l;try{localStorage.setItem('mkitchen_tut',tutL)}catch(e){}tutUI()});
 
 newGame();S.orders.length=1;demoS=S;S=null;cooksUI();if(chefs.is3D)chefs.ready.then(()=>{if(mode==='solo'&&!$('#menu').hidden)cooksUI();uiK='';if(mode==='tv')seatsUI()});requestAnimationFrame(loop);
 /* the bar fills while the bakers and lettering arrive; a slow network never holds the game back for long */
@@ -1101,46 +1191,5 @@ newGame();S.orders.length=1;demoS=S;S=null;cooksUI();if(chefs.is3D)chefs.ready.t
  Promise.race([Promise.allSettled([chefs.is3D?chefs.ready:0,fonts,wait(900)]),wait(8000)]).then(()=>{$('#load').className='lil full';return wait(350)}).then(()=>{$('#load').hidden=true;$('#startB').hidden=$('#tutB').hidden=false})}
 {const get=k=>{try{return(new URLSearchParams(location.search).get(k)||'').toUpperCase().replace(/[^A-Z]/g,'')}catch(e){return''}},c=get('code'),d=get('red');if(c.length===4)joinScreen(c);else if(d.length===4)vsScreen(d)}
 window.__k={hard,folk,get vs(){return vs},rivalUp,get lod(){return lod},working,doing,crew,seats,get chefs(){return chefs},K,crisis,cues,beat,limit,left,rush,find,needs,get S(){return S},get at(){return at},get G(){return G},get me(){return me},get mode(){return mode},get net(){return net},get doneId(){return doneId},finish,set me(v){me=v},step,newGame,view,setPaused(v){paused=v}};
-}
-</script><style>
-#tut .c{width:100%;background:var(--cream);color:var(--ink);border-radius:18px;padding:12px 16px;border-left:10px solid var(--c)}
-#tut .c h2{margin:0 0 4px;font-size:24px;line-height:1.15}
-#tut .c p{margin:0 0 6px;color:inherit;text-align:left;max-width:none}
-#tut .c p:last-child{margin:0}
-</style>
-<div id="tut" class="screen" role="dialog" aria-labelledby="tutT" hidden><div class="in">
-  <h1 id="tutT"></h1>
-  <div class="seg" id="tutL" role="group" aria-label="Language / Idioma"><button data-l="en" lang="en">English</button><button data-l="es" lang="es">Español</button></div>
-  <p id="tutI"></p>
-  <div id="tutC" style="display:grid;gap:10px;width:100%"></div>
-  <button class="big" id="tutX"></button>
-</div></div>
-<script>
-{
-const q=s=>document.querySelector(s),COL=['#e2632b','#d9487d','#0d6470','#2f66c4','#d59a0b','#8a3fa0','#e0344f'];
-const TXT={
- en:{t:'How to play',x:'Got it',tip:'Tip: ',i:'You have 3, 5 or 7 minutes to build four-layer wedding cakes. Each finished cake earns 100 bonus points.',c:[
-  ['🥣 Mix','Move your finger in circles to stir the batter.','Go fast, but stay out of the red. Each splash costs 10 points.'],
-  ['🔥 Oven','Slide the pan up into the oven and let go. Tap when the arrow is on green.','The arrow speeds up once it reaches green. Wait too long and the cake catches fire!'],
-  ['🏗️ Stack','Slide left or right to keep the layer between the dashed lines as it comes down.','Drag your finger down to drop it faster, but it wobbles more.'],
-  ['💪 Knead','Push the dough the way the arrow points, then lift. When it is soft, roll it up and down until it is flat.','A push the wrong way sets you back. In Nightmare and Impossible, a red arrow lies: push the opposite way!'],
-  ['🔪 Cut','Hold the red handle and cut all the way around the blue line.','If you miss a bit, a red arrow shows you where.'],
-  ['🖌️ Glue','Rub glue on every purple dot. Then drag the 5 pieces onto their outlines.','Let go when the outline turns green. You can pick up a crooked piece and try again.'],
-  ['🚨 Emergencies','Fire: hold your finger on the flames and move side to side. Spoiled food: drag it into the trash. Drying fondant: use it soon, or tap it to spray water if your station is waiting.','A number on a station is the seconds left before food spoils there. Go and help!']]},
- es:{t:'Cómo jugar',x:'Entendido',tip:'Consejo: ',i:'Tienen 3, 5 o 7 minutos para armar pasteles de boda de cuatro pisos. Cada pastel terminado da 100 puntos extra.',c:[
-  ['🥣 Mix (Mezclar)','Mueve el dedo en círculos para batir la mezcla.','Ve rápido, pero sin llegar al rojo. Cada salpicadura quita 10 puntos.'],
-  ['🔥 Oven (Hornear)','Desliza el molde hacia arriba y suéltalo dentro del horno. Toca cuando la flecha esté en verde.','La flecha se acelera al llegar al verde. Si esperas demasiado, ¡el pastel se incendia!'],
-  ['🏗️ Stack (Apilar)','Desliza a la izquierda o a la derecha para mantener el piso entre las líneas punteadas mientras baja.','Arrastra el dedo hacia abajo para que baje más rápido, pero se tambalea más.'],
-  ['💪 Knead (Amasar)','Empuja la masa hacia donde apunta la flecha y levanta el dedo. Cuando esté suave, pasa el rodillo de arriba a abajo hasta aplanarla.','Si empujas al lado equivocado, pierdes avance. En Nightmare e Impossible, la flecha roja miente: ¡empuja al lado contrario!'],
-  ['🔪 Cut (Cortar)','Sostén el mango rojo y corta por toda la línea azul.','Si te falta un pedazo, una flecha roja te lo señala.'],
-  ['🖌️ Glue (Pegar)','Frota todos los puntos morados con pegamento. Luego arrastra las 5 piezas a sus contornos.','Suelta la pieza cuando el contorno esté verde. Si queda chueca, puedes levantarla otra vez.'],
-  ['🚨 Emergencias','Fuego: mantén el dedo sobre las llamas y muévelo de lado a lado. Comida echada a perder: arrástrala a la basura. Fondant secándose: úsalo pronto, o tócalo para rociarle agua si tu estación está en espera.','El número en una estación son los segundos que quedan antes de que la comida se eche a perder. ¡Ve a ayudar!']]}};
-let l=/^es/i.test(navigator.language||'')?'es':'en';try{const s=localStorage.getItem('mkitchen_tut');if(s==='en'||s==='es')l=s}catch(e){}
-function draw(){const T=TXT[l],b=q('#tutC');q('#tut').lang=l;q('#tutT').textContent=T.t;q('#tutI').textContent=T.i;q('#tutX').textContent=T.x;b.textContent='';
- T.c.forEach((c,i)=>{const d=document.createElement('div'),h=document.createElement('h2'),p=document.createElement('p'),z=document.createElement('p'),s=document.createElement('strong');d.className='c';d.style.setProperty('--c',COL[i]);h.textContent=c[0];p.textContent=c[1];s.textContent=T.tip;z.append(s,c[2]);d.append(h,p,z);b.append(d)});
- document.querySelectorAll('#tutL button').forEach(x=>{const on=x.dataset.l===l;x.className=on?'on':'';x.setAttribute('aria-pressed',on)})}
-document.querySelectorAll('#tutL button').forEach(x=>x.onclick=()=>{l=x.dataset.l;try{localStorage.setItem('mkitchen_tut',l)}catch(e){}draw()});
-q('#tutB').onclick=()=>{draw();q('#tut').hidden=false;q('#tut').scrollTop=0};
-q('#tutX').onclick=()=>{q('#tut').hidden=true;q('#tutB').focus()};
 }
 </script></body></html>
