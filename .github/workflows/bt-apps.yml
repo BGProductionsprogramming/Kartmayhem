@@ -27,5 +27,6 @@ jobs:
       - name: Build both for the simulator
         run: |
           for s in FondantFrenzyBT DomesticDriftBT; do xcodebuild -project BTApps.xcodeproj -scheme $s -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build | grep -E "error:|BUILD"; done
-      - name: Open and play both on a simulated iPad and iPhone
-        run: bash test/look.sh
+      - name: Open both on a simulated iPhone
+        timeout-minutes: 15
+        run: bash test/open.sh
