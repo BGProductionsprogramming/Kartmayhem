@@ -6,14 +6,15 @@ permissions: {contents: read}
 concurrency: {group: bt-upload}
 jobs:
   upload:
-    runs-on: macos-15-intel
+    runs-on: xcode-27
     timeout-minutes: 45
     defaults: {run: {working-directory: bt-apps}}
     steps:
       - uses: actions/checkout@v4
-      - name: Use the newest Xcode 26
+      - name: Use the newest released Xcode 27 (no betas or release candidates)
         run: |
-          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); echo "$X"; sudo xcode-select -s "$X"; xcodebuild -version
+          X=$(for a in /Applications/Xcode_27*.app; do realpath "$a"; done | grep -viE 'beta|candidate' | sort -Vu | tail -1); echo "$X"; sudo xcode-select -s "$X"; xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version | tee /dev/stderr | grep -q '^27'
       - name: Get XcodeGen
         run: |
           curl -fsSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q /tmp/x.zip -d /tmp

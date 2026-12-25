@@ -6,17 +6,24 @@ import UniformTypeIdentifiers
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
-    var window: UIWindow?
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Sound plays even with the ring/silent switch on silent, like any game or video app.
         try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
         application.isIdleTimerDisabled = true   // the screen never sleeps while the game is open
-        let w = UIWindow(frame: UIScreen.main.bounds)
+        return true
+    }
+}
+
+/// Owns the game's one window. Apps built with the iOS 27 SDK do not open without a scene delegate (named in project.yml).
+final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        guard let scene = scene as? UIWindowScene else { return }
+        let w = UIWindow(windowScene: scene)
         w.rootViewController = GameController()
         w.makeKeyAndVisible()
         window = w
-        return true
     }
 }
 
