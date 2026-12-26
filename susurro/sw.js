@@ -2,7 +2,7 @@
 // sent with special headers, which GitHub's site can't send, so this adds them. And it keeps a copy
 // of the app on the phone, so Susurro opens without internet.
 const SAVED = 'susurro-app';
-const FILES = ['./', 'app.js', 'ears.js', 'translate.js', 'logic.js', 'pieces.js', 'capture.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
+const FILES = ['./', 'app.js', 'ears.js', 'translate.js', 'english.js', 'logic.js', 'pieces.js', 'capture.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
   'engine/mt/model.1', 'engine/mt/model.2', 'engine/mt/model.3', 'engine/mt/model.4', 'engine/mt/vocab.spm',
   'engine/sus.js', 'engine/sus.wasm', 'engine/sus.worker.js', 'engine/one.js', 'engine/one.wasm', 'engine/vad.bin', 'engine/voice.bin'];
 

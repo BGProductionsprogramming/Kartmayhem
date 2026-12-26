@@ -4,7 +4,8 @@ A web app that listens for Spanish, ignores English, and speaks the translation,
 
 - `app.js`: the screen, microphone, voices and pass-through
 - `ears.js`: a worker that only listens and detects speech, so nothing is missed during translation
-- `translate.js`: a second worker for the language check, the translation and telling people apart
+- `translate.js`: a second worker that checks the language, writes down the Spanish and tells people apart
+- `english.js`: a third worker that turns each finished sentence into English while the next is being written down
 - `pieces.js`: splits text into the word pieces the translation model uses
 - `logic.js`: when to translate, language choice, grouping voices, choosing English voices
 - `capture.js`: turns microphone sound into 16 kHz frames

@@ -1,9 +1,7 @@
-// The translator. It takes one stretch of sound at a time from ears.js, which keeps listening
-// meanwhile. Whisper writes down the Spanish, then Mozilla's translation model, the one inside
-// Firefox, turns whole sentences into English. Doing it in two steps gives far better grammar than
-// letting Whisper translate. Both run in one small engine, because Safari closes heavy pages.
-import { People, Sentences, pickLanguage, pitch, clean, plain, finished, RATE } from './logic.js';
-import { Pieces } from './pieces.js';
+// The writer. It takes one stretch of sound at a time from ears.js and writes down the Spanish with
+// Whisper. Each finished sentence goes to english.js, so this one is already working on the next
+// sentence while the last is being translated.
+import { People, Sentences, pickLanguage, pitch, clean, ready, unstuck, gap, fresh, RATE } from './logic.js';
 
 const FROM = 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/';
 const MODELS = {
@@ -12,17 +10,16 @@ const MODELS = {
 };
 
 let engine, pace = 0, threads = 1, room = 0, roomFor = 0, printAt = 0;
-let pieces, idsAt = 0;
-let ears, people = new People(), sentences = new Sentences(), speaker = {}, waiting, options = {};
+let ears, english, people = new People(), sentences = new Sentences(), speaker = {}, said = '', waiting, options = {};
 
 onmessage = ({ data, ports }) => {
   if (data.type === 'load') {
-    ears = ports[0];
+    [ears, english] = ports;
     ears.onmessage = ({ data: job }) => work(job);
     load(data).catch(e => postMessage({ type: 'error', text: say(e) }));
   }
   if (data.type === 'options') Object.assign(options, data.options);
-  if (data.type === 'reset') { people = new People(); sentences = new Sentences(); clearTimeout(waiting); }
+  if (data.type === 'reset') { people = new People(); sentences = new Sentences(); said = ''; clearTimeout(waiting); }
 };
 
 const say = e => String(e?.message || e);
@@ -70,7 +67,6 @@ async function load({ quality, options: o }) {
 
   pace = best;
   ears.postMessage({ pace: best / 1000 });
-  await loadEnglish();
 
   try {
     const data = new Uint8Array(await (await fetch('./engine/voice.bin')).arrayBuffer());
@@ -83,33 +79,6 @@ async function load({ quality, options: o }) {
 
   postMessage({ type: 'ready', quality, threads, several, listen: Math.round(best),
     memory: Math.round(engine.HEAPU8.length / 1e6) });
-}
-
-/** The Spanish to English model comes with the app, in parts that go straight into place. */
-async function loadEnglish() {
-  const get = async f => {
-    const answer = await fetch('./engine/mt/' + f);
-    if (!answer.ok) throw new Error('Part of the translator didn’t download. Check your connection and try again.');
-    return new Uint8Array(await answer.arrayBuffer());
-  };
-  const size = 31561787, p = engine._malloc(size + 16);
-  let at = 0;
-  for (const n of [1, 2, 3, 4]) {
-    const part = await get('model.' + n);
-    engine.HEAPU8.set(part, p + at);
-    at += part.length;
-  }
-  if (at !== size || engine._sus_mt_open(p, size)) throw new Error('The English model is damaged. Reload the page to get it again.');
-  pieces = new Pieces(await get('vocab.spm'));
-  idsAt = engine._malloc(4096);
-  english('Hola.');
-}
-
-function english(spanish) {
-  const ids = pieces.encode(plain(spanish)).slice(0, 400);
-  engine.HEAP32.set(ids, idsAt >> 2);
-  const n = engine._sus_mt(idsAt, ids.length, idsAt, 1000, 4);
-  return pieces.decode(Array.from(engine.HEAP32.subarray(idsAt >> 2, (idsAt >> 2) + n)));
 }
 
 /** Opens the model in the phone's storage, downloading it first if it isn't all there. */
@@ -199,15 +168,14 @@ function put(audio) {
 }
 
 /** Always answers, even after an error, so the ears can send the next stretch. */
-function work({ kind, audio, session, at }) {
+function work({ kind, audio, session, at, hush }) {
   let used = 0;
-  try { used = interpret(kind, audio, session, at); } catch (e) { postMessage({ type: 'problem', text: say(e) }); }
+  try { used = interpret(kind, audio, session, at, hush); } catch (e) { postMessage({ type: 'problem', text: say(e) }); }
   ears.postMessage({ session, used });
 }
 
 /** Translates what it can and returns how many seconds of the sound are dealt with. */
-function interpret(kind, audio, session, at) {
-  if (kind === 'peek' && pace > 1000) return 0;        // on a slower phone, save the effort for translating
+function interpret(kind, audio, session, at, hush) {
   const seconds = audio.length / RATE, began = performance.now();
   const window = engine._sus_listen(put(audio), audio.length, threads);
   if (window < 0) throw new Error('listening failed ' + window);
@@ -221,38 +189,43 @@ function interpret(kind, audio, session, at) {
     return language === 'en' ? Math.max(0, seconds - 1.5) : 0;
   }
 
-  const lines = engine.UTF8ToString(engine._sus_write(window, Math.min(200, 24 + Math.round(seconds * 10)), threads))
+  let words = engine.UTF8ToString(engine._sus_write(window, Math.min(200, 24 + Math.round(seconds * 10)), threads))
     .split('\n').filter(Boolean).map(l => { const [end, sure, ...text] = l.split('\t'); return { end: +end, sure: +sure, text: text.join('') }; });
-  let text, used = seconds;
+  words = unstuck(words);
+  let used = seconds, clause = false;
   if (kind === 'draft') {
-    ({ text, used } = finished(lines, seconds));
-    if (!used) return 0;                               // no whole sentence yet, so keep listening
-  } else {
-    // A guess this unsure is mumbling or noise, and would come out as nonsense.
-    text = lines.filter(l => l.sure > 0.4).map(l => l.text).join('');
+    const r = ready(words, seconds, hush);
+    if (!r.count) return 0;                            // no whole sentence yet, so keep listening
+    clause = r.clause;
+    if (r.count < words.length) used = gap(audio, words[r.count - 1].end, words[r.count].end);
+    words = words.slice(0, r.count);
   }
-  text = clean(text);
+  // A guess this unsure is mumbling or noise, and would come out as nonsense.
+  const sure = words.length ? Math.exp(words.reduce((s, w) => s + Math.log(w.sure + 1e-6), 0) / words.length) : 0;
+  let text = sure > 0.4 ? clean(words.map(w => w.text).join('')) : '';
+  if (text) text = fresh(text, said);
   if (!text) return used;
+  said = text;
 
   const own = audio.subarray(0, Math.round(used * RATE));
-  speaker = { person: identify(own), hz: pitch(own) };
+  const hz = pitch(own);
+  speaker = { person: identify(own, hz), hz };
   clearTimeout(waiting);
-  const about = { kind, session, chances, sure: Math.min(...lines.map(l => l.sure)), wait: Date.now() - at };
-  tell(sentences.add(text, kind === 'cut'), about, began);
+  const about = { kind, session, chances, sure, wait: Date.now() - at };
+  tell(sentences.add(text, kind === 'cut', clause), about, began);
   // Someone trailing off gets a moment to go on before their half sentence is translated.
-  if (sentences.held) waiting = setTimeout(() => tell([sentences.flush()], about, performance.now()), 1500);
+  if (sentences.held) waiting = setTimeout(() => tell([sentences.flush()], about, performance.now()), 900);
   return used;
 }
 
+/** Hands the Spanish to english.js and gets straight back to listening. */
 function tell(spanish, about, began) {
-  if (!spanish.length) return;
-  const text = spanish.map(english).filter(Boolean).join(' ');
-  if (text) postMessage({ type: 'line', text, spanish: spanish.join(' '), ...speaker, ...about, took: Math.round(performance.now() - began) });
+  if (spanish.length) english.postMessage({ spanish, ...speaker, ...about, sent: Date.now(), took: Math.round(performance.now() - began) });
 }
 
-function identify(audio) {
+function identify(audio, hz) {
   if (!printAt) return people.last;
   const seconds = engine._sus_voice(put(audio), audio.length, printAt);
   if (!seconds) return people.last;
-  return people.who(engine.HEAPF32.slice(printAt >> 2, (printAt >> 2) + 256), seconds);
+  return people.who(engine.HEAPF32.slice(printAt >> 2, (printAt >> 2) + 256), seconds, hz);
 }

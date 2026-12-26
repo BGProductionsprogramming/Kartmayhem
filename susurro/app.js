@@ -27,7 +27,7 @@ if (store.get('busy', false)) {
 }
 try { localStorage.removeItem('susurro.loading'); caches?.delete('transformers-cache'); } catch { /* nothing left over */ }   // the old, heavy version
 
-let worker, ears, session = 0, ready = false, on = false, starting = false;
+let worker, ears, english, session = 0, ready = false, on = false, starting = false;
 let audio, stream, source, gain, capture, lock;
 let hearing = 'other', speaking = 0, hearingTimer;
 const about = { engine: 'not started', mic: 'not started', seen: [] };
@@ -70,14 +70,16 @@ function line(text, person, spanish) {
 function load() {
   return new Promise((resolve, reject) => {
     if (ready) return resolve();
-    worker?.terminate(); ears?.terminate();
+    worker?.terminate(); ears?.terminate(); english?.terminate();
     busy(true);
     $('bar').hidden = false;
     status('Getting ready');
-    // Two workers, two processor cores: one listens the whole time while the other translates.
+    // Three workers, side by side: one always listens, one writes down the next sentence in Spanish,
+    // and one turns the sentence before it into English.
     worker = new Worker('translate.js', { type: 'module' });
     ears = new Worker('ears.js', { type: 'module' });
-    const waiting = new Set([worker, ears]);
+    english = new Worker('english.js', { type: 'module' });
+    const waiting = new Set([worker, ears, english]);
     const loaded = who => {
       waiting.delete(who);
       if (waiting.size) return;
@@ -89,7 +91,7 @@ function load() {
     };
     const fail = text => {
       busy(false); $('bar').hidden = true;
-      worker?.terminate(); ears?.terminate(); worker = ears = null;
+      worker?.terminate(); ears?.terminate(); english?.terminate(); worker = ears = english = null;
       reject(new Error(text));
     };
     ears.onmessage = ({ data: d }) => {
@@ -98,7 +100,19 @@ function load() {
       if (d.type === 'behind') tell('Falling behind, so a sentence was skipped. Try Faster in Settings.');
       if (d.type === 'problem') console.warn(d.text);
     };
-    ears.onerror = worker.onerror = e => ready ? tell(e.message || 'Something went wrong in the background.') : fail(e.message || 'The translator couldn’t load. Check your connection and try again.');
+    english.onmessage = ({ data: d }) => {
+      if (d.type === 'ready') loaded(english);
+      if (d.type === 'error') fail(d.text);
+      if (d.type === 'problem') console.warn(d.text);
+      if (!on || d.session !== session) return;
+      if (d.type === 'line') {
+        hear('es');
+        if (d.hz) pitchOf[d.person] ??= d.hz;
+        line(d.text, d.person, d.spanish);
+        say(d.text, d.person);
+      }
+    };
+    ears.onerror = worker.onerror = english.onerror = e => ready ? tell(e.message || 'Something went wrong in the background.') : fail(e.message || 'The translator couldn’t load. Check your connection and try again.');
     worker.onmessage = ({ data: d }) => {
       if (d.type === 'progress') {
         $('bar').firstElementChild.style.width = 100 * d.loaded / d.total + '%';
@@ -111,7 +125,7 @@ function load() {
           save('quality', 'fast');
           $('quality').value = 'fast';
           tell('The better model is too slow on this phone, so Susurro is using the faster one.');
-          worker.terminate(); ears.terminate(); worker = ears = null;
+          worker.terminate(); ears.terminate(); english.terminate(); worker = ears = english = null;
           return load().then(resolve, reject);
         }
         about.engine = `${d.quality === 'best' ? 'Better' : 'Faster'} model, ${d.threads} cores, ${(d.listen / 1000).toFixed(1)} s to hear 5 s, ${d.memory} MB`;
@@ -122,15 +136,10 @@ function load() {
       if (d.type === 'problem') console.warn(d.text);
       if (!on || d.session !== session) return;
       if (d.type === 'hearing') hear(d.language);
-      if (d.type === 'line') {
-        hear('es');
-        if (d.hz) pitchOf[d.person] ??= d.hz;
-        line(d.text, d.person, d.spanish);
-        say(d.text, d.person);
-      }
     };
-    const link = new MessageChannel();     // sound goes straight from one to the other
-    worker.postMessage({ type: 'load', quality: set.quality, options: { bias: set.bias } }, [link.port1]);
+    const link = new MessageChannel(), next = new MessageChannel();     // each hands its work straight to the next
+    worker.postMessage({ type: 'load', quality: set.quality, options: { bias: set.bias } }, [link.port1, next.port1]);
+    english.postMessage({ type: 'load' }, [next.port2]);
     ears.postMessage({ type: 'load', pause: set.pause }, [link.port2]);
   });
 }

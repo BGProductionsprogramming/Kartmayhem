@@ -11,8 +11,8 @@ export const FRAME = 512;            // 32 ms, the size the speech detector expe
  * translator speaks the sentences that are already complete and says how much sound they used.
  */
 export class Listener {
-  constructor({ pause = 0.6, draft = 3.5, again = 1.2, limit = 10, backlog = 45 } = {}) {
-    Object.assign(this, { pause, draft, again, limit, backlog });
+  constructor({ pause = 0.6, draft = 1.8, again = 0.5, limit = 9, backlog = 45 } = {}) {
+    Object.assign(this, { pause, draft, again, limit, backlog, glimpse: true });
     this.before = [];        // the last few quiet frames, so first syllables aren't clipped
     this.parts = [];         // stretches waiting, oldest first; only the last can still be growing
     this.job = null;
@@ -21,9 +21,9 @@ export class Listener {
 
   /** Slower phones get longer stretches, so translating keeps up with talking. */
   suit(pace) {
-    this.draft = Math.max(3.5, 1.5 + pace * 2);
-    this.again = Math.max(1.2, pace);
-    this.limit = Math.max(10, this.draft + 5);
+    this.draft = Math.max(1.8, 0.8 + pace);
+    this.again = Math.max(0.5, pace * 0.5);
+    this.glimpse = pace < 0.5;             // only a fast phone has time to name the language early
   }
 
   get growing() { const p = this.parts.at(-1); return p && !p.ended ? p : null; }
@@ -35,11 +35,12 @@ export class Listener {
       this.before.push(frame);
       if (this.before.length > 10) this.before.shift();
       if (speech < 0.5) return;
-      this.parts.push(p = { frames: this.before, quiet: 0, ended: false, tried: 0, peeked: false });
+      this.parts.push(p = { frames: this.before, quiet: 0, ended: false, tried: 0, peeked: false, hushed: false });
       this.before = [];
     } else {
       p.frames.push(frame);
       p.quiet = speech < 0.35 ? p.quiet + 1 : 0;
+      if (!p.quiet) p.hushed = false;
       if (secs(p.quiet) >= this.pause) p.ended = true;
     }
     this.tidy();
@@ -59,16 +60,20 @@ export class Listener {
     const part = this.parts[0];
     if (this.job || !part) return null;
     const length = secs(part.frames.length);
+    // A breath is often the end of a sentence: look right away instead of waiting for a full pause.
+    const hush = !part.ended && !part.hushed && secs(part.quiet) >= 0.22 && voiced(part.frames) >= 0.5;
     let kind = null, count = part.frames.length;
     if (part.ended) kind = part.cut ? 'cut' : 'final';
+    else if (hush) kind = 'draft';
     else if (length >= this.draft && length >= part.tried + this.again) kind = 'draft';
-    else if (!part.peeked && length >= 1.3) kind = 'peek';    // just names the language, early
+    else if (this.glimpse && !part.peeked && length >= 1.3) kind = 'peek';    // just names the language, early
     if (!kind) return null;
     if (kind !== 'peek' && length > 24) { count = Math.floor(24 * RATE / FRAME); kind = 'draft'; }
     part.peeked = true;
+    if (hush) part.hushed = true;
     if (kind === 'draft') part.tried = length;
     this.job = { part, kind, count };
-    return { kind, audio: join(part.frames.slice(0, count).map(f => f.sound)) };
+    return { kind, hush, audio: join(part.frames.slice(0, count).map(f => f.sound)) };
   }
 
   /** The translator is finished with its job and used up this many seconds of it. */
@@ -107,17 +112,59 @@ const secs = frames => frames * FRAME / RATE;
 const voiced = frames => secs(frames.filter(f => f.speech >= 0.5).length);
 const loudness = x => { let s = 0; for (const v of x) s += v * v; return Math.sqrt(s / x.length); };
 
+const ENDS = /(?:[?!]|[^.]\.|…)["”»]?$/, TITLE = /^(?:Sr|Sra|Srta|Dr|Dra|Ud|Uds|Lic|Ing|etc)\.$/i;
+
 /**
- * Keeps the sentences that are certainly over: they end in punctuation, and there is more sound
- * after them. Takes timed pieces and returns their text and where they end.
+ * Finds what can be translated while the person is still talking. A sentence is over once it ends in
+ * punctuation and more words follow, or when they have gone quiet (`hush`). A sentence that runs on
+ * is released at a comma instead. Returns how many words are ready, and whether it's only a clause.
  */
-export function finished(pieces, length) {
-  let text = '', result = { text: '', used: 0 };
-  for (const p of pieces) {
-    text += p.text;
-    if (/[.?!…]["”’)]*\s*$/.test(text) && p.end > 0.4 && p.end <= length - 0.5) result = { text, used: p.end };
+export function ready(words, seconds, hush) {
+  const last = words.length - 1;
+  for (let i = last; i >= 0; i--) {
+    const w = words[i].text.trim();
+    if (!ENDS.test(w) || TITLE.test(w) || /\.\.\.$|…$/.test(w)) continue;
+    if (last - i >= 2 || (last > i && words[last].end - words[i].end > 0.6) || (hush && i === last)) return { count: i + 1, clause: false };
   }
-  return result;
+  if (seconds >= 6) {
+    for (let i = last - 2; i >= 5; i--) if (/[,;:]$/.test(words[i].text.trim())) return { count: i + 1, clause: true };
+  }
+  return { count: 0, clause: false };
+}
+
+/** Whisper sometimes gets stuck and says a stretch again. Keeps what came before the repeat. */
+export function unstuck(words) {
+  const norm = words.map(w => w.text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''));
+  const seen = new Set();
+  for (let i = 0; i + 4 < norm.length; i++) {
+    const run = norm.slice(i, i + 5).join(' ');
+    if (seen.has(run)) return words.slice(0, i);
+    seen.add(run);
+  }
+  return words;
+}
+
+/** The quietest instant near the end of a word, so the next word isn't clipped. In seconds. */
+export function gap(audio, end, next) {
+  const step = 160, from = Math.max(0, Math.round((end - 0.12) * RATE)), to = Math.min(audio.length - step * 2, Math.round((end + Math.min(0.25, Math.max(0.05, (next - end) * 0.4))) * RATE));
+  let best = Math.round(end * RATE), low = Infinity;
+  for (let i = from; i <= to; i += step) {
+    let e = 0;
+    for (let k = i; k < i + step * 2; k++) e += audio[k] * audio[k];
+    if (e < low) { low = e; best = i + step; }
+  }
+  return best / RATE;
+}
+
+/** Drops words at the start that were already said, when a cut lands a little early. */
+export function fresh(text, before) {
+  const norm = x => x.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const now = text.trim().split(/\s+/), old = before.trim().split(/\s+/).map(norm);
+  for (let n = Math.min(3, now.length, old.length); n > 0; n--) {
+    const same = now.slice(0, n).map(norm);
+    if (same.join(' ') === old.slice(-n).join(' ') && same.join('').length > 2) return now.slice(n).join(' ');
+  }
+  return text;
 }
 
 export function join(parts) {
@@ -138,28 +185,31 @@ export function pickLanguage({ es, en }, bias = 0) {
 
 /** Groups voice prints by similarity. The first voice is person 0, the next new one person 1... */
 export class People {
-  constructor({ same = 0.75, most = 8 } = {}) {
+  constructor({ same = 0.76, most = 8 } = {}) {
     this.same = same;
     this.most = most;
     this.known = [];
     this.last = 0;
   }
 
-  who(print, seconds) {
+  /** `hz` is how high the voice is, which helps when two voice prints look alike. */
+  who(print, seconds, hz = 0) {
     const v = unit(print);
     let best = -1, score = -1;
     this.known.forEach((p, i) => {
-      const s = dot(v, unit(p.sum));
+      const apart = hz && p.hz ? Math.abs(12 * Math.log2(hz / p.hz)) : 0;      // in piano keys
+      const s = dot(v, unit(p.sum)) - Math.min(0.12, Math.max(0, apart - 2.5) * 0.04);
       if (s > score) { score = s; best = i; }
     });
     // A short clip makes a poor voice print, so it never introduces a new person.
     const isNew = !this.known.length || (score < this.same && seconds >= 1.2 && this.known.length < this.most);
     if (isNew) {
-      this.known.push({ sum: Float32Array.from(v) });
+      this.known.push({ sum: Float32Array.from(v), hz });
       best = this.known.length - 1;
     } else if (score >= this.same) {
       const sum = this.known[best].sum;
       for (let i = 0; i < sum.length; i++) sum[i] += v[i];
+      if (hz) this.known[best].hz = this.known[best].hz ? this.known[best].hz * 0.8 + hz * 0.2 : hz;
     }
     return this.last = best;
   }
@@ -213,21 +263,21 @@ export class Sentences {
   constructor() { this.held = ''; }
 
   /** `open` means the speaker was cut off in the middle, so a full stop there means nothing. */
-  add(text, open) {
+  add(text, open, clause) {
     if (open) text = text.replace(/[.…]+\s*$/, '');
     if (this.held) text = text.replace(/^[¿¡]?\p{Lu}(?=\p{Ll}* )/u, c => /^\p{Lu}/u.test(c) && !/[.?!]$/.test(this.held) ? c.toLowerCase() : c);
-    const all = (this.held + ' ' + text).trim(), ready = [];
+    const all = (this.held + ' ' + text).trim(), done = [];
     let from = 0;
     for (const m of all.matchAll(/(?:[?!]+|\.(?!\d)|…)["”»]?(?=\s|$)/g)) {
       const end = m.index + m[0].length;
       if (m[0][0] === '…' || /\.\.$/.test(all.slice(0, end - 1)) || /(?:^|\s)(?:Sr|Sra|Srta|Dr|Dra|Ud|Uds|Lic|Ing|etc)\.$/i.test(all.slice(from, end))) continue;
-      ready.push(all.slice(from, end).trim());
+      done.push(all.slice(from, end).trim());
       from = end;
     }
     this.held = all.slice(from).trim();
     // Nobody waits forever for a full stop.
-    if (this.held.split(' ').length > 45) ready.push(this.flush());
-    return ready;
+    if (this.held && (clause || this.held.split(' ').length > 25)) done.push(this.flush());
+    return done;
   }
 
   flush() { const t = this.held; this.held = ''; return t; }
@@ -278,7 +328,10 @@ const SHIFTS = [1, 0.8, 1.25, 0.65, 1.45];
  */
 const SAYINGS = [
   [/\bahorita (vengo|vuelvo|regreso)\b/, 'enseguida vuelvo'],
+  [/\bahorita (está|están|estoy|estamos|anda|andan|ando|no|ya)\b/, 'ahora mismo $1'],
   [/\bahorita\b/, 'en un momento'],
+  [/\bno se(?= (déjame|la verdad)\b)/, 'no sé,'],
+  [/\bno se(?=[,.]| (qué|cómo|dónde|cuándo|quién|si)\b)/, 'no sé'],
   [/\bno (manches|mames|inventes|friegues)\b/, 'no puede ser'],
   [/\bsiempre no\b/, 'al final no'],
   [/\bsiempre sí\b/, 'al final sí'],

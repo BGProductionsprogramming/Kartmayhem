@@ -12,7 +12,7 @@ index 88def15..8b2325d 100644
  
  #ifndef GGML_SCHED_MAX_COPIES
 diff --git a/src/whisper.cpp b/src/whisper.cpp
-index 5979ba0..d626937 100644
+index 5979ba0..88e6531 100644
 --- a/src/whisper.cpp
 +++ b/src/whisper.cpp
 @@ -126,7 +126,7 @@ static void whisper_log_callback_default(ggml_log_level level, const char * text
@@ -29,7 +29,7 @@ index 5979ba0..d626937 100644
      }
  
 -    state->logits.reserve(ctx->vocab.n_vocab * ctx->model.hparams.n_text_ctx);
-+    state->logits.reserve(ctx->vocab.n_vocab * 16);
++    state->logits.reserve(ctx->vocab.n_vocab * 64);
  
      state->batch = whisper_batch_init(ctx->model.hparams.n_text_ctx, WHISPER_MAX_DECODERS);
  
@@ -38,16 +38,19 @@ index 5979ba0..d626937 100644
  
                      // TODO: make sure this is the worst-case scenario
 -                    const int n_tokens = hparams.n_text_ctx;
-+                    const int n_tokens = 16;
++                    const int n_tokens = 64;
                      const int n_past   = 0;
  
                      whisper_batch_prep_legacy(state->batch, nullptr, n_tokens, n_past, 0);
-@@ -4242,6 +4242,14 @@ static int whisper_lang_auto_detect_internal(
+@@ -4242,6 +4242,17 @@ static int whisper_lang_auto_detect_internal(
      return logits_id[0].second;
  }
  
 +// Susurro: listen only to as much of the 30 second window as there is sound.
 +static bool g_encoder_ready = false;
++static std::vector<float> get_signal_energy(const float * signal, int n_samples, int n_samples_per_half_window);
++// Word times need to know how loud the sound is from moment to moment.
++void susurro_loudness(struct whisper_context * ctx, const float * pcm, int n) { ctx->state->energy = get_signal_energy(pcm, n, 32); }
 +int susurro_encode(struct whisper_context * ctx, int audio_ctx, int n_threads) {
 +    ctx->state->exp_n_audio_ctx = audio_ctx;
 +    g_encoder_ready = whisper_encode(ctx, 0, n_threads) == 0;
@@ -57,7 +60,7 @@ index 5979ba0..d626937 100644
  int whisper_lang_auto_detect_with_state(
          struct whisper_context * ctx,
            struct whisper_state * state,
-@@ -7219,7 +7227,10 @@ int whisper_full_with_state(
+@@ -7219,7 +7230,10 @@ int whisper_full_with_state(
          }
  
          // encode audio features starting at offset seek
