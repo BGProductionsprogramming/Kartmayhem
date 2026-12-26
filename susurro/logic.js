@@ -378,3 +378,49 @@ export function plain(spanish) {
   }
   return t;
 }
+
+/**
+ * Cuts nonstop talk into chunks for the online translator. A pause ends a chunk at once. Otherwise it
+ * ends at the first small dip after `least` seconds, or at the quietest moment once it reaches `most`.
+ */
+export class Chunker {
+  constructor({ least = 5, most = 8, pause = 0.6 } = {}) { Object.assign(this, { least, most, pause }); this.before = []; this.frames = null; }
+
+  add(sound, speech) {
+    if (!this.frames) {
+      this.before.push({ sound, speech });
+      if (this.before.length > 10) this.before.shift();
+      if (speech < 0.5) return null;
+      this.frames = this.before;
+      this.before = [];
+      this.quiet = 0;
+      return null;
+    }
+    this.frames.push({ sound, speech });
+    this.quiet = speech < 0.35 ? this.quiet + 1 : 0;
+    const f = this.frames, length = secs(f.length);
+    if (secs(this.quiet) >= this.pause) {
+      this.frames = null;
+      this.before = f.slice(-6);
+      return voiced(f) >= 0.3 ? { audio: join(f.map(x => x.sound)), paused: true } : null;
+    }
+    if (length >= this.least && this.quiet >= 2) return this.cut(f.length - 1);
+    if (length >= this.most) {
+      let at = f.length - 1, best = Infinity;
+      for (let i = Math.floor(this.least * 0.8 * RATE / FRAME); i < f.length; i++) {
+        const q = f[i].speech + Math.min(1, loudness(f[i].sound) * 10);
+        if (q < best) { best = q; at = i; }
+      }
+      return this.cut(at);
+    }
+    return null;
+  }
+
+  cut(at) {
+    const done = this.frames.slice(0, at + 1);
+    this.frames = this.frames.slice(at + 1);
+    this.quiet = 0;
+    if (!this.frames.length) { this.frames = null; this.before = done.slice(-1); }
+    return { audio: join(done.map(x => x.sound)), paused: false };
+  }
+}

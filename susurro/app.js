@@ -1,4 +1,5 @@
 import { rankVoices, Cast } from './logic.js';
+import { Gemini, checkKey } from './gemini.js';
 
 const $ = id => document.getElementById(id);
 const COLORS = ['#ff90a5', '#79d5df', '#fbcd6c', '#c0adff', '#9fe194', '#ffac6c', '#f3a6e8', '#a9c4ff'];
@@ -10,9 +11,9 @@ const store = {
 };
 const set = {
   pause: store.get('pause', 0.6), quality: store.get('model2', 'best'), bias: store.get('bias', 0),
-  through: store.get('through', false), volume: store.get('volume', 1), route: store.get('route', ''), speed: store.get('speed', 1.1)
+  through: store.get('through', false), volume: store.get('volume', 1), route: store.get('route', ''), key: store.get('gkey', ''), mode: store.get('mode', 'phone'), speed: store.get('speed', 1.1)
 };
-const save = (k, v) => { set[k] = v; store.set(k === 'quality' ? 'model2' : k, v); };
+const save = (k, v) => { set[k] = v; store.set(k === 'quality' ? 'model2' : k === 'key' ? 'gkey' : k, v); };
 
 // `busy` is set while loading or listening and cleared on every normal way out. If it's still set
 // when the page opens, Safari shut the page down, so step to the lighter model and say so.
@@ -27,6 +28,7 @@ if (store.get('busy', false)) {
 }
 try { localStorage.removeItem('susurro.loading'); caches?.delete('transformers-cache'); } catch { /* nothing left over */ }   // the old, heavy version
 
+let online, who;
 let worker, ears, english, session = 0, ready = false, on = false, starting = false;
 let audio, stream, source, gain, capture, lock;
 let hearing = 'other', speaking = 0, hearingTimer;
@@ -144,6 +146,37 @@ function load() {
   });
 }
 
+// ---- Google's free Gemini models, over the internet
+async function goOnline() {
+  status('Connecting');
+  who?.terminate();
+  who = new Worker('who.js', { type: 'module' });
+  await new Promise((ok, no) => {
+    who.onmessage = ({ data: d }) => {
+      if (d.type === 'ready') ok();
+      if (d.type === 'error') no(new Error(d.text));
+      if (d.type === 'chunk' && on && !checking) online?.add(d);
+    };
+    who.onerror = () => no(new Error('Susurro couldn’t load. Check your connection and try again.'));
+    who.postMessage({ type: 'load' });
+  });
+  const mine = online = new Gemini({ key: set.key, on: {
+    line: d => { if (!on || online !== mine) return; tell(''); hear('es'); if (d.hz) pitchOf[d.person] ??= d.hz; about.took = d.took; line(d.text, d.person, d.spanish); say(d.text, d.person); },
+    hearing: l => { if (on && online === mine) hear(l); },
+    problem: t => { if (on) tell(t); },
+    stopped: t => { if (online === mine) { stop(); tell(t); } },
+    used: count
+  } });
+}
+/** Counts today's free requests. Google's day starts at midnight Pacific time. */
+function count() {
+  const day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }), u = store.get('used', {});
+  const n = u.day === day ? u.n + 1 : 1;
+  store.set('used', { day, n });
+  about.used = n;
+}
+function goOffline() { online?.stop(); online = null; who?.terminate(); who = null; }
+
 // ---- Voices
 const speech = window.speechSynthesis;
 const live = new Set();                    // Safari drops utterances that nothing refers to
@@ -236,7 +269,7 @@ async function openMic(r = route()) {
   gain.gain.value = 0;
   source.connect(gain).connect(audio.destination);
   capture = new AudioWorkletNode(audio, 'capture', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
-  capture.port.onmessage = ({ data }) => { if (on && !checking) ears?.postMessage({ type: 'audio', frame: data }, [data.buffer]); };
+  capture.port.onmessage = ({ data }) => { if (on && !checking) (online ? who : ears)?.postMessage({ type: 'audio', frame: data }, [data.buffer]); };
   source.connect(capture);
   stream.getAudioTracks()[0].onended = () => { if (on) recover(); };
 
@@ -246,7 +279,7 @@ async function openMic(r = route()) {
 }
 function showSound() {
   $('using').textContent = set.route ? `Sound setup: ${route().name}. Listening with: ${about.mic}.` : 'Not checked yet.';
-  $('details').textContent = `Translator: ${about.engine}. Microphones: ${about.seen.join(', ') || 'none yet'}. Sound setup: ${set.route || 'none'}.`;
+  $('details').textContent = `Translator: ${set.mode === 'online' ? `online, Google took ${about.took ? (about.took / 1000).toFixed(1) + ' s on the last chunk' : 'no time yet'}, ${about.used || 0} free requests used today` : about.engine}. Microphones: ${about.seen.join(', ') || 'none yet'}. Sound setup: ${set.route || 'none'}.`;
 }
 
 // ---- Sound check
@@ -313,20 +346,25 @@ async function start() {
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser can’t use the microphone. Open Susurro in Safari.');
     // Ask for the microphone while the tap still counts, let go of it, then load.
-    if (!ready) (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop());
+    const net = set.mode === 'online';
+    if (net && !set.key) throw new Error('Add your free Google key in Settings first.');
+    if (net || !ready) (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop());
     if (!audio.susurro) { await audio.audioWorklet.addModule('capture.js'); audio.susurro = true; }
-    await load();
-    session++;
-    worker.postMessage({ type: 'reset' });
-    ears.postMessage({ type: 'reset', session });
+    if (net) await goOnline();
+    else {
+      await load();
+      session++;
+      worker.postMessage({ type: 'reset' });
+      ears.postMessage({ type: 'reset', session });
+    }
     cast = new Cast(); pitchOf = {};
     findVoices();
     await openMic();
     on = true; hearing = 'other';
-    busy(true);
+    busy(!net);
     keepAwake();
   } catch (e) {
-    closeMic();
+    closeMic(); goOffline();
     status('Stopped');
     tell(explain(e));
   }
@@ -336,6 +374,7 @@ async function start() {
 function stop() {
   on = false;
   busy(false);
+  goOffline();
   closeMic();
   speech?.cancel(); live.clear(); speaking = 0;
   lock?.release().catch(() => {}); lock = null;
@@ -350,7 +389,7 @@ const explain = e => e.name === 'NotAllowedError'
 async function keepAwake() { try { lock = await navigator.wakeLock?.request('screen'); } catch { /* the screen may dim */ } }
 addEventListener('pagehide', () => busy(false));
 document.addEventListener('visibilitychange', async () => {
-  if (on || starting) busy(!document.hidden);          // being closed in the background is normal
+  if ((on || starting) && set.mode !== 'online') busy(!document.hidden);          // being closed in the background is normal
   if (document.hidden || !on) return;
   keepAwake();
   await audio.resume().catch(() => {});
@@ -371,8 +410,29 @@ $('find').onclick = async () => {
   if (!on) { $('settings').close(); save('route', ''); await start(); return; }      // starting without a setup runs the check
   soundCheck();
 };
+function showMode() {
+  const net = $('mode').value === 'online';
+  for (const e of document.querySelectorAll('[data-for]')) e.hidden = (e.dataset.for === 'online') !== net;
+  $('keyState').textContent = set.key ? `A key ending in ${set.key.slice(-4)} is saved on this phone.` : 'No key saved yet.';
+  $('forget').hidden = !set.key;
+}
+const restart = () => { if (on) { stop(); tell('Tap Start listening to use the new setting.'); } };
+$('mode').value = set.mode;
+$('mode').onchange = e => { save('mode', e.target.value); showMode(); restart(); };
+$('saveKey').onclick = async () => {
+  const key = $('key').value.trim();
+  if (!key) return;
+  $('keyState').textContent = 'Checking…';
+  const bad = await checkKey(key);
+  if (bad) { $('keyState').textContent = bad; return; }
+  save('key', key);
+  $('key').value = '';
+  showMode();
+  restart();
+};
+$('forget').onclick = () => { save('key', ''); showMode(); restart(); };
 $('go').onclick = () => on ? stop() : start();
-$('open').onclick = () => { findVoices(); showSound(); $('through').checked = !!set.through; $('volumeRow').hidden = !set.through; $('settings').showModal(); };
+$('open').onclick = () => { findVoices(); showSound(); showMode(); $('through').checked = !!set.through; $('volumeRow').hidden = !set.through; $('settings').showModal(); };
 for (const id of ['pause', 'quality', 'bias', 'volume', 'speed']) $(id).value = set[id];
 $('pause').onchange = e => { save('pause', +e.target.value); ears?.postMessage({ type: 'pause', pause: set.pause }); };
 $('bias').onchange = e => { save('bias', +e.target.value); worker?.postMessage({ type: 'options', options: { bias: set.bias } }); };

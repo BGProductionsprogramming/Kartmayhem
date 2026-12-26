@@ -37,7 +37,7 @@ dialog form{padding:20px 18px calc(20px + env(safe-area-inset-bottom));display:g
 dialog h2{margin:0;font-size:22px}
 label{display:grid;gap:6px;font-weight:600}label small,dialog small{font-weight:400;color:var(--soft);font-size:15px}
 label.row{grid-template-columns:1fr auto;align-items:center}label.row small{grid-column:1/-1}
-select{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--raise);padding:0 12px;font-size:17px}
+select,input[type=password]{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--raise);padding:0 12px;font-size:17px}
 input[type=range]{width:100%;height:36px;accent-color:var(--accent)}input[type=checkbox]{width:28px;height:28px;accent-color:var(--accent)}
 .ends{display:flex;justify-content:space-between}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -54,7 +54,7 @@ input[type=range]{width:100%;height:36px;accent-color:var(--accent)}input[type=c
    <li>Tap Start listening and allow the microphone.</li>
    <li>Keep this screen open. The iPhone stops the microphone if you lock it or switch apps.</li>
   </ol>
-  <p id="size">The first time downloads about 230 MB, so use Wi-Fi. After that it works without internet. What it hears is never uploaded.</p>
+  <p id="size">The first time downloads about 230 MB, so use Wi-Fi. After that it works without internet. On the phone setting, what it hears is never uploaded. For better English, choose Gemini in Settings.</p>
  </section>
  <div id="lines" aria-live="off"></div>
 </main>
@@ -62,15 +62,24 @@ input[type=range]{width:100%;height:36px;accent-color:var(--accent)}input[type=c
 
 <dialog id="settings"><form method="dialog">
  <h2>Settings</h2>
+ <label>Translator
+  <select id="mode"><option value="phone">On this phone (free, works offline)</option><option value="online">Gemini (better, free, needs internet)</option></select></label>
+ <div class="sound" data-for="online">
+  <label>Free Google key<input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your key"></label>
+  <button type="button" id="saveKey">Save key</button>
+  <small id="keyState" role="status"></small>
+  <button type="button" id="forget">Remove key from this phone</button>
+  <small>Get one at aistudio.google.com: sign in, then Get API key. Don’t add a card or turn on billing, and it stays free. It covers roughly an hour of talking a day. What the microphone hears goes to Google, which may use it to improve its products, and people there may review it.</small>
+ </div>
  <div class="sound"><b>AirPods</b><small id="using"></small>
   <button type="button" id="find">Run the sound check</button></div>
- <label>When someone pauses, translate after
+ <label data-for="phone">When someone pauses, translate after
   <select id="pause"><option value="0.4">A short pause (faster)</option><option value="0.6">A normal pause</option><option value="1">A long pause (makes more sense)</option></select>
   <small>If they don’t pause, each sentence is translated while they keep talking.</small></label>
- <label>Translation
+ <label data-for="phone">Hearing
   <select id="quality"><option value="best">Hears better (190 MB)</option><option value="fast">Faster (60 MB)</option></select>
   <small>Changing this restarts Susurro.</small></label>
- <label>Language check
+ <label data-for="phone">Language check
   <input id="bias" type="range" min="-0.3" max="0.3" step="0.05">
   <small class="ends"><span>Ignore more English</span><span>Catch more Spanish</span></small></label>
  <label class="row">Let English through<input id="through" type="checkbox">

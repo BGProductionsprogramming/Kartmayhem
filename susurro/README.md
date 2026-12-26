@@ -7,6 +7,8 @@ A web app that listens for Spanish, ignores English, and speaks the translation,
 - `translate.js`: a second worker that checks the language, writes down the Spanish and tells people apart
 - `english.js`: a third worker that turns each finished sentence into English while the next is being written down
 - `pieces.js`: splits text into the word pieces the translation model uses
+- `gemini.js`: the optional online translator, using Google's free Gemini allowance. The key stays in the browser it's typed into
+- `who.js`: cuts sound into chunks and recognizes voices for the online translator
 - `logic.js`: when to translate, language choice, grouping voices, choosing English voices
 - `capture.js`: turns microphone sound into 16 kHz frames
 - `sw.js`: keeps a copy for use without internet, and adds the headers that let the translator use several processor cores
