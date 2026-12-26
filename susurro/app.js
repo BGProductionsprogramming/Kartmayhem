@@ -10,7 +10,7 @@ const store = {
 };
 const set = {
   pause: store.get('pause', 0.6), quality: store.get('model2', 'best'), bias: store.get('bias', 0),
-  through: store.get('through', null), volume: store.get('volume', 1), mic: store.get('mic', ''), speed: store.get('speed', 1.1)
+  through: store.get('through', false), volume: store.get('volume', 1), route: store.get('route', ''), speed: store.get('speed', 1.1)
 };
 const save = (k, v) => { set[k] = v; store.set(k === 'quality' ? 'model2' : k, v); };
 
@@ -144,8 +144,27 @@ function findVoices() {
 }
 speech?.addEventListener?.('voiceschanged', findVoices);
 
+// With the "taking turns" setup the microphone rests while the voice plays.
+let turn = null;
+const toSay = [];
 function say(text, person) {
-  if (!speech) return;
+  if (!on || !route().turns) return void speakNow(text, person);
+  toSay.push([text, person]);
+  turn ??= takeTurn().finally(() => { turn = null; });
+}
+async function takeTurn() {
+  closeMic();
+  setSession('playback');
+  await wait(200);
+  while (toSay.length && on) await speakNow(...toSay.shift());
+  toSay.length = 0;
+  if (!on || checking) return;
+  try { await openMic(); mix(); } catch (e) { stop(); tell(explain(e)); }
+}
+
+/** Speaks, and settles when the line is over. */
+function speakNow(text, person) {
+  if (!speech) return Promise.resolve();
   if (!voices.length) findVoices();
   const v = cast.voice(person, voices, pitchOf[person]);
   const u = new SpeechSynthesisUtterance(text);
@@ -153,55 +172,54 @@ function say(text, person) {
   u.lang = v.lang || 'en-US';
   u.pitch = v.pitch;
   u.rate = Math.min(1.6, set.speed * (1 + 0.08 * Math.min(live.size, 4)));   // hurry a little when lines pile up
-  let over = false;
-  const done = () => { if (over) return; over = true; clearTimeout(guard); live.delete(u); speaking = live.size; mix(); };
+  let over = false, finish;
+  const ended = new Promise(r => { finish = r; });
+  const done = () => { if (over) return; over = true; clearTimeout(guard); live.delete(u); speaking = live.size; mix(); finish(); };
   const guard = setTimeout(done, 5000 * (live.size + 1) + text.length * 150);   // in case the phone never says it finished
   u.onend = u.onerror = done;
   live.add(u);
   speaking = live.size;
   mix();
   speech.speak(u);
+  return ended;
 }
 
 // ---- Sound in and out
 function mix() {
   if (!gain) return;
-  const open = on && set.through && hearing !== 'es' && !speaking;
+  const open = on && !checking && /^(iphone|auto|kick)$/.test(set.route) && set.through && hearing !== 'es' && !speaking;
   gain.gain.setTargetAtTime(open ? set.volume : 0, audio.currentTime, 0.04);
 }
 
+// Safari gives a page no way to choose AirPods for output. Where the voice comes out follows from how
+// the microphone was opened, and that differs between iPhones and iOS versions. So the sound check
+// tries these in turn, best listening first, and keeps the first one the person hears in their AirPods.
 const HEADSET = /airpod|headphone|headset|beats|buds|hands-?free|bluetooth|earpods/i;
+const PLAIN = { echoCancellation: false, noiseSuppression: false, autoGainControl: true };   // voice filters would remove everyone but the wearer
+const ROUTES = {
+  iphone: { name: 'iPhone microphone', type: 'play-and-record', mic: PLAIN, pick: d => /iphone|ipad|built-?in/i.test(d.label) },
+  auto: { name: 'iPhone decides', type: 'auto', mic: PLAIN },
+  kick: { name: 'iPhone decides, switched late', type: 'auto', mic: PLAIN, after: 'play-and-record' },
+  airpods: { name: 'AirPods microphone', type: 'play-and-record', mic: PLAIN, pick: d => HEADSET.test(d.label) },
+  call: { name: 'Like a video call', type: 'auto', mic: { echoCancellation: true } },
+  turns: { name: 'Taking turns', type: 'play-and-record', mic: PLAIN, turns: true }
+};
+const route = () => ROUTES[set.route] || ROUTES.iphone;
+const setSession = type => { if (navigator.audioSession) navigator.audioSession.type = type; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const inputs = async () => (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId);
 
-async function openMic() {
-  // This must come first. Until the page is in "play and record" mode, Safari neither lists the
-  // AirPods nor sends sound to them once the microphone is on.
-  const session = navigator.audioSession;
-  if (session) session.type = 'play-and-record';
+async function openMic(r = route()) {
+  setSession(r.type);
   await audio.resume();
-
-  // Plain sound: the phone's voice filters would remove everyone but the person holding it.
-  const plain = { echoCancellation: false, noiseSuppression: false, autoGainControl: true };
-  const open = id => navigator.mediaDevices.getUserMedia({ audio: id ? { ...plain, deviceId: { exact: id } } : plain });
-  const list = async () => (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId);
+  let choice = r.pick && (await inputs()).find(r.pick);
   try {
-    stream = await open(set.mic);
+    stream = await navigator.mediaDevices.getUserMedia({ audio: choice ? { ...r.mic, deviceId: { exact: choice.deviceId } } : r.mic });
   } catch (e) {
-    if (!set.mic || e.name === 'NotAllowedError') throw e;
-    save('mic', '');                      // that microphone is gone
-    stream = await open();
+    if (!choice || e.name === 'NotAllowedError') throw e;
+    stream = await navigator.mediaDevices.getUserMedia({ audio: r.mic });
   }
-  let devices = await list();
-  const label = () => stream.getAudioTracks()[0].label;
-  const headset = devices.find(d => HEADSET.test(d.label));
-  if (!set.mic && headset && !HEADSET.test(label())) {
-    // Choosing the AirPods' microphone is what makes the iPhone send the voice to them too.
-    try {
-      const better = await open(headset.deviceId);
-      stream.getTracks().forEach(t => t.stop());
-      stream = better;
-    } catch { /* stay with the one that works */ }
-  }
-  if (session) { session.type = 'auto'; session.type = 'play-and-record'; }      // nudges iOS to pick the route again
+  if (r.after) setSession(r.after);
   await audio.resume();
 
   source = audio.createMediaStreamSource(stream);
@@ -209,24 +227,58 @@ async function openMic() {
   gain.gain.value = 0;
   source.connect(gain).connect(audio.destination);
   capture = new AudioWorkletNode(audio, 'capture', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
-  capture.port.onmessage = ({ data }) => { if (on) ears?.postMessage({ type: 'audio', frame: data }, [data.buffer]); };
+  capture.port.onmessage = ({ data }) => { if (on && !checking) ears?.postMessage({ type: 'audio', frame: data }, [data.buffer]); };
   source.connect(capture);
   stream.getAudioTracks()[0].onended = () => { if (on) recover(); };
 
-  devices = await list();
-  about.mic = label() || 'Microphone';
-  about.seen = devices.map(d => d.label || 'Microphone');
-  $('mic').replaceChildren(new Option('Automatic', ''), ...devices.map(d => new Option(d.label || 'Microphone', d.deviceId)));
-  $('mic').value = set.mic;
-  if (set.through === null && about.seen.some(l => HEADSET.test(l))) save('through', true);
+  about.mic = stream.getAudioTracks()[0].label || 'Microphone';
+  about.seen = (await inputs()).map(d => d.label || 'Microphone');
   showSound();
 }
 function showSound() {
-  $('using').textContent = `Listening with: ${about.mic}`;
-  $('found').textContent = !about.seen.length ? '' : about.seen.some(l => HEADSET.test(l)) ? 'AirPods found.'
-    : 'Safari can’t see your AirPods. Put them in your ears, choose them in Control Center, then tap Find my AirPods.';
-  $('details').textContent = `Translator: ${about.engine}. Microphones: ${about.seen.join(', ') || 'none yet'}.`;
+  $('using').textContent = set.route ? `Sound setup: ${route().name}. Listening with: ${about.mic}.` : 'Not checked yet.';
+  $('details').textContent = `Translator: ${about.engine}. Microphones: ${about.seen.join(', ') || 'none yet'}. Sound setup: ${set.route || 'none'}.`;
 }
+
+// ---- Sound check
+let checking = false, answer;
+async function soundCheck() {
+  if (!on || checking) return;
+  checking = true;
+  $('settings').close();
+  const before = set.route;
+  let found = '';
+  $('check').showModal();
+  try {
+    const all = Object.keys(ROUTES).filter(k => k !== 'airpods' || about.seen.some(l => HEADSET.test(l)));
+    for (const [i, k] of all.entries()) {
+      const r = ROUTES[k];
+      $('checkStep').textContent = `Try ${i + 1} of ${all.length}`;
+      const reply = new Promise(ok => { answer = ok; });
+      closeMic();
+      await wait(250);
+      if (r.turns) setSession('playback'); else await openMic(r);
+      await wait(500);
+      speakNow('Can you hear me in your AirPods?', 0);
+      let said = await reply;
+      while (said === 'again') { const next = new Promise(ok => { answer = ok; }); speech.cancel(); live.clear(); speakNow('Can you hear me in your AirPods?', 0); said = await next; }
+      speech.cancel(); live.clear(); speaking = 0;
+      if (said === 'yes') { found = k; break; }
+      if (said === 'stop') break;
+    }
+  } catch (e) { console.warn(e); }
+  if ($('check').open) $('check').close();
+  save('route', found || before);
+  checking = false;
+  await recover();
+  if (found === 'turns') tell('Your iPhone only plays to AirPods while the microphone is off, so Susurro will stop listening for a moment each time it speaks.');
+  else if (found) tell('');
+  else tell('The voice didn’t reach your AirPods. Check that they’re picked in Control Center, then run the sound check in Settings again.');
+  showSound();
+}
+for (const [id, a] of [['checkYes', 'yes'], ['checkNo', 'no'], ['checkAgain', 'again'], ['checkStop', 'stop']]) $(id).onclick = () => answer?.(a);
+$('check').addEventListener('cancel', e => { e.preventDefault(); answer?.('stop'); });
+
 function closeMic() {
   stream?.getTracks().forEach(t => { t.onended = null; t.stop(); });
   source?.disconnect(); gain?.disconnect(); capture?.disconnect();
@@ -234,7 +286,7 @@ function closeMic() {
 }
 let recovering = false;
 async function recover() {
-  if (recovering) return;
+  if (recovering || checking || turn) return;
   recovering = true;
   try { closeMic(); await openMic(); mix(); }
   catch (e) { stop(); tell(explain(e)); }
@@ -245,7 +297,7 @@ async function start() {
   if (on || starting) return;
   starting = true; tell(''); show();
   // Safari only allows sound that starts with a tap, so all of this has to begin right here.
-  if (navigator.audioSession) navigator.audioSession.type = 'play-and-record';
+  setSession('play-and-record');
   audio ??= new AudioContext({ latencyHint: 'interactive' });
   audio.resume();
   if (speech) { speech.cancel(); const hush = new SpeechSynthesisUtterance(' '); hush.volume = 0; speech.speak(hush); }
@@ -270,6 +322,7 @@ async function start() {
     tell(explain(e));
   }
   starting = false; show(); mix();
+  if (on && !set.route) soundCheck();                  // once, the first time
 }
 function stop() {
   on = false;
@@ -277,7 +330,8 @@ function stop() {
   closeMic();
   speech?.cancel(); live.clear(); speaking = 0;
   lock?.release().catch(() => {}); lock = null;
-  if (navigator.audioSession) navigator.audioSession.type = 'auto';
+  toSay.length = 0;
+  setSession('auto');
   show(); status('Paused');
 }
 const explain = e => e.name === 'NotAllowedError'
@@ -292,23 +346,21 @@ document.addEventListener('visibilitychange', async () => {
   keepAwake();
   await audio.resume().catch(() => {});
   const track = stream?.getAudioTracks()[0];
+  if (turn || checking) return;
   if (!track || track.readyState === 'ended' || track.muted) recover();
 });
 
 // AirPods put in or taken out while listening
 navigator.mediaDevices?.addEventListener?.('devicechange', async () => {
-  if (!on || recovering) return;
-  const now = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId).map(d => d.label || 'Microphone');
+  if (!on || recovering || checking || turn) return;
+  const now = (await inputs()).map(d => d.label || 'Microphone');
   if (now.join() !== about.seen.join()) recover();
 });
 
 // ---- Buttons and settings
 $('find').onclick = async () => {
-  if (!on) return void ($('found').textContent = 'Tap Done, then Start listening, and try again.');
-  save('mic', '');
-  $('found').textContent = 'Looking…';
-  await recover();
-  say('Can you hear me in your AirPods?', 0);
+  if (!on) { $('settings').close(); save('route', ''); await start(); return; }      // starting without a setup runs the check
+  soundCheck();
 };
 $('go').onclick = () => on ? stop() : start();
 $('open').onclick = () => { findVoices(); showSound(); $('through').checked = !!set.through; $('volumeRow').hidden = !set.through; $('settings').showModal(); };
@@ -318,7 +370,6 @@ $('bias').onchange = e => { save('bias', +e.target.value); worker?.postMessage({
 $('speed').onchange = e => save('speed', +e.target.value);
 $('volume').oninput = e => { save('volume', +e.target.value); mix(); };
 $('through').onchange = e => { save('through', e.target.checked); $('volumeRow').hidden = !e.target.checked; mix(); };
-$('mic').onchange = e => { save('mic', e.target.value); if (on) recover().then(() => say('Can you hear me in your AirPods?', 0)); };
 $('quality').onchange = e => { save('quality', e.target.value); busy(false); location.reload(); };
 $('test').onclick = () => { speech?.cancel(); live.clear(); findVoices(); const c = cast; cast = new Cast(); [0, 1, 2].forEach(p => say(`This is person ${p + 1}.`, p)); cast = c; };
 
