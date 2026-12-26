@@ -1,4 +1,4 @@
-/* The party bakers: nine from the original artwork, then four drawn to match. Bodies, arms and tools are drawn to match.
+/* The party bakers: nine from the original artwork, then five drawn to match. Bodies, arms and tools are drawn to match.
    Units: one pixel of the original picture. Each baker is placed by the chin: chin = (0,0), y grows downward.
    makeChefs(roles) -> {canvas, walk, spot, draw(w,h,dpr,t,state), portrait(i,canvas), setFace(i,canvas|null), cast, wear(i,k)} */
 window.PARTY=[
@@ -15,7 +15,8 @@ window.PARTY=[
  {name:'Patricia',id:'f_w',x:295.5,y:300.25,w:144.0,h:185.75,c:[361,484],n:5,v:33,eyes:[[334,421,16,16],[382,420,17,16]]},
  {name:'Javier',id:'f_m',x:88.75,y:12.75,w:184.25,h:210.25,c:[187,222],n:0,v:21,big:1,eyes:[[160,153,16,16],[213,152,16,16]]},
  {name:'Carlos',id:'g_m',x:76.75,y:1180.25,w:158.25,h:168.5,c:[138,1345],n:10,v:28,big:1,skin:'#ec9a5c',eyes:[[111,1267,14,15],[160,1266,14,15]]},
- {name:'Minda',id:'g_w',x:270.0,y:1126.5,w:209.75,h:219.75,c:[365,1344],n:0,v:31,eyes:[[331,1277,17,16],[384,1283,17,16]]}];
+ {name:'Minda',id:'g_w',x:270.0,y:1126.5,w:209.75,h:219.75,c:[365,1344],n:0,v:31,eyes:[[331,1277,17,16],[384,1283,17,16]]},
+ {name:'Abuela',id:'h_w',x:295.5,y:283.75,w:173.0,h:202.5,c:[361,484],n:5,v:33,eyes:[[334,421,13.5,13.5],[382,420,13.5,13.5]]}];
 window.makeChefs=function(roles){
  const TAU=Math.PI*2,INK='#19110c',CREAM='#fce6cf',SHADE='#c8a68a',NAVY='#22323f',SKIN='#fcae6c',TAN='#fb9f4c',LW=4.4;
  const cv=document.createElement('canvas'),g=cv.getContext('2d'),lerp=(a,b,k)=>a+(b-a)*k;
