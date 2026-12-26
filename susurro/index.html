@@ -62,8 +62,9 @@ input[type=range]{width:100%;height:36px;accent-color:var(--accent)}input[type=c
 
 <dialog id="settings"><form method="dialog">
  <h2>Settings</h2>
- <label>Translate after
-  <select id="pause"><option value="0.4">A short pause (faster)</option><option value="0.6">A normal pause</option><option value="1">A long pause (makes more sense)</option></select></label>
+ <label>When someone pauses, translate after
+  <select id="pause"><option value="0.4">A short pause (faster)</option><option value="0.6">A normal pause</option><option value="1">A long pause (makes more sense)</option></select>
+  <small>If they don’t pause, each sentence is translated while they keep talking.</small></label>
  <label>Translation
   <select id="quality"><option value="best">Better English (330 MB)</option><option value="fast">Faster (170 MB)</option></select>
   <small>Changing this restarts Susurro.</small></label>
@@ -86,5 +87,5 @@ input[type=range]{width:100%;height:36px;accent-color:var(--accent)}input[type=c
  <label>Speaks with<select id="castVoice"></select></label>
  <button class="go" value="ok">Done</button>
 </form></dialog>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body></html>

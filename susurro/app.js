@@ -1,4 +1,4 @@
-import { rankVoices, Cast } from './logic.js';
+import { rankVoices, Cast } from './logic.js?v=2';
 
 const $ = id => document.getElementById(id);
 const COLORS = ['#ff90a5', '#79d5df', '#fbcd6c', '#c0adff', '#9fe194', '#ffac6c', '#f3a6e8', '#a9c4ff'];
@@ -24,7 +24,7 @@ if (store.get('loading', false)) {
   }
 }
 
-let worker, ready = false, on = false, starting = false;
+let worker, ears, session = 0, ready = false, on = false, starting = false;
 let audio, stream, source, gain, capture, lock;
 let hearing = 'other', speaking = 0, hearingTimer;
 let cast = new Cast(), voices = [], pitchOf = {}, casting = 0;
@@ -63,31 +63,48 @@ function line(text, person) {
 function load() {
   return new Promise((resolve, reject) => {
     if (ready) return resolve();
-    worker?.terminate();
+    worker?.terminate(); ears?.terminate();
     store.set('loading', true);
     $('bar').hidden = false;
     status('Getting ready');
-    worker = new Worker('worker.js', { type: 'module' });
-    const fail = text => { store.set('loading', false); $('bar').hidden = true; worker.terminate(); worker = null; reject(new Error(text)); };
-    worker.onerror = e => ready ? tell(e.message || 'Something went wrong in the background.') : fail(e.message || 'The translator couldn’t load. Check your connection and try again.');
+    // Two workers, two processor cores: one listens the whole time while the other translates.
+    worker = new Worker('worker.js?v=2', { type: 'module' });
+    ears = new Worker('ears.js?v=2', { type: 'module' });
+    const waiting = new Set([worker, ears]);
+    const loaded = who => {
+      waiting.delete(who);
+      if (waiting.size) return;
+      ready = true;
+      store.set('loading', false);
+      $('bar').hidden = true;
+      navigator.storage?.persist?.();
+      resolve();
+    };
+    const fail = text => {
+      store.set('loading', false); $('bar').hidden = true;
+      worker?.terminate(); ears?.terminate(); worker = ears = null;
+      reject(new Error(text));
+    };
+    ears.onmessage = ({ data: d }) => {
+      if (d.type === 'ready') loaded(ears);
+      if (d.type === 'error') fail(d.text);
+      if (d.type === 'behind') tell('Falling behind, so a sentence was skipped. Try Faster in Settings.');
+      if (d.type === 'problem') console.warn(d.text);
+    };
+    ears.onerror = worker.onerror = e => ready ? tell(e.message || 'Something went wrong in the background.') : fail(e.message || 'The translator couldn’t load. Check your connection and try again.');
     worker.onmessage = ({ data: d }) => {
       if (d.type === 'progress') {
         $('bar').firstElementChild.style.width = 100 * d.loaded / d.total + '%';
         status(d.loaded < d.total ? `Downloading, ${Math.round(d.loaded / 1e6)} of ${Math.round(d.total / 1e6)} MB` : 'Almost ready');
       }
       if (d.type === 'ready') {
-        ready = true;
-        store.set('loading', false);
-        $('bar').hidden = true;
         if (!d.gpu) tell('This browser can’t use the graphics chip, so translations will be slow. Update to iOS 26 or later.');
-        navigator.storage?.persist?.();
-        resolve();
+        loaded(worker);
       }
       if (d.type === 'error') fail(d.text);
       if (d.type === 'novoices') tell('Couldn’t load the part that tells people apart, so everyone shares one voice for now.');
-      if (d.type === 'behind') tell('Falling behind, so a sentence was skipped. Try Faster in Settings.');
       if (d.type === 'problem') console.warn(d.text);
-      if (!on) return;
+      if (!on || d.session !== session) return;
       if (d.type === 'hearing') hear(d.language);
       if (d.type === 'line') {
         hear('es');
@@ -96,7 +113,9 @@ function load() {
         say(d.text, d.person);
       }
     };
-    worker.postMessage({ type: 'load', quality: set.quality, options: { pause: set.pause, bias: set.bias } });
+    const link = new MessageChannel();     // sound goes straight from one to the other
+    worker.postMessage({ type: 'load', quality: set.quality, options: { bias: set.bias } }, [link.port1]);
+    ears.postMessage({ type: 'load', pause: set.pause }, [link.port2]);
   });
 }
 
@@ -158,7 +177,7 @@ async function openMic() {
   gain.gain.value = 0;
   source.connect(gain).connect(audio.destination);
   capture = new AudioWorkletNode(audio, 'capture', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
-  capture.port.onmessage = ({ data }) => { if (on) worker?.postMessage({ type: 'audio', frame: data }, [data.buffer]); };
+  capture.port.onmessage = ({ data }) => { if (on) ears?.postMessage({ type: 'audio', frame: data }, [data.buffer]); };
   source.connect(capture);
   stream.getAudioTracks()[0].onended = () => { if (on) recover(); };
 
@@ -190,7 +209,9 @@ async function start() {
     if (!ready) (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop());
     if (!audio.susurro) { await audio.audioWorklet.addModule('capture.js'); audio.susurro = true; }
     await load();
+    session++;
     worker.postMessage({ type: 'reset' });
+    ears.postMessage({ type: 'reset', session });
     cast = new Cast(); pitchOf = {};
     findVoices();
     await openMic();
@@ -228,9 +249,8 @@ document.addEventListener('visibilitychange', async () => {
 $('go').onclick = () => on ? stop() : start();
 $('open').onclick = () => { findVoices(); $('through').checked = !!set.through; $('volumeRow').hidden = !set.through; $('settings').showModal(); };
 for (const id of ['pause', 'quality', 'bias', 'volume', 'speed']) $(id).value = set[id];
-const options = () => worker?.postMessage({ type: 'options', options: { pause: set.pause, bias: set.bias } });
-$('pause').onchange = e => { save('pause', +e.target.value); options(); };
-$('bias').onchange = e => { save('bias', +e.target.value); options(); };
+$('pause').onchange = e => { save('pause', +e.target.value); ears?.postMessage({ type: 'pause', pause: set.pause }); };
+$('bias').onchange = e => { save('bias', +e.target.value); worker?.postMessage({ type: 'options', options: { bias: set.bias } }); };
 $('speed').onchange = e => save('speed', +e.target.value);
 $('volume').oninput = e => { save('volume', +e.target.value); mix(); };
 $('through').onchange = e => { save('through', e.target.checked); $('volumeRow').hidden = !e.target.checked; mix(); };

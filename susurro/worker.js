@@ -1,23 +1,25 @@
-// Everything that listens and thinks. Audio stays on the phone: only the models are downloaded.
+// The translator. It takes one stretch of sound at a time from ears.js, which keeps listening meanwhile.
+// Audio stays on the phone: only the models are downloaded.
 import { AutoModel, AutoProcessor, AutoTokenizer, WhisperForConditionalGeneration, Tensor, env }
   from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
-import { Segmenter, People, pickLanguage, pitch, clean, RATE, FRAME } from './logic.js';
+import { People, pickLanguage, pitch, clean, finished, RATE } from './logic.js?v=2';
 
-env.localModelPath = new URL('./models/', import.meta.url).href;
-env.allowLocalModels = true;
+env.allowLocalModels = false;
 
 const MODELS = { best: 'onnx-community/whisper-small', fast: 'onnx-community/whisper-base' };
 const VOICES = 'onnx-community/wespeaker-voxceleb-resnet34-LM';
 
-let detector, whisper, processor, tokenizer, voices, voiceProcessor;
-let state, context, segmenter, people, options = {};
-let chain = Promise.resolve(), queue = [], working = false, checkedEarly = false;
+let whisper, processor, tokenizer, voices, voiceProcessor;
+let ears, people = new People(), options = {};
 
-onmessage = ({ data }) => {
-  if (data.type === 'load') load(data).catch(e => postMessage({ type: 'error', text: String(e?.message || e) }));
-  if (data.type === 'options') { Object.assign(options, data.options); if (segmenter) segmenter.pause = options.pause; }
-  if (data.type === 'reset') reset();
-  if (data.type === 'audio') chain = chain.then(() => hear(data.frame)).catch(report);
+onmessage = ({ data, ports }) => {
+  if (data.type === 'load') {
+    ears = ports[0];
+    ears.onmessage = ({ data: job }) => work(job);
+    load(data).catch(e => postMessage({ type: 'error', text: String(e?.message || e) }));
+  }
+  if (data.type === 'options') Object.assign(options, data.options);
+  if (data.type === 'reset') people = new People();
 };
 
 const report = e => postMessage({ type: 'problem', text: String(e?.message || e) });
@@ -32,9 +34,6 @@ async function load({ quality, options: o }) {
     postMessage({ type: 'progress', loaded: all.reduce((s, f) => s + f[0], 0), total: all.reduce((s, f) => s + f[1], 0) });
   };
 
-  detector = await AutoModel.from_pretrained('silero-vad', {
-    config: { model_type: 'custom' }, dtype: 'fp32', device: 'wasm', local_files_only: true });
-
   const gpu = !!(await navigator.gpu?.requestAdapter().catch(() => null));
   const name = MODELS[gpu ? quality : 'fast'];        // without the graphics chip, only the small one keeps up
   [processor, tokenizer] = await Promise.all([AutoProcessor.from_pretrained(name), AutoTokenizer.from_pretrained(name)]);
@@ -43,7 +42,6 @@ async function load({ quality, options: o }) {
     dtype: gpu ? { encoder_model: 'q4', decoder_model_merged: 'q4' } : 'q8' });
   await understand(new Float32Array(RATE));            // compiles the model now, not on the first sentence
 
-  reset();
   postMessage({ type: 'ready', gpu, name });
 
   // Telling people apart is a bonus: translation works without it.
@@ -57,50 +55,11 @@ async function load({ quality, options: o }) {
   }
 }
 
-function reset() {
-  state = new Tensor('float32', new Float32Array(2 * 128), [2, 1, 128]);
-  context = new Float32Array(64);
-  segmenter = new Segmenter({ pause: options.pause });
-  people = new People();
-  queue = [];
-  checkedEarly = false;
-}
-
-async function hear(frame) {
-  // The detector wants the last 64 samples of the previous frame in front of the new one.
-  const input = new Float32Array(64 + FRAME);
-  input.set(context);
-  input.set(frame, 64);
-  context = frame.slice(-64);
-  const out = await detector({
-    input: new Tensor('float32', input, [1, input.length]),
-    sr: new Tensor('int64', [BigInt(RATE)], []), state });
-  state = out.stateN;
-
-  const phrase = segmenter.add(frame, out.output.data[0]);
-  if (phrase) {
-    checkedEarly = false;
-    queue.push({ audio: phrase, at: Date.now() });
-    if (queue.length > 6) { queue.shift(); postMessage({ type: 'behind' }); }
-    work();
-  } else if (!segmenter.frames) {
-    checkedEarly = false;
-  } else if (!checkedEarly && segmenter.seconds > 1.3 && !working) {
-    checkedEarly = true;                               // name the language before the sentence ends
-    const soFar = segmenter.soFar();
-    working = true;
-    understand(soFar).then(u => postMessage({ type: 'hearing', language: u.language })).catch(report)
-      .finally(() => { working = false; work(); });
-  }
-}
-
-async function work() {
-  if (working || !queue.length) return;
-  working = true;
-  const { audio, at } = queue.shift();
-  try { await interpret(audio, at); } catch (e) { report(e); }
-  working = false;
-  work();
+/** Always answers, even after an error, so the ears can send the next stretch. */
+async function work({ kind, audio, session, at }) {
+  let used = 0;
+  try { used = await interpret(kind, audio, session, at); } catch (e) { report(e); }
+  ears.postMessage({ session, used });
 }
 
 /** Runs the listening half of Whisper once and reads off which language it thinks it heard. */
@@ -116,18 +75,37 @@ async function understand(audio) {
   return { input_features, chances, language: pickLanguage(chances, options.bias) };
 }
 
-async function interpret(audio, at) {
+/** Translates what it can and returns how many seconds of the sound are dealt with. */
+async function interpret(kind, audio, session, at) {
   const { input_features, language, chances } = await understand(audio);
   const seconds = audio.length / RATE;
-  postMessage({ type: 'hearing', language });
-  if (language !== 'es') return postMessage({ type: 'ignored', language, chances });
+  if (language !== 'other' || kind === 'final') postMessage({ type: 'hearing', language, session });
+  if (kind === 'peek') return 0;
+  if (language !== 'es') {
+    if (kind === 'final') postMessage({ type: 'ignored', language, chances, session });
+    // Let go of English, but keep the end in case someone is just starting in Spanish.
+    return language === 'en' ? Math.max(0, seconds - 1.5) : 0;
+  }
 
-  const [ids, person] = await Promise.all([
-    whisper.generate({ inputs: input_features, language: 'es', task: 'translate',
-      max_new_tokens: Math.min(200, 20 + Math.round(seconds * 9)) }),
-    identify(audio, seconds)]);
-  const text = clean(tokenizer.batch_decode(ids, { skip_special_tokens: true })[0]);
-  if (text) postMessage({ type: 'line', text, person, hz: pitch(audio), wait: Date.now() - at, chances });
+  const draft = kind === 'draft';
+  const ids = await whisper.generate({ inputs: input_features, language: 'es', task: 'translate',
+    return_timestamps: draft, max_new_tokens: Math.min(200, 24 + Math.round(seconds * 9)) });
+  let text, used = seconds;
+  if (draft) {
+    const { no_timestamps_token_id: none, eos_token_id: end } = whisper.generation_config;
+    const spoken = Array.from(ids.data, Number).filter(id => id < end || id > none);
+    ({ text, used } = finished(spoken, none + 1, x => tokenizer.decode(x, { skip_special_tokens: true }), seconds));
+    if (!used) return 0;                               // no whole sentence yet, so keep listening
+  } else {
+    text = tokenizer.batch_decode(ids, { skip_special_tokens: true })[0];
+  }
+  text = clean(text);
+  if (text) {
+    const own = audio.subarray(0, Math.round(used * RATE));
+    const person = await identify(own, used);
+    postMessage({ type: 'line', kind, text, person, hz: pitch(own), used, wait: Date.now() - at, chances, session });
+  }
+  return used;
 }
 
 async function identify(audio, seconds) {

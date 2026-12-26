@@ -3,57 +3,119 @@
 export const RATE = 16000;
 export const FRAME = 512;            // 32 ms, the size the speech detector expects
 
-/** Cuts a stream of frames into phrases at pauses, or at the quietest moment of a very long one. */
-export class Segmenter {
-  constructor({ pause = 0.6, maxSeconds = 10 } = {}) {
-    this.pause = pause;
-    this.maxSeconds = maxSeconds;
-    this.before = [];                // the last few quiet frames, so first syllables aren't clipped
-    this.frames = null;
+/**
+ * Holds what has been heard until it is translated. Listening never waits: while one stretch is
+ * being translated, new sound keeps arriving here.
+ *
+ * A pause ends a stretch. If nobody pauses, the stretch so far is offered as a "draft": the
+ * translator speaks the sentences that are already complete and says how much sound they used.
+ */
+export class Listener {
+  constructor({ pause = 0.6, draft = 3.5, again = 1.2, limit = 10, backlog = 45 } = {}) {
+    Object.assign(this, { pause, draft, again, limit, backlog });
+    this.before = [];        // the last few quiet frames, so first syllables aren't clipped
+    this.parts = [];         // stretches waiting, oldest first; only the last can still be growing
+    this.job = null;
+    this.dropped = 0;
   }
 
-  get seconds() { return this.frames ? this.frames.length * FRAME / RATE : 0; }
+  get growing() { const p = this.parts.at(-1); return p && !p.ended ? p : null; }
 
-  /** Returns a finished phrase as samples, or null. */
-  add(frame, speech) {
-    if (!this.frames) {
+  add(sound, speech) {
+    const frame = { sound, speech };
+    let p = this.growing;
+    if (!p) {
       this.before.push(frame);
       if (this.before.length > 10) this.before.shift();
-      if (speech < 0.5) return null;
-      this.frames = this.before.map(f => ({ f, speech: 0 }));
+      if (speech < 0.5) return;
+      this.parts.push(p = { frames: this.before, quiet: 0, ended: false, tried: 0, peeked: false });
       this.before = [];
-      this.frames.at(-1).speech = speech;
-      this.quiet = 0;
-      this.voiced = 1;
-      return null;
+    } else {
+      p.frames.push(frame);
+      p.quiet = speech < 0.35 ? p.quiet + 1 : 0;
+      if (secs(p.quiet) >= this.pause) p.ended = true;
     }
-    this.frames.push({ f: frame, speech });
-    if (speech >= 0.5) this.voiced++;
-    this.quiet = speech < 0.35 ? this.quiet + 1 : 0;
+    this.tidy();
+  }
 
-    if (this.quiet * FRAME / RATE >= this.pause) return this.finish(this.frames.length);
-    if (this.seconds >= this.maxSeconds) {
-      let cut = this.frames.length - 1;
-      for (let i = this.frames.length >> 1; i < this.frames.length; i++) {
-        if (this.frames[i].speech <= this.frames[cut].speech) cut = i;
+  tidy() {
+    // Stretches with almost no voice in them are coughs and clatter.
+    this.parts = this.parts.filter(p => !p.ended || p === this.job?.part || voiced(p.frames) >= 0.25);
+    while (this.parts.length > 1 && secs(this.parts.reduce((n, p) => n + p.frames.length, 0)) > this.backlog) {
+      this.parts.splice(this.parts[0] === this.job?.part ? 1 : 0, 1);
+      this.dropped++;
+    }
+  }
+
+  /** The next thing worth translating, or null. One job is out at a time. */
+  next() {
+    const part = this.parts[0];
+    if (this.job || !part) return null;
+    const length = secs(part.frames.length);
+    let kind = null, count = part.frames.length;
+    if (part.ended) kind = 'final';
+    else if (length >= this.draft && length >= part.tried + this.again) kind = 'draft';
+    else if (!part.peeked && length >= 1.3) kind = 'peek';    // just names the language, early
+    if (!kind) return null;
+    if (kind !== 'peek' && length > 24) { count = Math.floor(24 * RATE / FRAME); kind = 'draft'; }
+    part.peeked = true;
+    if (kind === 'draft') part.tried = length;
+    this.job = { part, kind, count };
+    return { kind, audio: join(part.frames.slice(0, count).map(f => f.sound)) };
+  }
+
+  /** The translator is finished with its job and used up this many seconds of it. */
+  done(used = 0) {
+    const { part, kind, count } = this.job;
+    this.job = null;
+    if (kind === 'final') {
+      this.parts = this.parts.filter(p => p !== part);
+    } else if (kind === 'draft') {
+      const n = Math.min(count, Math.round(used * RATE / FRAME));
+      if (n > 0) {
+        part.frames.splice(0, n);
+        part.tried = 0;
+      } else if (secs(part.frames.length) >= this.limit) {
+        this.split(part);
       }
-      return this.finish(cut + 1);
     }
-    return null;
+    this.tidy();
   }
 
-  finish(count) {
-    const done = this.frames.slice(0, count), rest = this.frames.slice(count);
-    const enough = this.voiced * FRAME / RATE >= 0.25;
-    const stillTalking = rest.some(x => x.speech >= 0.5);
-    this.frames = stillTalking ? rest : null;
-    this.voiced = rest.filter(x => x.speech >= 0.5).length;
-    this.quiet = 0;
-    if (!stillTalking) this.before = rest.map(x => x.f).slice(-10);
-    return enough ? join(done.map(x => x.f)) : null;
+  /** No sentence end for a long time: cut at the quietest moment, usually a breath between words. */
+  split(part) {
+    const f = part.frames, last = Math.min(f.length, Math.floor(24 * RATE / FRAME)) - 1;
+    let cut = last, best = Infinity;
+    for (let i = f.length >> 1; i <= last; i++) {
+      const quiet = f[i].speech + Math.min(1, loudness(f[i].sound) * 10);
+      if (quiet < best) { best = quiet; cut = i; }
+    }
+    const rest = f.slice(cut + 1);
+    this.parts.splice(this.parts.indexOf(part), 1,
+      { ...part, frames: f.slice(0, cut + 1), ended: true }, { ...part, frames: rest, tried: 0 });
   }
+}
 
-  soFar() { return this.frames ? join(this.frames.map(x => x.f)) : null; }
+const secs = frames => frames * FRAME / RATE;
+const voiced = frames => secs(frames.filter(f => f.speech >= 0.5).length);
+const loudness = x => { let s = 0; for (const v of x) s += v * v; return Math.sqrt(s / x.length); };
+
+/**
+ * Reads Whisper's timed output and keeps the sentences that are certainly over: they end in
+ * punctuation, and there is more sound after them. Returns their text and where they end.
+ */
+export function finished(ids, firstTime, decode, length) {
+  let text = '', used = 0, open = [], result = { text: '', used: 0 };
+  for (const id of ids) {
+    if (id < firstTime) { open.push(id); continue; }
+    const at = (id - firstTime) * 0.02;
+    if (!open.length) continue;                       // a start time
+    text += decode(open);
+    open = [];
+    used = at;
+    if (/[.?!…]["”’)]*\s*$/.test(text) && used > 0.4 && used <= length - 0.5) result = { text, used };
+  }
+  return result;
 }
 
 export function join(parts) {
@@ -137,7 +199,7 @@ export function clean(text) {
   let t = text.replace(/\[[^\]]*\]|\([^)]*\)|♪/g, ' ').replace(/\s+/g, ' ').trim();
   t = t.replace(/(\b.{2,60}?[\s,.!?]+)\1{2,}/gi, '$1').trim();
   if (!/[a-z0-9]/i.test(t)) return '';
-  if (/^(thanks? (you )?(so much )?for watching.*|subtitles? by.*|subtitled by.*|amara\.org.*|see you in the next video.*|(please )?subscribe.*)$/i.test(t)) return '';
+  if (/^(thanks? (you )?(so much )?for watching.*|subtitles? by.*|subtitled by.*|amara\.org.*|(i('| wi)ll )?(see you )?in the next video.*|(please )?subscribe.*)$/i.test(t)) return '';
   return t;
 }
 
