@@ -3,13 +3,14 @@
 import create from './engine/one.js';
 import { Listener, FRAME } from './logic.js';
 
-let engine, sound, translator, listener, dropped = 0, session = 0, pause = 0.6;
+let engine, sound, translator, listener, dropped = 0, session = 0, pause = 0.6, pace = 0;
 
 onmessage = ({ data, ports }) => {
   if (data.type === 'load') {
     pause = data.pause;
     translator = ports[0];
     translator.onmessage = ({ data: d }) => {
+      if (d.pace) { pace = d.pace; return; }
       if (d.session !== session || !listener?.job) return;   // an answer from before a restart
       listener.done(d.used);
       offer();
@@ -22,6 +23,7 @@ onmessage = ({ data, ports }) => {
     session = data.session;
     engine._sus_vad_reset();
     listener = new Listener({ pause });
+    listener.suit(pace);
     dropped = 0;
   }
   if (data.type === 'audio' && listener) hear(data.frame);

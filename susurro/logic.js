@@ -19,6 +19,13 @@ export class Listener {
     this.dropped = 0;
   }
 
+  /** Slower phones get longer stretches, so translating keeps up with talking. */
+  suit(pace) {
+    this.draft = Math.max(3.5, 1.5 + pace * 2);
+    this.again = Math.max(1.2, pace);
+    this.limit = Math.max(10, this.draft + 5);
+  }
+
   get growing() { const p = this.parts.at(-1); return p && !p.ended ? p : null; }
 
   add(sound, speech) {
@@ -53,7 +60,7 @@ export class Listener {
     if (this.job || !part) return null;
     const length = secs(part.frames.length);
     let kind = null, count = part.frames.length;
-    if (part.ended) kind = 'final';
+    if (part.ended) kind = part.cut ? 'cut' : 'final';
     else if (length >= this.draft && length >= part.tried + this.again) kind = 'draft';
     else if (!part.peeked && length >= 1.3) kind = 'peek';    // just names the language, early
     if (!kind) return null;
@@ -68,7 +75,7 @@ export class Listener {
   done(used = 0) {
     const { part, kind, count } = this.job;
     this.job = null;
-    if (kind === 'final') {
+    if (kind === 'final' || kind === 'cut') {
       this.parts = this.parts.filter(p => p !== part);
     } else if (kind === 'draft') {
       const n = Math.min(count, Math.round(used * RATE / FRAME));
@@ -92,7 +99,7 @@ export class Listener {
     }
     const rest = f.slice(cut + 1);
     this.parts.splice(this.parts.indexOf(part), 1,
-      { ...part, frames: f.slice(0, cut + 1), ended: true }, { ...part, frames: rest, tried: 0 });
+      { ...part, frames: f.slice(0, cut + 1), ended: true, cut: true }, { ...part, frames: rest, tried: 0 });
   }
 }
 
@@ -191,11 +198,39 @@ export function pitch(samples) {
 
 /** Removes the lines Whisper invents for noise or silence, and stuck repetition. */
 export function clean(text) {
-  let t = text.replace(/\[[^\]]*\]|\([^)]*\)|♪/g, ' ').replace(/\s+/g, ' ').trim();
-  t = t.replace(/(\b.{2,60}?[\s,.!?]+)\1{2,}/gi, '$1').trim();
-  if (!/[a-z0-9]/i.test(t)) return '';
-  if (/^(thanks? (you )?(so much )?for watching.*|subtitles? by.*|subtitled by.*|amara\.org.*|(i('| wi)ll )?(see you )?in the next video.*|(please )?subscribe.*)$/i.test(t)) return '';
+  let t = text.replace(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|♪/g, ' ').replace(/\s+/g, ' ').trim();
+  t = t.replace(/((?<!\p{L}).{2,60}?[\s,.!?¡¿]+)\1{2,}/giu, '$1').trim();
+  if (!/\p{L}/u.test(t)) return '';
+  if (/^[¡¿\s]*(gracias por ver|subt[ií]tulos|subtitulado|suscr[ií]b|no olvides suscrib|dale (a )?like|amara\.org|más información www|nos vemos en el (próximo|siguiente) v[ií]deo)/i.test(t)) return '';
   return t;
+}
+
+/**
+ * Collects Spanish until it makes whole sentences, because half a sentence can't become good
+ * English. Pieces cut off mid-sentence wait here for the rest.
+ */
+export class Sentences {
+  constructor() { this.held = ''; }
+
+  /** `open` means the speaker was cut off in the middle, so a full stop there means nothing. */
+  add(text, open) {
+    if (open) text = text.replace(/[.…]+\s*$/, '');
+    if (this.held) text = text.replace(/^[¿¡]?\p{Lu}(?=\p{Ll}* )/u, c => /^\p{Lu}/u.test(c) && !/[.?!]$/.test(this.held) ? c.toLowerCase() : c);
+    const all = (this.held + ' ' + text).trim(), ready = [];
+    let from = 0;
+    for (const m of all.matchAll(/(?:[?!]+|\.(?!\d)|…)["”»]?(?=\s|$)/g)) {
+      const end = m.index + m[0].length;
+      if (m[0][0] === '…' || /\.\.$/.test(all.slice(0, end - 1)) || /(?:^|\s)(?:Sr|Sra|Srta|Dr|Dra|Ud|Uds|Lic|Ing|etc)\.$/i.test(all.slice(from, end))) continue;
+      ready.push(all.slice(from, end).trim());
+      from = end;
+    }
+    this.held = all.slice(from).trim();
+    // Nobody waits forever for a full stop.
+    if (this.held.split(' ').length > 45) ready.push(this.flush());
+    return ready;
+  }
+
+  flush() { const t = this.held; this.held = ''; return t; }
 }
 
 const NOVELTY = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|deranged|hysterical|pipe organ|princess|junior|ralph|fred|kathy|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|eloquence)\b/i;
@@ -236,3 +271,57 @@ export class Cast {
   }
 }
 const SHIFTS = [1, 0.8, 1.25, 0.65, 1.45];
+
+/**
+ * Everyday Mexican expressions in plainer Spanish. The translator learned from formal text and
+ * takes these word for word ("no manches" came out as "don't stain").
+ */
+const SAYINGS = [
+  [/\bahorita (vengo|vuelvo|regreso)\b/, 'enseguida vuelvo'],
+  [/\bahorita\b/, 'en un momento'],
+  [/\bno (manches|mames|inventes|friegues)\b/, 'no puede ser'],
+  [/\bsiempre no\b/, 'al final no'],
+  [/\bsiempre sí\b/, 'al final sí'],
+  [/¿(la )?neta\b/, '¿en serio'],
+  [/\bla neta\b/, 'la verdad'],
+  [/\bla mera verdad\b/, 'la verdad'],
+  [/\bqué onda con\b/, 'qué pasa con'],
+  [/\bqué onda\b/, 'qué tal'],
+  [/\b(güey|wey|guey|we)\b/, 'amigo'],
+  [/\bporfa(s|vor)?\b/, 'por favor'],
+  [/\b(un )?tantito\b/, 'un poco'],
+  [/\bde la (fregada|chingada)\b/, 'terrible'],
+  [/¿mande\?/, '¿perdón?'],
+  [/\b(órale pues|órale|ándale pues)\b/, 'está bien'],
+  [/\bándale\b/, 'vamos'],
+  [/\bahí nos vemos\b/, 'nos vemos luego'],
+  [/\b(está|están) (bien |muy )?(padre|chido|chida|padrísimo)\b/, '$1 genial'],
+  [/\bqué (padre|chido|chida)\b/, 'qué genial'],
+  [/¿a poco\b/, '¿de verdad'],
+  [/\b(traigo|tengo) lana\b/, 'tengo dinero'],
+  [/\b(trae|tiene) lana\b/, 'tiene dinero'],
+  [/\bno hay bronca\b/, 'no hay problema'],
+  [/\b(échame|dame) (la|una) mano\b/, 'ayúdame'],
+  [/¡?qué (hueva|flojera)(?= \p{L}*[aei]r)/, 'no tengo ganas de'],
+  [/\bqué (hueva|flojera)\b/, 'qué pereza'],
+  [/\bya mero\b/, 'ya casi'],
+  [/\bse me hizo (bien |muy )?tarde\b/, 'se me hizo muy tarde'],
+  [/\bhíjole\b/, 'caramba'],
+  [/\buna chela\b/, 'una cerveza'],
+  [/\b(unas )?chelas\b/, 'cervezas'],
+  [/\bla chamba\b/, 'el trabajo'],
+  [/\bchamba\b/, 'trabajo']
+].map(([from, to]) => [
+  // JavaScript's \b doesn't count accented letters as part of a word, so mark word edges by hand.
+  new RegExp(from.source.replace(/^\\b/, '(?<![\\p{L}])').replace(/\\b$/, '(?![\\p{L}])').replace(/\\b(?=\))/g, '(?![\\p{L}])'), 'giu'), to]);
+
+export function plain(spanish) {
+  let t = spanish;
+  for (const [from, to] of SAYINGS) {
+    t = t.replace(from, (...m) => {
+      const s = to.replace(/\$(\d)/g, (_, n) => m[n] ?? '');
+      return /^[¿¡]?\p{Lu}/u.test(m[0]) ? s.replace(/\p{L}/u, c => c.toUpperCase()) : s;
+    });
+  }
+  return t;
+}

@@ -9,10 +9,10 @@ const store = {
   set(k, v) { try { localStorage.setItem('susurro.' + k, JSON.stringify(v)); } catch { /* private browsing */ } }
 };
 const set = {
-  pause: store.get('pause', 0.6), quality: store.get('model', 'best'), bias: store.get('bias', 0),
+  pause: store.get('pause', 0.6), quality: store.get('model2', 'best'), bias: store.get('bias', 0),
   through: store.get('through', null), volume: store.get('volume', 1), mic: store.get('mic', ''), speed: store.get('speed', 1.1)
 };
-const save = (k, v) => { set[k] = v; store.set(k === 'quality' ? 'model' : k, v); };
+const save = (k, v) => { set[k] = v; store.set(k === 'quality' ? 'model2' : k, v); };
 
 // `busy` is set while loading or listening and cleared on every normal way out. If it's still set
 // when the page opens, Safari shut the page down, so step to the lighter model and say so.
@@ -30,6 +30,7 @@ try { localStorage.removeItem('susurro.loading'); caches?.delete('transformers-c
 let worker, ears, session = 0, ready = false, on = false, starting = false;
 let audio, stream, source, gain, capture, lock;
 let hearing = 'other', speaking = 0, hearingTimer;
+const about = { engine: 'not started', mic: 'not started', seen: [] };
 let cast = new Cast(), voices = [], pitchOf = {}, casting = 0;
 
 // ---- On screen
@@ -48,7 +49,7 @@ function hear(language) {
   hearingTimer = setTimeout(() => { hearing = 'other'; show(); mix(); }, 4000);
   show(); mix();
 }
-function line(text, person) {
+function line(text, person, spanish) {
   $('intro').hidden = true;
   const box = document.createElement('article'), who = document.createElement('button'), say = document.createElement('p');
   box.style.setProperty('--who', COLORS[person % COLORS.length]);
@@ -56,7 +57,10 @@ function line(text, person) {
   who.setAttribute('aria-label', `Person ${person + 1}, change voice`);
   who.onclick = () => openCasting(person);
   say.textContent = text;
-  box.append(who, say);
+  const heard = document.createElement('small');
+  heard.lang = 'es';
+  heard.textContent = spanish;
+  box.append(who, say, heard);
   $('lines').append(box);
   while ($('lines').children.length > 150) $('lines').firstChild.remove();
   $('main').scrollTop = $('main').scrollHeight;
@@ -102,7 +106,7 @@ function load() {
       }
       if (d.type === 'ready') {
         console.info('translator', JSON.stringify(d));
-        if (d.listen > 1500 && set.quality === 'best') {
+        if (d.listen > 2800 && set.quality === 'best' && navigator.onLine) {
           // It would fall further and further behind, so change before anyone notices.
           save('quality', 'fast');
           $('quality').value = 'fast';
@@ -110,6 +114,7 @@ function load() {
           worker.terminate(); ears.terminate(); worker = ears = null;
           return load().then(resolve, reject);
         }
+        about.engine = `${d.quality === 'best' ? 'Better' : 'Faster'} model, ${d.threads} cores, ${(d.listen / 1000).toFixed(1)} s to hear 5 s, ${d.memory} MB`;
         loaded(worker);
       }
       if (d.type === 'error') fail(d.text);
@@ -120,7 +125,7 @@ function load() {
       if (d.type === 'line') {
         hear('es');
         if (d.hz) pitchOf[d.person] ??= d.hz;
-        line(d.text, d.person);
+        line(d.text, d.person, d.spanish);
         say(d.text, d.person);
       }
     };
@@ -165,24 +170,40 @@ function mix() {
   gain.gain.setTargetAtTime(open ? set.volume : 0, audio.currentTime, 0.04);
 }
 
+const HEADSET = /airpod|headphone|headset|beats|buds|hands-?free|bluetooth|earpods/i;
+
 async function openMic() {
+  // This must come first. Until the page is in "play and record" mode, Safari neither lists the
+  // AirPods nor sends sound to them once the microphone is on.
   const session = navigator.audioSession;
-  if (session) session.type = 'auto';
+  if (session) session.type = 'play-and-record';
+  await audio.resume();
+
   // Plain sound: the phone's voice filters would remove everyone but the person holding it.
-  const want = { echoCancellation: false, noiseSuppression: false, autoGainControl: true };
-  if (set.mic) want.deviceId = { exact: set.mic };
+  const plain = { echoCancellation: false, noiseSuppression: false, autoGainControl: true };
+  const open = id => navigator.mediaDevices.getUserMedia({ audio: id ? { ...plain, deviceId: { exact: id } } : plain });
+  const list = async () => (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId);
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: want });
+    stream = await open(set.mic);
   } catch (e) {
     if (!set.mic || e.name === 'NotAllowedError') throw e;
     save('mic', '');                      // that microphone is gone
-    delete want.deviceId;
-    stream = await navigator.mediaDevices.getUserMedia({ audio: want });
+    stream = await open();
   }
-  // Known Safari quirk: without this, sound jumps from the AirPods to the phone's speaker.
-  if (session) session.type = 'play-and-record';
-
+  let devices = await list();
+  const label = () => stream.getAudioTracks()[0].label;
+  const headset = devices.find(d => HEADSET.test(d.label));
+  if (!set.mic && headset && !HEADSET.test(label())) {
+    // Choosing the AirPods' microphone is what makes the iPhone send the voice to them too.
+    try {
+      const better = await open(headset.deviceId);
+      stream.getTracks().forEach(t => t.stop());
+      stream = better;
+    } catch { /* stay with the one that works */ }
+  }
+  if (session) { session.type = 'auto'; session.type = 'play-and-record'; }      // nudges iOS to pick the route again
   await audio.resume();
+
   source = audio.createMediaStreamSource(stream);
   gain = audio.createGain();
   gain.gain.value = 0;
@@ -192,25 +213,39 @@ async function openMic() {
   source.connect(capture);
   stream.getAudioTracks()[0].onended = () => { if (on) recover(); };
 
-  const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId);
+  devices = await list();
+  about.mic = label() || 'Microphone';
+  about.seen = devices.map(d => d.label || 'Microphone');
   $('mic').replaceChildren(new Option('Automatic', ''), ...devices.map(d => new Option(d.label || 'Microphone', d.deviceId)));
   $('mic').value = set.mic;
-  if (set.through === null && devices.some(d => /airpod|headphone|headset|beats|buds/i.test(d.label))) save('through', true);
+  if (set.through === null && about.seen.some(l => HEADSET.test(l))) save('through', true);
+  showSound();
+}
+function showSound() {
+  $('using').textContent = `Listening with: ${about.mic}`;
+  $('found').textContent = !about.seen.length ? '' : about.seen.some(l => HEADSET.test(l)) ? 'AirPods found.'
+    : 'Safari can’t see your AirPods. Put them in your ears, choose them in Control Center, then tap Find my AirPods.';
+  $('details').textContent = `Translator: ${about.engine}. Microphones: ${about.seen.join(', ') || 'none yet'}.`;
 }
 function closeMic() {
   stream?.getTracks().forEach(t => { t.onended = null; t.stop(); });
   source?.disconnect(); gain?.disconnect(); capture?.disconnect();
   stream = source = gain = capture = null;
 }
+let recovering = false;
 async function recover() {
+  if (recovering) return;
+  recovering = true;
   try { closeMic(); await openMic(); mix(); }
   catch (e) { stop(); tell(explain(e)); }
+  finally { recovering = false; }
 }
 
 async function start() {
   if (on || starting) return;
   starting = true; tell(''); show();
   // Safari only allows sound that starts with a tap, so all of this has to begin right here.
+  if (navigator.audioSession) navigator.audioSession.type = 'play-and-record';
   audio ??= new AudioContext({ latencyHint: 'interactive' });
   audio.resume();
   if (speech) { speech.cancel(); const hush = new SpeechSynthesisUtterance(' '); hush.volume = 0; speech.speak(hush); }
@@ -260,16 +295,30 @@ document.addEventListener('visibilitychange', async () => {
   if (!track || track.readyState === 'ended' || track.muted) recover();
 });
 
+// AirPods put in or taken out while listening
+navigator.mediaDevices?.addEventListener?.('devicechange', async () => {
+  if (!on || recovering) return;
+  const now = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId).map(d => d.label || 'Microphone');
+  if (now.join() !== about.seen.join()) recover();
+});
+
 // ---- Buttons and settings
+$('find').onclick = async () => {
+  if (!on) return void ($('found').textContent = 'Tap Done, then Start listening, and try again.');
+  save('mic', '');
+  $('found').textContent = 'Looking…';
+  await recover();
+  say('Can you hear me in your AirPods?', 0);
+};
 $('go').onclick = () => on ? stop() : start();
-$('open').onclick = () => { findVoices(); $('through').checked = !!set.through; $('volumeRow').hidden = !set.through; $('settings').showModal(); };
+$('open').onclick = () => { findVoices(); showSound(); $('through').checked = !!set.through; $('volumeRow').hidden = !set.through; $('settings').showModal(); };
 for (const id of ['pause', 'quality', 'bias', 'volume', 'speed']) $(id).value = set[id];
 $('pause').onchange = e => { save('pause', +e.target.value); ears?.postMessage({ type: 'pause', pause: set.pause }); };
 $('bias').onchange = e => { save('bias', +e.target.value); worker?.postMessage({ type: 'options', options: { bias: set.bias } }); };
 $('speed').onchange = e => save('speed', +e.target.value);
 $('volume').oninput = e => { save('volume', +e.target.value); mix(); };
 $('through').onchange = e => { save('through', e.target.checked); $('volumeRow').hidden = !e.target.checked; mix(); };
-$('mic').onchange = e => { save('mic', e.target.value); if (on) recover(); };
+$('mic').onchange = e => { save('mic', e.target.value); if (on) recover().then(() => say('Can you hear me in your AirPods?', 0)); };
 $('quality').onchange = e => { save('quality', e.target.value); busy(false); location.reload(); };
 $('test').onclick = () => { speech?.cancel(); live.clear(); findVoices(); const c = cast; cast = new Cast(); [0, 1, 2].forEach(p => say(`This is person ${p + 1}.`, p)); cast = c; };
 

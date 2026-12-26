@@ -18,6 +18,9 @@ static std::string text;
 void voice_open(const char * data);
 float voice_print(const float * pcm, int n, float * result);
 
+int mt_open(const char * data, int size);
+int mt_translate(const int * ids, int n, int * out, int room, int width);
+
 static whisper_vad_context * vad = nullptr;
 
 static whisper_model_loader loader_for(bool & eof) {
@@ -53,6 +56,9 @@ EMSCRIPTEN_KEEPALIVE float sus_vad(const float * pcm, int n) {
 }
 EMSCRIPTEN_KEEPALIVE void sus_vad_reset() { whisper_vad_reset_state(vad); }
 
+EMSCRIPTEN_KEEPALIVE int sus_mt_open(const char * data, int size) { return mt_open(data, size); }
+EMSCRIPTEN_KEEPALIVE int sus_mt(const int * ids, int n, int * out, int room, int width) { return mt_translate(ids, n, out, room, width); }
+
 EMSCRIPTEN_KEEPALIVE void sus_voice_open(const char * data) { voice_open(data); }
 EMSCRIPTEN_KEEPALIVE float sus_voice(const float * pcm, int n, float * out) { return voice_print(pcm, n, out); }
 
@@ -85,13 +91,14 @@ EMSCRIPTEN_KEEPALIVE int sus_listen(const float * pcm, int n, int threads) {
 EMSCRIPTEN_KEEPALIVE float sus_es() { return chance_es; }
 EMSCRIPTEN_KEEPALIVE float sus_en() { return chance_en; }
 
-// Translates what sus_listen heard. One line per piece: end time in seconds, a tab, the English.
-EMSCRIPTEN_KEEPALIVE const char * sus_translate(int audio_ctx, int max_tokens, int threads) {
+// Writes down what sus_listen heard, in Spanish. One line per piece: end time in seconds, a tab,
+// how sure it is (0 to 1), a tab, the words.
+EMSCRIPTEN_KEEPALIVE const char * sus_write(int audio_ctx, int max_tokens, int threads) {
     whisper_full_params p = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
     p.greedy.best_of = 1;
     p.temperature_inc = 0;          // no retries: a late answer is worse than a plain one
     p.n_threads = threads;
-    p.translate = true;
+    p.translate = false;
     p.language = "es";
     p.no_context = true;
     p.single_segment = false;
@@ -103,7 +110,15 @@ EMSCRIPTEN_KEEPALIVE const char * sus_translate(int audio_ctx, int max_tokens, i
     if (whisper_full(ctx, p, nullptr, 0) == 0) {
         for (int i = 0; i < whisper_full_n_segments(ctx); i++) {
             if (whisper_full_get_segment_no_speech_prob(ctx, i) > 0.8f) continue;
-            text += std::to_string(whisper_full_get_segment_t1(ctx, i) / 100.0) + "\t" + whisper_full_get_segment_text(ctx, i) + "\n";
+            double sum = 0;
+            int n = 0;
+            for (int t = 0; t < whisper_full_n_tokens(ctx, i); t++) {
+                if (whisper_full_get_token_id(ctx, i, t) >= whisper_token_eot(ctx)) continue;
+                sum += std::log(whisper_full_get_token_p(ctx, i, t) + 1e-6);
+                n++;
+            }
+            text += std::to_string(whisper_full_get_segment_t1(ctx, i) / 100.0) + "\t" + std::to_string(n ? std::exp(sum / n) : 0)
+                + "\t" + whisper_full_get_segment_text(ctx, i) + "\n";
         }
     }
     return text.c_str();
