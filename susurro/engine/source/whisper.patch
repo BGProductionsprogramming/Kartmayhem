@@ -1,0 +1,71 @@
+diff --git a/ggml/src/ggml-backend.cpp b/ggml/src/ggml-backend.cpp
+index 88def15..8b2325d 100644
+--- a/ggml/src/ggml-backend.cpp
++++ b/ggml/src/ggml-backend.cpp
+@@ -1176,7 +1176,7 @@ static bool ggml_is_view_op(enum ggml_op op) {
+ #endif
+ 
+ #ifndef GGML_SCHED_MAX_SPLIT_INPUTS
+-#define GGML_SCHED_MAX_SPLIT_INPUTS 30
++#define GGML_SCHED_MAX_SPLIT_INPUTS 2
+ #endif
+ 
+ #ifndef GGML_SCHED_MAX_COPIES
+diff --git a/src/whisper.cpp b/src/whisper.cpp
+index 5979ba0..d626937 100644
+--- a/src/whisper.cpp
++++ b/src/whisper.cpp
+@@ -126,7 +126,7 @@ static void whisper_log_callback_default(ggml_log_level level, const char * text
+ // temperature below which we condition on past text history
+ static constexpr float WHISPER_HISTORY_CONDITIONING_TEMP_CUTOFF = 0.5f;
+ 
+-#define WHISPER_MAX_NODES 4096
++#define WHISPER_MAX_NODES 2048
+ 
+ static std::string format(const char * fmt, ...) {
+     va_list ap;
+@@ -3570,7 +3570,7 @@ struct whisper_state * whisper_init_state(whisper_context * ctx) {
+         WHISPER_LOG_INFO("%s: ANEForge encoder loaded\n", __func__);
+     }
+ 
+-    state->logits.reserve(ctx->vocab.n_vocab * ctx->model.hparams.n_text_ctx);
++    state->logits.reserve(ctx->vocab.n_vocab * 16);
+ 
+     state->batch = whisper_batch_init(ctx->model.hparams.n_text_ctx, WHISPER_MAX_DECODERS);
+ 
+@@ -3639,7 +3639,7 @@ struct whisper_state * whisper_init_state(whisper_context * ctx) {
+                     const auto & hparams = ctx->model.hparams;
+ 
+                     // TODO: make sure this is the worst-case scenario
+-                    const int n_tokens = hparams.n_text_ctx;
++                    const int n_tokens = 16;
+                     const int n_past   = 0;
+ 
+                     whisper_batch_prep_legacy(state->batch, nullptr, n_tokens, n_past, 0);
+@@ -4242,6 +4242,14 @@ static int whisper_lang_auto_detect_internal(
+     return logits_id[0].second;
+ }
+ 
++// Susurro: listen only to as much of the 30 second window as there is sound.
++static bool g_encoder_ready = false;
++int susurro_encode(struct whisper_context * ctx, int audio_ctx, int n_threads) {
++    ctx->state->exp_n_audio_ctx = audio_ctx;
++    g_encoder_ready = whisper_encode(ctx, 0, n_threads) == 0;
++    return g_encoder_ready ? 0 : -1;
++}
++
+ int whisper_lang_auto_detect_with_state(
+         struct whisper_context * ctx,
+           struct whisper_state * state,
+@@ -7219,7 +7227,10 @@ int whisper_full_with_state(
+         }
+ 
+         // encode audio features starting at offset seek
+-        if (!whisper_encode_internal(*ctx, *state, seek, params.n_threads, params.abort_callback, params.abort_callback_user_data)) {
++        // Susurro: the language check already ran the encoder on this sound, so don't run it twice.
++        const bool reuse = g_encoder_ready && seek == 0;
++        g_encoder_ready = false;
++        if (!reuse && !whisper_encode_internal(*ctx, *state, seek, params.n_threads, params.abort_callback, params.abort_callback_user_data)) {
+             WHISPER_LOG_ERROR("%s: failed to encode\n", __func__);
+             return -6;
+         }

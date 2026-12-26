@@ -54,7 +54,7 @@ input[type=range]{width:100%;height:36px;accent-color:var(--accent)}input[type=c
    <li>Tap Start listening and allow the microphone.</li>
    <li>Keep this screen open. The iPhone stops the microphone if you lock it or switch apps.</li>
   </ol>
-  <p id="size">The first time downloads about 330 MB, so use Wi-Fi. After that it’s saved on your phone. What it hears is never uploaded.</p>
+  <p id="size">The first time downloads about 190 MB, so use Wi-Fi. After that it works without internet. What it hears is never uploaded.</p>
  </section>
  <div id="lines" aria-live="off"></div>
 </main>
@@ -66,7 +66,7 @@ input[type=range]{width:100%;height:36px;accent-color:var(--accent)}input[type=c
   <select id="pause"><option value="0.4">A short pause (faster)</option><option value="0.6">A normal pause</option><option value="1">A long pause (makes more sense)</option></select>
   <small>If they don’t pause, each sentence is translated while they keep talking.</small></label>
  <label>Translation
-  <select id="quality"><option value="best">Better English (330 MB)</option><option value="fast">Faster (170 MB)</option></select>
+  <select id="quality"><option value="best">Better English (190 MB)</option><option value="fast">Faster (60 MB)</option></select>
   <small>Changing this restarts Susurro.</small></label>
  <label>Language check
   <input id="bias" type="range" min="-0.3" max="0.3" step="0.05">
@@ -87,5 +87,5 @@ input[type=range]{width:100%;height:36px;accent-color:var(--accent)}input[type=c
  <label>Speaks with<select id="castVoice"></select></label>
  <button class="go" value="ok">Done</button>
 </form></dialog>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js"></script>
 </body></html>

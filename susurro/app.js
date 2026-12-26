@@ -1,4 +1,4 @@
-import { rankVoices, Cast } from './logic.js?v=2';
+import { rankVoices, Cast } from './logic.js';
 
 const $ = id => document.getElementById(id);
 const COLORS = ['#ff90a5', '#79d5df', '#fbcd6c', '#c0adff', '#9fe194', '#ffac6c', '#f3a6e8', '#a9c4ff'];
@@ -9,20 +9,23 @@ const store = {
   set(k, v) { try { localStorage.setItem('susurro.' + k, JSON.stringify(v)); } catch { /* private browsing */ } }
 };
 const set = {
-  pause: store.get('pause', 0.6), quality: store.get('quality', 'best'), bias: store.get('bias', 0),
+  pause: store.get('pause', 0.6), quality: store.get('model', 'best'), bias: store.get('bias', 0),
   through: store.get('through', null), volume: store.get('volume', 1), mic: store.get('mic', ''), speed: store.get('speed', 1.1)
 };
-const save = (k, v) => { set[k] = v; store.set(k, v); };
+const save = (k, v) => { set[k] = v; store.set(k === 'quality' ? 'model' : k, v); };
 
-// If the phone ran out of memory last time, the page died while loading. Use the smaller model from now on.
+// `busy` is set while loading or listening and cleared on every normal way out. If it's still set
+// when the page opens, Safari shut the page down, so step to the lighter model and say so.
 let note = '';
-if (store.get('loading', false)) {
-  store.set('loading', false);
+const busy = v => store.set('busy', v);
+if (store.get('busy', false)) {
+  busy(false);
   if (set.quality === 'best') {
     save('quality', 'fast');
-    note = 'Last time didn’t finish loading, so Susurro switched to the smaller translation model.';
-  }
+    note = 'Safari closed Susurro last time, so it switched to the lighter translation model. You can switch back in Settings.';
+  } else note = 'Safari closed Susurro last time, even with the lighter model. Closing other tabs and apps can help.';
 }
+try { localStorage.removeItem('susurro.loading'); caches?.delete('transformers-cache'); } catch { /* nothing left over */ }   // the old, heavy version
 
 let worker, ears, session = 0, ready = false, on = false, starting = false;
 let audio, stream, source, gain, capture, lock;
@@ -64,24 +67,24 @@ function load() {
   return new Promise((resolve, reject) => {
     if (ready) return resolve();
     worker?.terminate(); ears?.terminate();
-    store.set('loading', true);
+    busy(true);
     $('bar').hidden = false;
     status('Getting ready');
     // Two workers, two processor cores: one listens the whole time while the other translates.
-    worker = new Worker('worker.js?v=2', { type: 'module' });
-    ears = new Worker('ears.js?v=2', { type: 'module' });
+    worker = new Worker('translate.js', { type: 'module' });
+    ears = new Worker('ears.js', { type: 'module' });
     const waiting = new Set([worker, ears]);
     const loaded = who => {
       waiting.delete(who);
       if (waiting.size) return;
       ready = true;
-      store.set('loading', false);
+      busy(false);
       $('bar').hidden = true;
       navigator.storage?.persist?.();
       resolve();
     };
     const fail = text => {
-      store.set('loading', false); $('bar').hidden = true;
+      busy(false); $('bar').hidden = true;
       worker?.terminate(); ears?.terminate(); worker = ears = null;
       reject(new Error(text));
     };
@@ -95,10 +98,18 @@ function load() {
     worker.onmessage = ({ data: d }) => {
       if (d.type === 'progress') {
         $('bar').firstElementChild.style.width = 100 * d.loaded / d.total + '%';
-        status(d.loaded < d.total ? `Downloading, ${Math.round(d.loaded / 1e6)} of ${Math.round(d.total / 1e6)} MB` : 'Almost ready');
+        status(d.loaded < d.total - 1e6 ? `Downloading, ${Math.round(d.loaded / 1e6)} of ${Math.round(d.total / 1e6)} MB` : 'Almost ready');
       }
       if (d.type === 'ready') {
-        if (!d.gpu) tell('This browser can’t use the graphics chip, so translations will be slow. Update to iOS 26 or later.');
+        console.info('translator', JSON.stringify(d));
+        if (d.listen > 1500 && set.quality === 'best') {
+          // It would fall further and further behind, so change before anyone notices.
+          save('quality', 'fast');
+          $('quality').value = 'fast';
+          tell('The better model is too slow on this phone, so Susurro is using the faster one.');
+          worker.terminate(); ears.terminate(); worker = ears = null;
+          return load().then(resolve, reject);
+        }
         loaded(worker);
       }
       if (d.type === 'error') fail(d.text);
@@ -216,6 +227,7 @@ async function start() {
     findVoices();
     await openMic();
     on = true; hearing = 'other';
+    busy(true);
     keepAwake();
   } catch (e) {
     closeMic();
@@ -226,6 +238,7 @@ async function start() {
 }
 function stop() {
   on = false;
+  busy(false);
   closeMic();
   speech?.cancel(); live.clear(); speaking = 0;
   lock?.release().catch(() => {}); lock = null;
@@ -237,7 +250,9 @@ const explain = e => e.name === 'NotAllowedError'
   : e.message || 'Something went wrong. Try again.';
 
 async function keepAwake() { try { lock = await navigator.wakeLock?.request('screen'); } catch { /* the screen may dim */ } }
+addEventListener('pagehide', () => busy(false));
 document.addEventListener('visibilitychange', async () => {
+  if (on || starting) busy(!document.hidden);          // being closed in the background is normal
   if (document.hidden || !on) return;
   keepAwake();
   await audio.resume().catch(() => {});
@@ -255,7 +270,7 @@ $('speed').onchange = e => save('speed', +e.target.value);
 $('volume').oninput = e => { save('volume', +e.target.value); mix(); };
 $('through').onchange = e => { save('through', e.target.checked); $('volumeRow').hidden = !e.target.checked; mix(); };
 $('mic').onchange = e => { save('mic', e.target.value); if (on) recover(); };
-$('quality').onchange = e => { save('quality', e.target.value); store.set('loading', false); location.reload(); };
+$('quality').onchange = e => { save('quality', e.target.value); busy(false); location.reload(); };
 $('test').onclick = () => { speech?.cancel(); live.clear(); findVoices(); const c = cast; cast = new Cast(); [0, 1, 2].forEach(p => say(`This is person ${p + 1}.`, p)); cast = c; };
 
 function openCasting(person) {
@@ -269,3 +284,18 @@ $('castVoice').onchange = e => { cast.choose(casting, e.target.value); say('This
 
 findVoices();
 if (note) tell(note);
+
+// ---- Permission to use several processor cores (see sw.js). Needs one quick reload, once.
+if (!self.crossOriginIsolated && navigator.serviceWorker) {
+  let tried = true;
+  try { tried = !!sessionStorage.getItem('cores'); sessionStorage.setItem('cores', '1'); } catch { /* go on with one core */ }
+  if (!tried) {
+    starting = true; show();
+    const giveUp = setTimeout(() => { starting = false; show(); }, 5000);
+    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)
+      .then(() => { if (note) store.set('note', note); location.reload(); })
+      .catch(() => { clearTimeout(giveUp); starting = false; show(); });
+  }
+}
+const kept = store.get('note', '');
+if (kept) { tell(kept); store.set('note', ''); }

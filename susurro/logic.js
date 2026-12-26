@@ -101,19 +101,14 @@ const voiced = frames => secs(frames.filter(f => f.speech >= 0.5).length);
 const loudness = x => { let s = 0; for (const v of x) s += v * v; return Math.sqrt(s / x.length); };
 
 /**
- * Reads Whisper's timed output and keeps the sentences that are certainly over: they end in
- * punctuation, and there is more sound after them. Returns their text and where they end.
+ * Keeps the sentences that are certainly over: they end in punctuation, and there is more sound
+ * after them. Takes timed pieces and returns their text and where they end.
  */
-export function finished(ids, firstTime, decode, length) {
-  let text = '', used = 0, open = [], result = { text: '', used: 0 };
-  for (const id of ids) {
-    if (id < firstTime) { open.push(id); continue; }
-    const at = (id - firstTime) * 0.02;
-    if (!open.length) continue;                       // a start time
-    text += decode(open);
-    open = [];
-    used = at;
-    if (/[.?!…]["”’)]*\s*$/.test(text) && used > 0.4 && used <= length - 0.5) result = { text, used };
+export function finished(pieces, length) {
+  let text = '', result = { text: '', used: 0 };
+  for (const p of pieces) {
+    text += p.text;
+    if (/[.?!…]["”’)]*\s*$/.test(text) && p.end > 0.4 && p.end <= length - 0.5) result = { text, used: p.end };
   }
   return result;
 }
@@ -136,7 +131,7 @@ export function pickLanguage({ es, en }, bias = 0) {
 
 /** Groups voice prints by similarity. The first voice is person 0, the next new one person 1... */
 export class People {
-  constructor({ same = 0.45, most = 8 } = {}) {
+  constructor({ same = 0.75, most = 8 } = {}) {
     this.same = same;
     this.most = most;
     this.known = [];
