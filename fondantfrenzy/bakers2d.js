@@ -1,22 +1,25 @@
 /* The party bakers: nine from the original artwork, then five drawn to match. Bodies, arms and tools are drawn to match.
    Units: one pixel of the original picture. Each baker is placed by the chin: chin = (0,0), y grows downward.
    makeChefs(roles) -> {canvas, walk, spot, draw(w,h,dpr,t,state), portrait(i,canvas), setFace(i,canvas|null), cast, wear(i,k)} */
+/* the shelves on the choosing screen, in order. Every baker below names one with cat.
+   Always add new bakers at the END of PARTY: phones and saved games know a baker by position */
+window.CATS=[{id:'xmas26',name:'Christmas 2026'}];
 window.PARTY=[
  /* x,y,w,h: where the head was in the picture. c: chin. n: neck centre. v: depth of the collar. eyes: blink spots */
- {name:'JP',id:'a_m',x:88.75,y:12.75,w:184.25,h:217.75,c:[185,229],n:0,v:21,big:1,eyes:[[160,153,16,16],[213,152,16,16]]},
- {name:'Paty',id:'a_w',x:297.5,y:12.75,w:186.0,h:257.75,c:[367,218],n:9,v:33,eyes:[[342,153,16,16],[394,152,17,16]]},
- {name:'Jakora',id:'b_m',x:68.75,y:886.5,w:155.75,h:192.0,c:[149,1077],n:0,v:20,big:1,eyes:[[124,978,16,16],[175,977,16,16]]},
- {name:'Marlene',id:'b_w',x:271.5,y:873.5,w:213.75,h:266.0,c:[362,1063],n:10,v:36,eyes:[[330,995,17,16],[384,993,17,16]]},
- {name:'Bachi',id:'c_m',x:63.0,y:302.25,w:178.25,h:200.75,c:[177,502],n:4,v:22,big:1,eyes:[[151,421,13.5,13.5],[197,420,13.5,13.5]]},
- {name:'Karlita',id:'c_w',x:279.0,y:305.75,w:207.0,h:206.5,c:[361,484],n:5,v:33,eyes:[[334,421,16,16],[382,420,17,16]]},
- {name:'Geoff',id:'d_m',x:75.0,y:1180.25,w:158.25,h:191.5,c:[172,1345],n:-10,v:28,big:1,eyes:[[150,1266,14,15],[199,1267,14,15]]},
- {name:'Mindita',id:'d_w',x:290.0,y:1173.0,w:166.25,h:175.0,c:[358,1344],n:0,v:31,dark:1,eyes:[[331,1277,17,16],[384,1283,17,16]]},
- {name:'Dara',id:'e_w',x:79.25,y:591.5,w:195.25,h:243.75,c:[163,768],n:6,v:35,eyes:[[136,708,17,16],[186,708,17,16]]},
- {name:'Patricia',id:'f_w',x:295.5,y:300.25,w:144.0,h:185.75,c:[361,484],n:5,v:33,eyes:[[334,421,16,16],[382,420,17,16]]},
- {name:'Javier',id:'f_m',x:88.75,y:12.75,w:184.25,h:210.25,c:[187,222],n:0,v:21,big:1,eyes:[[160,153,16,16],[213,152,16,16]]},
- {name:'Carlos',id:'g_m',x:76.75,y:1180.25,w:158.25,h:168.5,c:[138,1345],n:10,v:28,big:1,skin:'#ec9a5c',eyes:[[111,1267,14,15],[160,1266,14,15]]},
- {name:'Minda',id:'g_w',x:270.0,y:1126.5,w:209.75,h:219.75,c:[365,1344],n:0,v:31,eyes:[[331,1277,17,16],[384,1283,17,16]]},
- {name:'Abuela',id:'h_w',x:295.5,y:283.75,w:173.0,h:202.5,c:[361,484],n:5,v:33,eyes:[[334,421,13.5,13.5],[382,420,13.5,13.5]]}];
+ {name:'JP',cat:'xmas26',id:'a_m',x:88.75,y:12.75,w:184.25,h:217.75,c:[185,229],n:0,v:21,big:1,eyes:[[160,153,16,16],[213,152,16,16]]},
+ {name:'Paty',cat:'xmas26',id:'a_w',x:297.5,y:12.75,w:186.0,h:257.75,c:[367,218],n:9,v:33,eyes:[[342,153,16,16],[394,152,17,16]]},
+ {name:'Jakora',cat:'xmas26',id:'b_m',x:68.75,y:886.5,w:155.75,h:192.0,c:[149,1077],n:0,v:20,big:1,eyes:[[124,978,16,16],[175,977,16,16]]},
+ {name:'Marlene',cat:'xmas26',id:'b_w',x:271.5,y:873.5,w:213.75,h:266.0,c:[362,1063],n:10,v:36,eyes:[[330,995,17,16],[384,993,17,16]]},
+ {name:'Bachi',cat:'xmas26',id:'c_m',x:63.0,y:302.25,w:178.25,h:200.75,c:[177,502],n:4,v:22,big:1,eyes:[[151,421,13.5,13.5],[197,420,13.5,13.5]]},
+ {name:'Karlita',cat:'xmas26',id:'c_w',x:279.0,y:305.75,w:207.0,h:206.5,c:[361,484],n:5,v:33,eyes:[[334,421,16,16],[382,420,17,16]]},
+ {name:'Geoff',cat:'xmas26',id:'d_m',x:75.0,y:1180.25,w:158.25,h:191.5,c:[172,1345],n:-10,v:28,big:1,eyes:[[150,1266,14,15],[199,1267,14,15]]},
+ {name:'Mindita',cat:'xmas26',id:'d_w',x:290.0,y:1173.0,w:166.25,h:175.0,c:[358,1344],n:0,v:31,dark:1,eyes:[[331,1277,17,16],[384,1283,17,16]]},
+ {name:'Dara',cat:'xmas26',id:'e_w',x:79.25,y:591.5,w:195.25,h:243.75,c:[163,768],n:6,v:35,eyes:[[136,708,17,16],[186,708,17,16]]},
+ {name:'Patricia',cat:'xmas26',id:'f_w',x:295.5,y:300.25,w:144.0,h:185.75,c:[361,484],n:5,v:33,eyes:[[334,421,16,16],[382,420,17,16]]},
+ {name:'Javier',cat:'xmas26',id:'f_m',x:88.75,y:12.75,w:184.25,h:210.25,c:[187,222],n:0,v:21,big:1,eyes:[[160,153,16,16],[213,152,16,16]]},
+ {name:'Carlos',cat:'xmas26',id:'g_m',x:76.75,y:1180.25,w:158.25,h:168.5,c:[138,1345],n:10,v:28,big:1,skin:'#ec9a5c',eyes:[[111,1267,14,15],[160,1266,14,15]]},
+ {name:'Minda',cat:'xmas26',id:'g_w',x:270.0,y:1126.5,w:209.75,h:219.75,c:[365,1344],n:0,v:31,eyes:[[331,1277,17,16],[384,1283,17,16]]},
+ {name:'Abuela',cat:'xmas26',id:'h_w',x:295.5,y:283.75,w:173.0,h:202.5,c:[361,484],n:5,v:33,eyes:[[334,421,13.5,13.5],[382,420,13.5,13.5]]}];
 window.makeChefs=function(roles){
  const TAU=Math.PI*2,INK='#19110c',CREAM='#fce6cf',SHADE='#c8a68a',NAVY='#22323f',SKIN='#fcae6c',TAN='#fb9f4c',LW=4.4;
  const cv=document.createElement('canvas'),g=cv.getContext('2d'),lerp=(a,b,k)=>a+(b-a)*k;
