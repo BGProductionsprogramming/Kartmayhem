@@ -1,11 +1,12 @@
 /* The party bakers: nine from the original artwork, then five drawn to match. Bodies, arms and tools are drawn to match.
    Units: one pixel of the original picture. Each baker is placed by the chin: chin = (0,0), y grows downward.
    makeChefs(roles) -> {canvas, walk, spot, draw(w,h,dpr,t,state), portrait(i,canvas), setFace(i,canvas|null), cast, wear(i,k)} */
-/* the shelves on the choosing screen, in order. Every baker below names one with cat.
+/* the pages of the choosing screen, in order. Every baker below names one with cat.
    Always add new bakers at the END of PARTY: phones and saved games know a baker by position */
-window.CATS=[{id:'xmas26',name:'Christmas 2026'}];
+window.CATS=[{id:'xmas26',name:'Christmas 2026'},{id:'laurendeau',name:'The Laurendeaus'}];
 window.PARTY=[
- /* x,y,w,h: where the head was in the picture. c: chin. n: neck centre. v: depth of the collar. eyes: blink spots */
+ /* x,y,w,h: where the head was in the picture. c: chin. n: neck centre. v: depth of the collar. eyes: blink spots.
+    size: 1 is normal, .9 is a little smaller. The whole baker scales, standing on the same floor */
  {name:'JP',cat:'xmas26',id:'a_m',x:88.75,y:12.75,w:184.25,h:217.75,c:[185,229],n:0,v:21,big:1,eyes:[[160,153,16,16],[213,152,16,16]]},
  {name:'Paty',cat:'xmas26',id:'a_w',x:297.5,y:12.75,w:186.0,h:257.75,c:[367,218],n:9,v:33,eyes:[[342,153,16,16],[394,152,17,16]]},
  {name:'Jakora',cat:'xmas26',id:'b_m',x:68.75,y:886.5,w:155.75,h:192.0,c:[149,1077],n:0,v:20,big:1,eyes:[[124,978,16,16],[175,977,16,16]]},
@@ -19,7 +20,16 @@ window.PARTY=[
  {name:'Javier',cat:'xmas26',id:'f_m',x:88.75,y:12.75,w:184.25,h:210.25,c:[187,222],n:0,v:21,big:1,eyes:[[160,153,16,16],[213,152,16,16]]},
  {name:'Carlos',cat:'xmas26',id:'g_m',x:76.75,y:1180.25,w:158.25,h:168.5,c:[138,1345],n:10,v:28,big:1,skin:'#ec9a5c',eyes:[[111,1267,14,15],[160,1266,14,15]]},
  {name:'Minda',cat:'xmas26',id:'g_w',x:270.0,y:1126.5,w:209.75,h:219.75,c:[365,1344],n:0,v:31,eyes:[[331,1277,17,16],[384,1283,17,16]]},
- {name:'Abuela',cat:'xmas26',id:'h_w',x:295.5,y:283.75,w:173.0,h:202.5,c:[361,484],n:5,v:33,eyes:[[334,421,13.5,13.5],[382,420,13.5,13.5]]}];
+ {name:'Abuela',cat:'xmas26',id:'h_w',x:295.5,y:283.75,w:173.0,h:202.5,c:[361,484],n:5,v:33,eyes:[[334,421,13.5,13.5],[382,420,13.5,13.5]]},
+ /* the Laurendeaus, drawn from photos. Placed from the chin at (0,0) */
+ {name:'Baker 1',cat:'laurendeau',id:'i_m',size:0.9,x:-123.25,y:-228.25,w:199.0,h:230.75,c:[0,0],n:0,v:24,eyes:[[-31.8,-71.4,15,15],[20.1,-74.2,15,15]]},
+ {name:'Baker 2',cat:'laurendeau',id:'i_k',size:0.86,chain:1,x:-92.75,y:-192.25,w:165.5,h:197.0,c:[0,0],n:0,v:24,eyes:[[-30.5,-71.0,14,14],[20.3,-74.6,14,14]]},
+ {name:'Baker 3',cat:'laurendeau',id:'i_d',size:1.1,x:-82.5,y:-168.25,w:165.0,h:171.5,c:[0,0],n:0,v:22,big:1,eyes:[[-26.5,-77.0,15,15],[26.5,-77.0,15,15]]},
+ {name:'Baker 4',cat:'laurendeau',id:'i_w',x:-96.5,y:-223.75,w:210.0,h:286.25,c:[0,0],n:0,v:33,eyes:[[-22.8,-74.8,15,15],[33.0,-70.9,15,15]]},
+ {name:'Baker 5',cat:'laurendeau',id:'j_w',x:-127.5,y:-221.75,w:224.25,h:282.5,c:[0,0],n:0,v:33,eyes:[[-33.6,-71.8,15,15],[19.3,-75.5,15,15]]},
+ {name:'Baker 6',cat:'laurendeau',id:'j_m',x:-73.5,y:-188.75,w:147.0,h:212.25,c:[0,0],n:0,v:24,big:1,eyes:[[-23.5,-78.0,15,15],[23.5,-78.0,15,15]]},
+ {name:'Baker 7',cat:'laurendeau',id:'k_w',x:-77.0,y:-195.5,w:165.0,h:198.75,c:[0,0],n:0,v:31,eyes:[[-24.1,-75.4,15,15],[31.8,-72.4,15,15]]},
+ {name:'Baker 8',cat:'laurendeau',id:'l_m',x:-84.0,y:-188.5,w:186.75,h:198.5,c:[0,0],n:0,v:22,big:1,eyes:[[-20.2,-75.5,14,14],[31.5,-70.1,14,14]]}];
 window.makeChefs=function(roles){
  const TAU=Math.PI*2,INK='#19110c',CREAM='#fce6cf',SHADE='#c8a68a',NAVY='#22323f',SKIN='#fcae6c',TAN='#fb9f4c',LW=4.4;
  const cv=document.createElement('canvas'),g=cv.getContext('2d'),lerp=(a,b,k)=>a+(b-a)*k;
@@ -48,7 +58,11 @@ window.makeChefs=function(roles){
  function collar(d){const v=d.v,n=d.n,w=d.big?31:21,t=d.big?(d.id==='d_m'?0:-9):4;
   for(const s of[-1,1]){const X=x=>n+s*x,inner=[[X(w-5),t+3],[X(w-9),t+15,X(8),v-11,X(6),v]];
    poly([...inner,[X(0),v],[X(0),v+10],[X(w*.5),v+13,X(w+3),v+2],[X(w+6),v-10,X(w+4),t+3],[X(w-1),t-3,X(w-5),t+3]]);ink(CREAM,0);
-   line([[X(w+4),v-6],[X(w-2),v+7,X(4),v+9]]);line([[X(w+5),t+16],[X(w+6),t+8,X(w+4),t+3],[X(w-1),t-3,X(w-5),t+3],[X(w-9),t+15,X(8),v-11,X(6),v],[X(0),v]],INK,3.8)}}
+   line([[X(w+4),v-6],[X(w-2),v+7,X(4),v+9]]);line([[X(w+5),t+16],[X(w+6),t+8,X(w+4),t+3],[X(w-1),t-3,X(w-5),t+3],[X(w-9),t+15,X(8),v-11,X(6),v],[X(0),v]],INK,3.8)}
+  /* a fine silver curb chain, worn over the collar: slanted flat links on dark steel */
+  if(d.chain){const c=[[n-w-1,t+4],[n-w+2,v+6,n-8,v+21],[n,v+28,n+8,v+21],[n+w-2,v+6,n+w+1,t+4]];line(c,INK,4.6);line(c,'#5f6b78',3);
+   const P=[];for(let k=1;k<4;k++){const a=c[k-1].slice(-2),m=c[k];for(let u=0;u<24;u++){const f=u/24,g=1-f;P.push([g*g*a[0]+2*g*f*m[0]+f*f*m[2],g*g*a[1]+2*g*f*m[1]+f*f*m[3]])}}
+   let far=0;for(let k=1;k<P.length;k++){const dx=P[k][0]-P[k-1][0],dy=P[k][1]-P[k-1][1];far+=Math.hypot(dx,dy);if(far<3.1)continue;far=0;const a=Math.atan2(dy,dx)+.62,X=Math.cos(a)*1.75,Y=Math.sin(a)*1.75;q.beginPath();q.moveTo(P[k][0]-X,P[k][1]-Y);q.lineTo(P[k][0]+X,P[k][1]+Y);ink(0,1.25,'#c9d2da')}}}
  function head(d,i,t,ph){q.save();q.translate(-d.c[0],-d.c[1]);
   if(ph){oval(d.c[0],d.c[1]-78,64,80);q.save();q.clip();q.drawImage(ph,d.c[0]-82,d.c[1]-168,164,184);q.restore();ink(0)}
   else{const im=pics[PARTY.indexOf(d)];if(im.complete&&im.naturalWidth)q.drawImage(im,d.x,d.y,d.w,d.h);
@@ -85,12 +99,12 @@ window.makeChefs=function(roles){
   if(r===5){E.tool=[0,-20-14*Math.abs(s)*b];E.l=[-64,E.tool[1]+4];E.r=[64,E.tool[1]+4]}
   return E}
  function person(p,r,t,ph){const c=C[p],d=PARTY[sit[p]],b=c.busy,ch=c.cheer,s=Math.sin(t*7+p*1.3),E=motion(p,r,t,b),k=Math.sin(t*2.1+p),hop=ch*Math.abs(Math.sin(t*8+p))*12,wag=ch*Math.sin(t*16+p)*8;return{d,E,b,ch,s,k,hop,wag}}
- function rear(p,t){const c=C[p],m=c.m,d=m.d;q.save();q.translate(0,-YC-m.hop);q.save();q.translate(0,m.k*.8);torso(d);collar(d);q.restore();
+ function rear(p,t){const c=C[p],m=c.m,d=m.d;q.save();q.scale(d.size||1,d.size||1);q.translate(0,-YC-m.hop);q.save();q.translate(0,m.k*.8);torso(d);collar(d);q.restore();
   q.save();q.translate(d.n*.4,-1+m.k*1.4+m.b*2.5*Math.abs(m.s)-m.hop*.25);q.rotate(.02*Math.sin(t*1.3+p*2)+m.b*.022*m.s+m.ch*.05*Math.sin(t*8+p));head(d,p,t,c.photo);q.restore();q.restore()}
- function fore(p,r,t){const m=C[p].m,d=m.d,E=m.E,j=m.ch;const up=(a,s)=>[lerp(a[0],d.n+s*112,j),lerp(a[1],-YC-34+s*m.wag-m.hop,j)];
+ function fore(p,r,t){const m=C[p].m,d=m.d,E=m.E,j=m.ch,z=d.size||1;const up=(a,s)=>[lerp(a[0],(d.n+s*112)*z,j),lerp(a[1],(-YC-34+s*m.wag-m.hop)*z,j)];
   const L=up(E.l,-1),R=up(E.r,1),o={mitt:r===5,out:lerp(16,34,j),drop:lerp(14,34,j),flat:j>.5};
   if(r!==5)G[r].front(t,m.b);const T=j>.4?REST[r]:E.tool,hold=j>.4;
-  const A=(s,h)=>{q.save();q.translate(0,-YC-m.hop);arm(d,s,h[0],h[1]+YC+m.hop,o);q.restore()};
+  const A=(s,h)=>{q.save();q.scale(z,z);q.translate(0,-YC-m.hop);arm(d,s,h[0]/z,h[1]/z+YC+m.hop,o);q.restore()};
   if(r===5){A(-1,L);A(1,R);G[r].tool(...T,t)}else if(r===1||r===4){G[r].tool(...T,t);A(-1,L);A(1,R)}else{A(-1,L);G[r].tool(...T,t);if(r===0){oval(0,-40,54,13,0,0,Math.PI);ink(0)}A(1,R)}}
  const walk_=[],spot_=[];let lt=0;
  return{canvas:cv,walk:walk_,spot:spot_,cast:PARTY,pics,wear(i,k){sit[i]=k},
@@ -106,7 +120,7 @@ window.makeChefs=function(roles){
    for(const x of go)if(x&&!x.wk){base(C[x.p].f,low);fore(x.p,x.r,t)}
    q.setTransform(1,0,0,1,0,0);return cv},
   portrait(i,c){this.face(PARTY[sit[i]],c,C[i].photo)},portraitK(k,c){this.face(PARTY[k],c)},
-  face(d,c,ph){const n=c.width,k=c.getContext('2d'),bg=k.createLinearGradient(0,0,0,n);bg.addColorStop(0,'#3fb0ef');bg.addColorStop(1,'#7fd0f7');k.fillStyle=bg;k.fillRect(0,0,n,n);const old=q;q=k;const s=n/292;const paint=()=>{const o=q;q=k;k.save();k.fillStyle=bg;k.fillRect(0,0,n,n);k.translate(n/2-(d.x+d.w/2-d.c[0])*s,n*.79);k.scale(s,s);k.imageSmoothingQuality='high';torso(d);collar(d);head(d,0,.5,ph);k.restore();q=o};paint();q=old;const im=pics[PARTY.indexOf(d)];if(!im.complete)im.addEventListener('load',paint,{once:true})},
+  face(d,c,ph){const n=c.width,k=c.getContext('2d'),bg=k.createLinearGradient(0,0,0,n);bg.addColorStop(0,'#3fb0ef');bg.addColorStop(1,'#7fd0f7');k.fillStyle=bg;k.fillRect(0,0,n,n);const old=q;q=k;const z=d.size||1,s=n/292*z;const paint=()=>{const o=q;q=k;k.save();k.fillStyle=bg;k.fillRect(0,0,n,n);k.translate(n/2-(d.x+d.w/2-d.c[0])*s,n-n*.21*z);k.scale(s,s);k.imageSmoothingQuality='high';torso(d);collar(d);head(d,0,.5,ph);k.restore();q=o};paint();q=old;const im=pics[PARTY.indexOf(d)];if(!im.complete)im.addEventListener('load',paint,{once:true})},
   /* just the drawn head, neck and collar, for the 3D bodies. o: x,y chin on the canvas, s scale, yaw of the body, lean, dy head bob, rot head tilt */
   bust(k,d,i,t,o){const old=q;q=k;const cy=Math.cos(o.yaw),sy=Math.sin(o.yaw);k.save();k.translate(o.x,o.y);k.scale(o.s,o.s);k.rotate(o.lean||0);
    const cloth=f=>{k.save();k.translate(sy*24,0);k.translate(d.n,0);k.scale(cy,1);k.translate(-d.n,0);f(d);k.restore()};cloth(neck);cloth(collar);

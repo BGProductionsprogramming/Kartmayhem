@@ -86,10 +86,10 @@ window.makeChefs3D=function(roles){
   if(r===4){const z=6+13*o*b,y=32+4*s*b;return{t:[0,y,z,0,0,p*b*.6],l:[-60,y+5,z+16],r:[60,y+5,z+16],lo:{},ro:{}}}
   const y=20+13*Math.abs(s)*b;return{t:[0,y,6,0,-.1*b*Math.abs(s)],l:[-64,y-4,30],r:[64,y-4,30],lo:{turn:.6},ro:{turn:.6},m:1}}
  const d3=m=>m.d;
- function pose(m,c,r,t,p,go){const d=m.d,b=c.busy,q=c.cheer,ph=t*7+p*1.3,s=Math.sin(ph),hop=q*Math.abs(Math.sin(t*8+p))*13,br=Math.sin(t*2.1+p),E=motion(Math.max(0,r),ph,b),out=q*ss(0,.4,q);
+ function pose(m,c,r,t,p,go){const d=m.d,b=c.busy,q=c.cheer,ph=t*7+p*1.3,s=Math.sin(ph),hop=q*Math.abs(Math.sin(t*8+p))*13,br=Math.sin(t*2.1+p),Z=d.size||1,E=motion(Math.max(0,r),ph,b),out=q*ss(0,.4,q);
   m.fig.position.y=hop;m.body.g.scale.set(1+.006*br,1+.004*br,1+.01*br);
   m.o={hop,dy:-br*1.2+b*2.6*Math.abs(s),rot:.035*Math.sin(t*1.2+p*2)+.03*b*s+.06*q*Math.sin(t*8+p)};
-  m.arms.forEach((a,i)=>{const e=i?1:-1,h=i?E.r:E.l,o=i?E.ro:E.lo,wv=Math.sin(t*16+p+i)*9*q;let x=h[0],y=h[1]-YC,z=h[2]+34;
+  m.arms.forEach((a,i)=>{const e=i?1:-1,h=i?E.r:E.l,o=i?E.ro:E.lo,wv=Math.sin(t*16+p+i)*9*q;let x=h[0]/Z,y=h[1]/Z-YC,z=h[2]/Z+34;/* the tools keep their size, so a smaller baker reaches a little further */
    if(go){const sw=Math.sin(t*11+i*PI)*16;x=d.n+e*74*m.body.K;y=-d.v-86;z=10+sw;a.mitt.visible=false;a.bare.visible=true;a.set(x,y,z,{out:16,drop:4,fz:0});return}
    x=lerp(x,d.n+e*98,out);y=lerp(y,-22+wv,out);z=lerp(z,20,out);a.mitt.visible=!!E.m;a.bare.visible=!E.m;a.set(x,y,z,{out:lerp(16,34,out),drop:lerp(20,34,out),fz:lerp(10,8,out),turn:lerp(o.turn||0,0,out),bend:lerp(o.bend||0,-.2,out)})});
   return{E,out}}
@@ -99,7 +99,7 @@ window.makeChefs3D=function(roles){
   draw(w,h,d,t,st){const dt=Math.min(.1,Math.max(0,t-lt));lt=t;size(Math.round(w*d),Math.round(h*d));cam.left=0;cam.right=w;cam.top=h;cam.bottom=0;cam.updateProjectionMatrix();
    const edge=h*.6,slot=w/N,S=Math.min(slot/200,edge*.93/318),K=1-Math.exp(-dt*9),gy=h-edge,mid=.5;uS.value=S;made.forEach(m=>m&&(m.root.visible=false));
    const at=new Set();C.forEach((c,p)=>{const r=st.at[p];if(!(r>=0)){walk_[p]=false;c.f=null;return}const to=(st.pos[r]+.5)/N;if(c.f==null)c.f=to;const gap=to-c.f;c.f+=Math.sign(gap)*Math.min(Math.abs(gap),dt*.55);const wk=Math.abs(gap)>.004;walk_[p]=wk;spot_[p]=c.f;c.busy+=((st.busy[r]&&!wk?1:0)-c.busy)*K;c.cheer+=((st.cheer&&!wk?1:0)-c.cheer)*K;c.yaw+=((wk?Math.sign(gap)*.5:(mid-c.f)*.22+.05*Math.sin(t*.8+p*2))-c.yaw)*K;
-    const m=baker(sit[p]);m.root.visible=true;m.root.position.set(Math.max((d3(m).c[0]-d3(m).x)*S+3,Math.min(w-(d3(m).x+d3(m).w-d3(m).c[0])*S-3,w*c.f)),gy+YC*S+(wk?Math.abs(Math.sin(t*11))*7*S:0),wk?-260*S:0);m.root.scale.setScalar(S);m.root.rotation.set(TILT,c.yaw,wk?-Math.sign(gap)*.05:0);const o=pose(m,c,r,t,p,wk?Math.sign(gap):0);m.arms.forEach(a=>layer(a.f,wk?REAR:FORE));
+    const m=baker(sit[p]),z=S*(m.d.size||1);m.root.visible=true;m.root.position.set(Math.max((d3(m).c[0]-d3(m).x)*z+3,Math.min(w-(d3(m).x+d3(m).w-d3(m).c[0])*z-3,w*c.f)),gy+YC*z+(wk?Math.abs(Math.sin(t*11))*7*S:0),wk?-260*S:0);m.root.scale.setScalar(z);m.root.rotation.set(TILT,c.yaw,wk?-Math.sign(gap)*.05:0);const o=pose(m,c,r,t,p,wk?Math.sign(gap):0);m.arms.forEach(a=>layer(a.f,wk?REAR:FORE));
     if(!wk&&B[r]){at.add(r);B[r].x=m.root.position.x;if(o.out>.35)setTool(B[r],REST[r]);else setTool(B[r],o.E.t)}});
    B.forEach((b,r)=>{if(!b)return;b.root.visible=true;const f=(st.pos[r]+.5)/N;b.root.position.set(at.has(r)?b.x:w*f,gy-h*.05,46*S);b.root.scale.setScalar(S);b.root.rotation.set(.36,(mid-f)*.3,0);if(!at.has(r))setTool(b,REST[r])});
    rd.setScissorTest(false);rd.clear();
@@ -107,7 +107,7 @@ window.makeChefs3D=function(roles){
    rd.setScissor(0,Math.round(gy*d),cw,ch);rd.setScissorTest(true);cam.layers.set(REAR);rd.render(scene,cam);rd.setScissorTest(false);
    if(out.width!==cw||out.height!==ch){out.width=cw;out.height=ch}og.setTransform(1,0,0,1,0,0);og.clearRect(0,0,cw,ch);og.drawImage(cv,0,0);og.imageSmoothingQuality='high';
    /* the drawn heads go between the bodies and the hands, walkers furthest back */
-   og.save();og.beginPath();og.rect(0,0,cw,edge*d);og.clip();for(const wk of[true,false])C.forEach((c,p)=>{if(!(st.at[p]>=0)||walk_[p]!==wk)return;const m=made[sit[p]],z=m.root.position;flat.bust(og,m.d,p,t,{x:z.x*d,y:(h-z.y-m.o.hop*S)*d,s:S*d,yaw:c.yaw,lean:wk?.05*Math.sign(c.yaw):0,dy:m.o.dy,rot:m.o.rot})});og.restore();
+   og.save();og.beginPath();og.rect(0,0,cw,edge*d);og.clip();for(const wk of[true,false])C.forEach((c,p)=>{if(!(st.at[p]>=0)||walk_[p]!==wk)return;const m=made[sit[p]],z=m.root.position,k=S*(m.d.size||1);flat.bust(og,m.d,p,t,{x:z.x*d,y:(h-z.y-m.o.hop*k)*d,s:k*d,yaw:c.yaw,lean:wk?.05*Math.sign(c.yaw):0,dy:m.o.dy,rot:m.o.rot})});og.restore();
    rd.clear();cam.layers.set(FORE);rd.render(scene,cam);og.drawImage(cv,0,0);return out},
   portrait(i,c){flat.portraitK(sit[i],c)},portraitK(k,c){flat.portraitK(k,c)},
   info:()=>({calls:rd.info.render.calls,tris:rd.info.render.triangles}),setFace(){}};

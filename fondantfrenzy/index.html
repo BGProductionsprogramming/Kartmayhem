@@ -29,10 +29,10 @@ button:disabled{opacity:.5}
 #hero{width:100%;height:230px;border-radius:22px;display:block}
 #cooks{width:100%;display:flex;flex-direction:column;gap:8px}
 .q{margin:6px 0 8px;text-align:center;color:#fff;font-size:26px;font-weight:400}
-.who{display:grid;gap:22px;width:100%;max-width:520px;margin:auto}.who .shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.who h3{margin:0 0 10px;text-align:center;color:var(--butter);font:400 24px/1.15 "Lilita One",system-ui}
+.who{display:grid;gap:14px;width:100%;max-width:520px;margin:auto}.who .shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.who h3{margin:0 0 10px;text-align:center;color:var(--butter);font:400 24px/1.15 "Lilita One",system-ui}
 .who button{padding:0 0 6px;border-radius:18px;overflow:hidden;background:var(--cream);color:var(--ink);font:400 20px/1.2 "Lilita One",system-ui;display:block}
 .who canvas{width:100%;display:block;margin-bottom:5px}.who .on{background:var(--butter);box-shadow:0 0 0 5px var(--butter)}
-.who button:last-child:nth-child(3n+1){grid-column:2}.who button{position:relative}.who button:disabled{opacity:.5}.who small{position:absolute;inset:8px 0 auto;font:900 16px/1.2 Nunito,sans-serif}
+.who .shelf button:last-child:nth-child(3n+1){grid-column:2}.who .pages{display:flex;gap:6px;background:var(--deep);border-radius:18px;padding:5px}.who .pages button{flex:1;min-width:0;padding:8px 6px;border-radius:14px;background:none;color:#fff;font-size:19px;line-height:1.15}.who .pages .on{background:var(--butter);color:var(--ink);box-shadow:none}.who button{position:relative}.who button:disabled{opacity:.5}.who small{position:absolute;inset:8px 0 auto;font:900 16px/1.2 Nunito,sans-serif}
 #cooks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:520px;margin:auto}
 #cooks button{background:var(--cream);color:var(--ink);border-radius:14px;font-size:17px;padding:8px 2px}#cooks .on{background:var(--butter);box-shadow:0 0 0 4px #fff}
 #wherP{min-height:2.6em}
@@ -230,9 +230,9 @@ body[data-team] #game.tv #pts{margin-right:auto}body[data-team=red] #party #pGo{
   <div id="tutD"><h2></h2><ol></ol><p></p></div>
   <div id="tutF"><button class="plain" id="tutP"></button><button class="big" id="tutX"></button></div>
 </div><button class="xb" id="tutC" aria-label="Close / Cerrar">✕</button></div>
-<script src="bakers2d.js?v=2"></script>
+<script src="bakers2d.js?v=3"></script>
 <script src="vendor/three.min.js"></script>
-<script src="bakers3d.js"></script>
+<script src="bakers3d.js?v=2"></script>
 <script src="phones.js"></script>
 <script>
 {
@@ -277,7 +277,11 @@ function cast(p,k,n){const o=crew.findIndex(c=>c.k===k);if(o>=0&&o!==p)give(o,cr
 /* computer cooks: a fresh draw from everyone nobody has picked */
 function shuffleCrew(keep){const used=new Set(keep.map(p=>crew[p].k)),v=vs&&vs.d&&vs.d.v,them=new Set(v?(vs.team?v.ks:v.pk)||[]:[]),all=PARTY.map((_,k)=>k).filter(k=>!used.has(k)),fair=all.filter(k=>!them.has(k)),free=fair.length>=crew.length-keep.length?fair:all;/* nobody bakes for both teams */for(let i=free.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[free[i],free[j]]=[free[j],free[i]]}crew.forEach((c,p)=>{if(!keep.includes(p))give(p,free.pop())})}
 /* the wall of faces: tap yours */
-function whoGrid(b,now,off,pick){b.textContent='';CATS.forEach(z=>{const L=PARTY.map((c,k)=>[c,k]).filter(q=>q[0].cat===z.id);if(!L.length)return;const e=document.createElement('section'),h=document.createElement('h3'),u=document.createElement('div');h.textContent=z.name;u.className='shelf';e.append(h,u);b.append(e);L.forEach(([c,k])=>{const x=document.createElement('button'),f=mk(FS);chefs.portraitK(k,f);x.append(f,c.name);const no=off.includes(k);x.disabled=no;if(no){const t=document.createElement('small');t.textContent='Taken';x.append(t)}x.className=k===now?'on':'';x.setAttribute('aria-pressed',k===now);x.onclick=()=>pick(k);u.append(x)})})}
+function whoGrid(b,now,off,pick){b.textContent='';/* one page for each set of bakers; it opens on the page your baker is on */
+ const pages=CATS.map(z=>[z,PARTY.map((c,k)=>[c,k]).filter(q=>q[0].cat===z.id)]).filter(z=>z[1].length),mine=pages.findIndex(z=>z[1].some(q=>q[1]===now)),at=Math.max(0,b.page?pages.findIndex(z=>z[0].id===b.page):mine),[z,L]=pages[at];
+ if(pages.length>1){const t=document.createElement('div');t.className='pages';t.setAttribute('role','group');t.setAttribute('aria-label','Sets of bakers');pages.forEach(([y],i)=>{const x=document.createElement('button');x.type='button';x.textContent=y.name;x.className=i===at?'on':'';x.setAttribute('aria-pressed',i===at);x.onclick=()=>{b.page=y.id;beep(420,.05);whoGrid(b,now,off,pick);b.querySelector('.pages .on').focus({preventScroll:true})};t.append(x)});b.append(t)}
+ else{const h=document.createElement('h3');h.textContent=z.name;b.append(h)}
+ const u=document.createElement('div');u.className='shelf';b.append(u);L.forEach(([c,k])=>{const x=document.createElement('button'),f=mk(FS);chefs.portraitK(k,f);x.append(f,c.name);const no=off.includes(k);x.disabled=no;if(no){const t=document.createElement('small');t.textContent='Taken';x.append(t)}x.className=k===now?'on':'';x.setAttribute('aria-pressed',k===now);x.onclick=()=>pick(k);u.append(x)})}
 const setFace=(i,c)=>{crew[i].custom=!!c;crew[i].face=c||cartoon(i);if(chefs)chefs.setFace(i,c)};
 function save(){if(mode!=='solo')return;try{localStorage.setItem('mkitchen_v2',JSON.stringify({me:myP,who:myK,staff,lim,speed,hand}))}catch(e){}}
 try{const s=JSON.parse(localStorage.getItem('mkitchen_v2')||localStorage.getItem('mkitchen_v1'));if(s){me=myP=clamp(s.me|0,0,5);myK=clamp(s.who|0,0,PARTY.length-1);staff=clamp(s.staff|0||6,1,6);if(LIMITS[s.lim])lim=s.lim;speed=+s.speed||1;hand=s.hand===-1?-1:1}}catch(e){}
