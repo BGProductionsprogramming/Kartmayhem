@@ -22,14 +22,14 @@ window.PARTY=[
  {name:'Minda',cat:'xmas26',id:'g_w',x:270.0,y:1126.5,w:209.75,h:219.75,c:[365,1344],n:0,v:31,eyes:[[331,1277,17,16],[384,1283,17,16]]},
  {name:'Abuela',cat:'xmas26',id:'h_w',x:295.5,y:283.75,w:173.0,h:202.5,c:[361,484],n:5,v:33,eyes:[[334,421,13.5,13.5],[382,420,13.5,13.5]]},
  /* the Laurendeaus, drawn from photos. Placed from the chin at (0,0) */
- {name:'Baker 1',cat:'laurendeau',id:'i_m',size:0.9,x:-123.25,y:-228.25,w:199.0,h:230.75,c:[0,0],n:0,v:24,eyes:[[-31.8,-71.4,15,15],[20.1,-74.2,15,15]]},
- {name:'Baker 2',cat:'laurendeau',id:'i_k',size:0.86,chain:1,x:-92.75,y:-192.25,w:165.5,h:197.0,c:[0,0],n:0,v:24,eyes:[[-30.5,-71.0,14,14],[20.3,-74.6,14,14]]},
- {name:'Baker 3',cat:'laurendeau',id:'i_d',size:1.1,x:-82.5,y:-168.25,w:165.0,h:171.5,c:[0,0],n:0,v:22,big:1,eyes:[[-26.5,-77.0,15,15],[26.5,-77.0,15,15]]},
- {name:'Baker 4',cat:'laurendeau',id:'i_w',x:-96.5,y:-223.75,w:210.0,h:286.25,c:[0,0],n:0,v:33,eyes:[[-22.8,-74.8,15,15],[33.0,-70.9,15,15]]},
- {name:'Baker 5',cat:'laurendeau',id:'j_w',x:-127.5,y:-221.75,w:224.25,h:282.5,c:[0,0],n:0,v:33,eyes:[[-33.6,-71.8,15,15],[19.3,-75.5,15,15]]},
- {name:'Baker 6',cat:'laurendeau',id:'j_m',x:-73.5,y:-188.75,w:147.0,h:212.25,c:[0,0],n:0,v:24,big:1,eyes:[[-23.5,-78.0,15,15],[23.5,-78.0,15,15]]},
- {name:'Baker 7',cat:'laurendeau',id:'k_w',x:-77.0,y:-195.5,w:165.0,h:198.75,c:[0,0],n:0,v:31,eyes:[[-24.1,-75.4,15,15],[31.8,-72.4,15,15]]},
- {name:'Baker 8',cat:'laurendeau',id:'l_m',x:-84.0,y:-188.5,w:186.75,h:198.5,c:[0,0],n:0,v:22,big:1,eyes:[[-20.2,-75.5,14,14],[31.5,-70.1,14,14]]}];
+ {name:'Remi',cat:'laurendeau',id:'i_m',size:0.9,x:-123.25,y:-228.25,w:199.0,h:230.75,c:[0,0],n:0,v:24,eyes:[[-31.8,-71.4,15,15],[20.1,-74.2,15,15]]},
+ {name:'Eric',cat:'laurendeau',id:'i_k',size:0.86,chain:1,x:-92.75,y:-192.25,w:165.5,h:197.0,c:[0,0],n:0,v:24,eyes:[[-30.5,-71.0,14,14],[20.3,-74.6,14,14]]},
+ {name:'Rick',cat:'laurendeau',id:'i_d',size:1.1,x:-82.5,y:-168.25,w:165.0,h:171.5,c:[0,0],n:0,v:22,big:1,eyes:[[-26.5,-77.0,15,15],[26.5,-77.0,15,15]]},
+ {name:'Danny',cat:'laurendeau',id:'i_w',x:-96.5,y:-223.75,w:210.0,h:286.25,c:[0,0],n:0,v:33,eyes:[[-22.8,-74.8,15,15],[33.0,-70.9,15,15]]},
+ {name:'Stacy',cat:'laurendeau',id:'j_w',x:-127.5,y:-221.75,w:224.25,h:282.5,c:[0,0],n:0,v:33,eyes:[[-33.6,-71.8,15,15],[19.3,-75.5,15,15]]},
+ {name:'Joe',cat:'laurendeau',id:'j_m',x:-73.5,y:-188.75,w:147.0,h:212.25,c:[0,0],n:0,v:24,big:1,eyes:[[-23.5,-78.0,15,15],[23.5,-78.0,15,15]]},
+ {name:'Diane',cat:'laurendeau',id:'k_w',x:-77.0,y:-195.5,w:165.0,h:198.75,c:[0,0],n:0,v:31,eyes:[[-24.1,-75.4,15,15],[31.8,-72.4,15,15]]},
+ {name:'Carter',cat:'laurendeau',id:'l_m',x:-84.0,y:-188.5,w:186.75,h:198.5,c:[0,0],n:0,v:22,big:1,eyes:[[-20.2,-75.5,14,14],[31.5,-70.1,14,14]]}];
 window.makeChefs=function(roles){
  const TAU=Math.PI*2,INK='#19110c',CREAM='#fce6cf',SHADE='#c8a68a',NAVY='#22323f',SKIN='#fcae6c',TAN='#fb9f4c',LW=4.4;
  const cv=document.createElement('canvas'),g=cv.getContext('2d'),lerp=(a,b,k)=>a+(b-a)*k;
