@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Fondant Frenzy</title>
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" sizes="180x180" href="icon-180.png"><link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
-<meta name="claude:search" content="A frantic cartoon wedding cake kitchen game in the spirit of Overcooked. Pick one of six stations and use finger gestures to stir batter without splashing it, time the oven, balance tiers, knead and roll fondant, cut C-shaped fondant fins with a knife, or glue fins around the tiers, with one to six cooks who move between stations as needed; computer cooks can fill in. Fondant hardens until it is on the cake. Nine cartoon 3D bakers, JP, Paty, Jakora, Marlene, Bachi, Karlita, Geoff, Mindita and Dara, to choose from. Up to six people can play together: one big screen shows the kitchen and each phone works a station.">
+<meta name="claude:search" content="A frantic cartoon wedding cake kitchen game in the spirit of Overcooked. Pick one of six stations and use finger gestures to stir batter without splashing it, time the oven, balance tiers, knead and roll fondant, cut C-shaped fondant fins with a knife, or glue fins around the tiers, with one to six cooks who move between stations as needed; computer cooks can fill in. Fondant hardens until it is on the cake. Ten cartoon 3D bakers to choose from. Up to six people can play together: one big screen shows the kitchen and each phone works a station.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 <style>
 :root{color-scheme:light;--main:#1f5fc4;--deep:#12306b;--pink:#b9d8f6;--butter:#ffd766;--cream:#fff6e6;--ink:#0e1f45}
@@ -32,7 +32,8 @@ button:disabled{opacity:.5}
 .who{display:grid;gap:14px;width:100%;max-width:520px;margin:auto}.who .shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.who h3{margin:0 0 10px;text-align:center;color:var(--butter);font:400 24px/1.15 "Lilita One",system-ui}
 .who button{padding:0 0 6px;border-radius:18px;overflow:hidden;background:var(--cream);color:var(--ink);font:400 20px/1.2 "Lilita One",system-ui;display:block}
 .who canvas{width:100%;display:block;margin-bottom:5px}.who .on{background:var(--butter);box-shadow:0 0 0 5px var(--butter)}
-.who .shelf button:last-child:nth-child(3n+1){grid-column:2}.who .pages{display:flex;gap:6px;background:var(--deep);border-radius:18px;padding:5px}.who .pages button{flex:1 1 auto;min-width:0;padding:8px 5px;border-radius:14px;background:none;color:#fff;font-size:clamp(15px,4.2vw,19px);line-height:1.15}.who .pages .on{background:var(--butter);color:var(--ink);box-shadow:none}.who button{position:relative}.who button:disabled{opacity:.5}.who small{position:absolute;inset:8px 0 auto;font:900 16px/1.2 Nunito,sans-serif}
+.who .shelf button:last-child:nth-child(3n+1){grid-column:2}.unl{width:100%;max-width:520px;margin:0 auto 10px;text-align:center}.unl .ask{background:none;color:#fff;text-decoration:underline;font:800 16px Nunito,sans-serif;padding:4px 12px;box-shadow:none}.unl span{display:flex;gap:8px;justify-content:center}.unl [hidden]{display:none}.unl input{width:170px;min-height:46px;border:0;border-radius:14px;background:#fff;color:var(--ink);text-align:center;font:900 20px Nunito,sans-serif;user-select:text;-webkit-user-select:text}.unl span button{background:var(--butter);color:var(--ink);font:400 19px "Lilita One",system-ui;border-radius:14px;padding:0 16px}.unl p{margin:6px 0 0;min-height:0;font-weight:800}
+.who .pages{display:flex;gap:6px;background:var(--deep);border-radius:18px;padding:5px}.who .pages button{flex:1 1 auto;min-width:0;padding:8px 5px;border-radius:14px;background:none;color:#fff;font-size:clamp(15px,4.2vw,19px);line-height:1.15}.who .pages .on{background:var(--butter);color:var(--ink);box-shadow:none}.who button{position:relative}.who button:disabled{opacity:.5}.who small{position:absolute;inset:8px 0 auto;font:900 16px/1.2 Nunito,sans-serif}
 #cooks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:520px;margin:auto}
 #cooks button{background:var(--cream);color:var(--ink);border-radius:14px;font-size:17px;padding:8px 2px}#cooks .on{background:var(--butter);box-shadow:0 0 0 4px #fff}
 #wherP{min-height:2.6em}
@@ -81,7 +82,7 @@ button:disabled{opacity:.5}
 </div>
 <div class="in" id="mWho" hidden>
   <h1>Choose your baker</h1>
-  <div id="who" class="who"></div>
+  <form class="unl" autocomplete="off"><button type="button" class="ask">Have a code?</button><span hidden><input inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="Code" aria-label="Code for hidden bakers"><button>Unlock</button></span><p role="status"></p></form><div id="who" class="who"></div>
   <h2 class="q lil">Where do you start?</h2><div id="cooks"></div><p id="wherP"></p>
   <details id="opts"><summary>Difficulty, match length and options</summary><div>
   <div class="limT" style="font-weight:900">Difficulty</div><div class="seg lims" role="group" aria-label="Difficulty"></div><p class="limP"></p>
@@ -198,7 +199,7 @@ body[data-team] #game.tv #pts{margin-right:auto}body[data-team=red] #party #pGo{
   <input id="jCode" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false">
   <button class="big" id="jGo">Join</button>
   <div id="jTeam" hidden><button class="team"><strong class="lil">Blue team</strong><span></span></button><button class="team red"><strong class="lil">Red team</strong><span></span></button></div>
-  <div id="jWho" hidden><h2 class="q lil">Who are you?</h2><div class="who"></div></div><h2 class="q lil" id="jQ" hidden>Pick a station</h2><div id="jSt" hidden></div>
+  <div id="jWho" hidden><h2 class="q lil">Who are you?</h2><form class="unl" autocomplete="off"><button type="button" class="ask">Have a code?</button><span hidden><input inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="Code" aria-label="Code for hidden bakers"><button>Unlock</button></span><p role="status"></p></form><div class="who"></div></div><h2 class="q lil" id="jQ" hidden>Pick a station</h2><div id="jSt" hidden></div>
   <div class="row"><button class="plain" id="jSwap" hidden>Change team</button><button class="plain" id="jBack">Back to menu</button></div>
 </div></div>
 <div id="red" style="position:fixed;inset:0;z-index:4;pointer-events:none;background:#e0142b;opacity:0"></div>
@@ -230,7 +231,7 @@ body[data-team] #game.tv #pts{margin-right:auto}body[data-team=red] #party #pGo{
   <div id="tutD"><h2></h2><ol></ol><p></p></div>
   <div id="tutF"><button class="plain" id="tutP"></button><button class="big" id="tutX"></button></div>
 </div><button class="xb" id="tutC" aria-label="Close / Cerrar">✕</button></div>
-<script src="bakers2d.js?v=6"></script>
+<script src="bakers2d.js?v=7"></script>
 <script src="vendor/three.min.js"></script>
 <script src="bakers3d.js?v=2"></script>
 <script src="phones.js"></script>
@@ -250,7 +251,11 @@ const ROLES=[
  {id:'oven',tab:'Oven',job:'Oven baker',how:'Slide the pan in. Take it out when the arrow is on green',c:'#d9487d',dur:7,par:7}];
 /* six places in the kitchen; c.k says which of the party bakers stands in each */
 const crew=ROLES.map((_,i)=>({k:i,name:PARTY[i].name,face:null,custom:false,i}));
-const base=p=>PARTY[crew[p].k].name;const open0=Math.max(0,PARTY.findIndex(p=>[].concat(p.cat).includes(CATS[0].id)));let myK=open0;/* the first baker of the first page */
+const base=p=>PARTY[crew[p].k].name;/* hidden pages: a code opens one on this device, and it stays open */
+const keyOf=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(const c of'fondant:'+s){const x=c.charCodeAt(0);a=Math.imul(a^x,2654435761);b=Math.imul(b^x,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(b>>>0).toString(36)+(a>>>0).toString(36)};
+const opened=new Set();try{for(const x of JSON.parse(localStorage.getItem('mkitchen_open')||'[]'))opened.add(x)}catch(e){}
+const isOpen=z=>!z.key||opened.has(z.key),may=k=>CATS.some(z=>isOpen(z)&&[].concat(PARTY[k].cat).includes(z.id));
+const open0=Math.max(0,PARTY.findIndex(p=>[].concat(p.cat).includes(CATS[0].id)));let myK=open0;/* the first baker of the first page */
 /* me: the station this player is at. myP: which baker they are. at[p]: the station baker p is at, or -1 when off duty */
 let tutOn=false,closed=false,me=3,myP=3,staff=6,lim='normal',at=ROLES.map((_,i)=>i),speed=1,hand=1,muted=false,mode='solo'; /* solo, tv (the big screen) or pad (a phone at one station) */
 const FS=256;
@@ -276,16 +281,24 @@ crew.forEach((_,p)=>give(p,open0+p));
 /* put baker k in place p; whoever was there swaps over */
 function cast(p,k,n){const o=crew.findIndex(c=>c.k===k);if(o>=0&&o!==p)give(o,crew[p].k);give(p,k,n)}
 /* computer cooks: a fresh draw from everyone nobody has picked */
-function shuffleCrew(keep){const used=new Set(keep.map(p=>crew[p].k)),v=vs&&vs.d&&vs.d.v,them=new Set(v?(vs.team?v.ks:v.pk)||[]:[]),all=PARTY.map((_,k)=>k).filter(k=>!used.has(k)),fair=all.filter(k=>!them.has(k)),free=fair.length>=crew.length-keep.length?fair:all;/* nobody bakes for both teams */for(let i=free.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[free[i],free[j]]=[free[j],free[i]]}crew.forEach((c,p)=>{if(!keep.includes(p))give(p,free.pop())})}
+function shuffleCrew(keep){const used=new Set(keep.map(p=>crew[p].k)),v=vs&&vs.d&&vs.d.v,them=new Set(v?(vs.team?v.ks:v.pk)||[]:[]),mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+ /* only from pages that are open here, and nobody bakes for both teams unless we run out */
+ const all=PARTY.map((_,k)=>k).filter(k=>!used.has(k)&&may(k)),free=[...mix(all.filter(k=>them.has(k))),...mix(all.filter(k=>!them.has(k)))];crew.forEach((c,p)=>{if(!keep.includes(p))give(p,free.pop())})}
 /* the wall of faces: tap yours */
 function whoGrid(b,now,off,pick){b.textContent='';/* one page for each set of bakers; it opens on the page your baker is on */
- const pages=CATS.map(z=>[z,PARTY.map((c,k)=>[c,k]).filter(q=>[].concat(q[0].cat).includes(z.id))]).filter(z=>z[1].length),has=z=>z[1].some(q=>q[1]===now),last=(()=>{try{return localStorage.getItem('mkitchen_page')}catch(e){}})(),mine=pages.findIndex(pages.some(z=>z[0].id===last&&has(z))?z=>z[0].id===last:has),at=Math.max(0,b.page?pages.findIndex(z=>z[0].id===b.page):mine),[z,L]=pages[at];
+ const pages=CATS.filter(isOpen).map(z=>[z,PARTY.map((c,k)=>[c,k]).filter(q=>[].concat(q[0].cat).includes(z.id))]).filter(z=>z[1].length),has=z=>z[1].some(q=>q[1]===now),last=(()=>{try{return localStorage.getItem('mkitchen_page')}catch(e){}})(),mine=pages.findIndex(pages.some(z=>z[0].id===last&&has(z))?z=>z[0].id===last:has),at=Math.max(0,b.page?pages.findIndex(z=>z[0].id===b.page):mine),[z,L]=pages[at];
  if(pages.length>1){const t=document.createElement('div');t.className='pages';t.setAttribute('role','group');t.setAttribute('aria-label','Sets of bakers');pages.forEach(([y],i)=>{const x=document.createElement('button');x.type='button';x.textContent=y.name;x.className=i===at?'on':'';x.setAttribute('aria-pressed',i===at);x.onclick=()=>{b.page=y.id;try{localStorage.setItem('mkitchen_page',y.id)}catch(e){}beep(420,.05);whoGrid(b,now,off,pick);b.querySelector('.pages .on').focus({preventScroll:true})};t.append(x)});b.append(t)}
  else{const h=document.createElement('h3');h.textContent=z.name;b.append(h)}
  const u=document.createElement('div');u.className='shelf';b.append(u);L.forEach(([c,k])=>{const x=document.createElement('button'),f=mk(FS);chefs.portraitK(k,f);x.append(f,c.name);const no=off.includes(k);x.disabled=no;if(no){const t=document.createElement('small');t.textContent='Taken';x.append(t)}x.className=k===now?'on':'';x.setAttribute('aria-pressed',k===now);x.onclick=()=>pick(k);u.append(x)})}
+/* type a code to open a hidden page */
+document.querySelectorAll('.unl').forEach(f=>{const a=f.querySelector('.ask'),s=f.querySelector('span'),n=f.querySelector('input'),p=f.querySelector('p'),show=on=>{s.hidden=!on;a.hidden=on};
+ a.onclick=()=>{p.textContent='';show(true);n.focus()};n.oninput=()=>p.textContent='';
+ f.onsubmit=e=>{e.preventDefault();const c=n.value.replace(/\D/g,'');if(!c)return;const z=CATS.find(z=>z.key&&z.key===keyOf(c));if(!z){p.textContent='That code did not work. Check the numbers and try again.';beep(200,.15);n.select();return}
+  opened.add(z.key);try{localStorage.setItem('mkitchen_open',JSON.stringify([...opened]));localStorage.setItem('mkitchen_page',z.id)}catch(e){}
+  document.querySelectorAll('.who').forEach(b=>b.page=z.id);n.value='';n.blur();show(false);p.textContent=z.name+' unlocked!';beep(660,.12);if(mode==='pad'){uiK='';padUI()}else cooksUI()}});
 const setFace=(i,c)=>{crew[i].custom=!!c;crew[i].face=c||cartoon(i);if(chefs)chefs.setFace(i,c)};
 function save(){if(mode!=='solo')return;try{localStorage.setItem('mkitchen_v2',JSON.stringify({me:myP,who:myK,staff,lim,speed,hand}))}catch(e){}}
-try{const s=JSON.parse(localStorage.getItem('mkitchen_v2')||localStorage.getItem('mkitchen_v1'));if(s){me=myP=clamp(s.me|0,0,5);myK=clamp(s.who|0,0,PARTY.length-1);staff=clamp(s.staff|0||6,1,6);if(LIMITS[s.lim])lim=s.lim;speed=+s.speed||1;hand=s.hand===-1?-1:1}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('mkitchen_v2')||localStorage.getItem('mkitchen_v1'));if(s){me=myP=clamp(s.me|0,0,5);myK=clamp(s.who|0,0,PARTY.length-1);staff=clamp(s.staff|0||6,1,6);if(LIMITS[s.lim])lim=s.lim;speed=+s.speed||1;hand=s.hand===-1?-1:1}}catch(e){}if(!may(myK))myK=open0;
 
 /* ---------- sound ---------- */
 let ac;function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();warmCrowd()}catch(e){}}
@@ -1105,7 +1118,7 @@ async function padJoin(){const c=$('#jCode').value.toUpperCase().replace(/[^A-Z]
  if(v!==visit){if(n)n.close();return}$('#jGo').disabled=false;
  if(!n){$('#jNote').textContent='Could not reach the big screen. Check the code, and that this phone is on the same Wi-Fi.';return}
  try{localStorage.setItem('mkitchen_name',$('#jName').value);sessionStorage.setItem('mkitchen_code',c)}catch(e){}
- enter('pad');me=-1;S=null;G=null;want=-1;myT=-1;homeC='';hopping=false;hopAt=0;hpN=0;try{const x=sessionStorage.getItem('mkitchen_team')||'';if(x.slice(0,4)===c)myT=x[4]==='1'?1:0}catch(e){}try{pickK=clamp(+(sessionStorage.getItem('mkitchen_who')??-1),-1,PARTY.length-1)}catch(e){}rep=null;mist={};last1=null;uiK='';doneId=0;net=n;for(const e of['jCode','jGo','jName'])$('#'+e).hidden=true;if(early)padHear(early);tell();tick=setInterval(()=>{tell();padUI();padWatch()},400);padUI()}
+ enter('pad');me=-1;S=null;G=null;want=-1;myT=-1;homeC='';hopping=false;hopAt=0;hpN=0;try{const x=sessionStorage.getItem('mkitchen_team')||'';if(x.slice(0,4)===c)myT=x[4]==='1'?1:0}catch(e){}try{pickK=clamp(+(sessionStorage.getItem('mkitchen_who')??-1),-1,PARTY.length-1);if(pickK>=0&&!may(pickK))pickK=-1}catch(e){}rep=null;mist={};last1=null;uiK='';doneId=0;net=n;for(const e of['jCode','jGo','jName'])$('#'+e).hidden=true;if(early)padHear(early);tell();tick=setInterval(()=>{tell();padUI();padWatch()},400);padUI()}
 $('#joinB').onclick=()=>joinScreen('');$('#jGo').onclick=padJoin;$('#jCode').onkeydown=e=>{if(e.key==='Enter')padJoin()};$('#jBack').onclick=()=>{if(mode==='pad')$('#askYes').click();else leave()};$('#padX').onclick=()=>askClose();
 /* the X on every screen: asks first, then goes to the menu or shuts the game down */
 let askHeld=false;

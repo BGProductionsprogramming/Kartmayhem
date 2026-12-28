@@ -1,9 +1,9 @@
 /* The party bakers: nine from the original artwork, then five drawn to match. Bodies, arms and tools are drawn to match.
    Units: one pixel of the original picture. Each baker is placed by the chin: chin = (0,0), y grows downward.
    makeChefs(roles) -> {canvas, walk, spot, draw(w,h,dpr,t,state), portrait(i,canvas), setFace(i,canvas|null), cast, wear(i,k)} */
-/* the pages of the choosing screen, in order. Every baker below names one with cat, or several in a list.
+/* the pages of the choosing screen, in order. A page with a key stays hidden until its code is typed (key = keyOf(code) in index.html). Every baker below names one with cat, or several in a list.
    Always add new bakers at the END of PARTY: phones and saved games know a baker by position */
-window.CATS=[{id:'bakers',name:'Bakers'},{id:'xmas26',name:'Christmas 2026'},{id:'laurendeau',name:'The Laurendeaus'}];
+window.CATS=[{id:'bakers',name:'Bakers'},{id:'xmas26',name:'Christmas 2026',key:'ldvlxa3qbtko'},{id:'laurendeau',name:'The Laurendeaus',key:'19bsr7k1gag16i'}];
 window.PARTY=[
  /* x,y,w,h: where the head was in the picture. c: chin. n: neck centre. v: depth of the collar. eyes: blink spots.
     size: 1 is normal, .9 is a little smaller. The whole baker scales, standing on the same floor */
