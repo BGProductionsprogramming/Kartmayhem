@@ -32,7 +32,7 @@ button:disabled{opacity:.5}
 .who{display:grid;gap:14px;width:100%;max-width:520px;margin:auto}.who .shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.who h3{margin:0 0 10px;text-align:center;color:var(--butter);font:400 24px/1.15 "Lilita One",system-ui}
 .who button{padding:0 0 6px;border-radius:18px;overflow:hidden;background:var(--cream);color:var(--ink);font:400 20px/1.2 "Lilita One",system-ui;display:block}
 .who canvas{width:100%;display:block;margin-bottom:5px}.who .on{background:var(--butter);box-shadow:0 0 0 5px var(--butter)}
-.who .shelf button:last-child:nth-child(3n+1){grid-column:2}.who .pages{display:flex;gap:6px;background:var(--deep);border-radius:18px;padding:5px}.who .pages button{flex:1;min-width:0;padding:8px 6px;border-radius:14px;background:none;color:#fff;font-size:19px;line-height:1.15}.who .pages .on{background:var(--butter);color:var(--ink);box-shadow:none}.who button{position:relative}.who button:disabled{opacity:.5}.who small{position:absolute;inset:8px 0 auto;font:900 16px/1.2 Nunito,sans-serif}
+.who .shelf button:last-child:nth-child(3n+1){grid-column:2}.who .pages{display:flex;gap:6px;background:var(--deep);border-radius:18px;padding:5px}.who .pages button{flex:1 1 auto;min-width:0;padding:8px 5px;border-radius:14px;background:none;color:#fff;font-size:clamp(15px,4.2vw,19px);line-height:1.15}.who .pages .on{background:var(--butter);color:var(--ink);box-shadow:none}.who button{position:relative}.who button:disabled{opacity:.5}.who small{position:absolute;inset:8px 0 auto;font:900 16px/1.2 Nunito,sans-serif}
 #cooks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:520px;margin:auto}
 #cooks button{background:var(--cream);color:var(--ink);border-radius:14px;font-size:17px;padding:8px 2px}#cooks .on{background:var(--butter);box-shadow:0 0 0 4px #fff}
 #wherP{min-height:2.6em}
@@ -230,7 +230,7 @@ body[data-team] #game.tv #pts{margin-right:auto}body[data-team=red] #party #pGo{
   <div id="tutD"><h2></h2><ol></ol><p></p></div>
   <div id="tutF"><button class="plain" id="tutP"></button><button class="big" id="tutX"></button></div>
 </div><button class="xb" id="tutC" aria-label="Close / Cerrar">✕</button></div>
-<script src="bakers2d.js?v=5"></script>
+<script src="bakers2d.js?v=6"></script>
 <script src="vendor/three.min.js"></script>
 <script src="bakers3d.js?v=2"></script>
 <script src="phones.js"></script>
@@ -250,7 +250,7 @@ const ROLES=[
  {id:'oven',tab:'Oven',job:'Oven baker',how:'Slide the pan in. Take it out when the arrow is on green',c:'#d9487d',dur:7,par:7}];
 /* six places in the kitchen; c.k says which of the party bakers stands in each */
 const crew=ROLES.map((_,i)=>({k:i,name:PARTY[i].name,face:null,custom:false,i}));
-const base=p=>PARTY[crew[p].k].name;let myK=0;
+const base=p=>PARTY[crew[p].k].name;const open0=Math.max(0,PARTY.findIndex(p=>[].concat(p.cat).includes(CATS[0].id)));let myK=open0;/* the first baker of the first page */
 /* me: the station this player is at. myP: which baker they are. at[p]: the station baker p is at, or -1 when off duty */
 let tutOn=false,closed=false,me=3,myP=3,staff=6,lim='normal',at=ROLES.map((_,i)=>i),speed=1,hand=1,muted=false,mode='solo'; /* solo, tv (the big screen) or pad (a phone at one station) */
 const FS=256;
@@ -272,6 +272,7 @@ function cartoon(i){const c=mk(FS),g=c.getContext('2d');g.scale(FS/160,FS/160);c
 crew.forEach((c,i)=>c.face=cartoon(i));
 let chefs=null;try{chefs=window.makeChefs3D&&makeChefs3D(ROLES)}catch(e){console.warn(e)}if(!chefs)chefs=makeChefs(ROLES);/* flat drawings if a device has no 3D */
 const give=(p,k,n)=>{crew[p].k=k;crew[p].name=n||PARTY[k].name;if(chefs)chefs.wear(p,k)};
+crew.forEach((_,p)=>give(p,open0+p));
 /* put baker k in place p; whoever was there swaps over */
 function cast(p,k,n){const o=crew.findIndex(c=>c.k===k);if(o>=0&&o!==p)give(o,crew[p].k);give(p,k,n)}
 /* computer cooks: a fresh draw from everyone nobody has picked */

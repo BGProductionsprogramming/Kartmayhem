@@ -3,7 +3,7 @@
    makeChefs(roles) -> {canvas, walk, spot, draw(w,h,dpr,t,state), portrait(i,canvas), setFace(i,canvas|null), cast, wear(i,k)} */
 /* the pages of the choosing screen, in order. Every baker below names one with cat, or several in a list.
    Always add new bakers at the END of PARTY: phones and saved games know a baker by position */
-window.CATS=[{id:'xmas26',name:'Christmas 2026'},{id:'laurendeau',name:'The Laurendeaus'}];
+window.CATS=[{id:'bakers',name:'Bakers'},{id:'xmas26',name:'Christmas 2026'},{id:'laurendeau',name:'The Laurendeaus'}];
 window.PARTY=[
  /* x,y,w,h: where the head was in the picture. c: chin. n: neck centre. v: depth of the collar. eyes: blink spots.
     size: 1 is normal, .9 is a little smaller. The whole baker scales, standing on the same floor */
@@ -29,7 +29,18 @@ window.PARTY=[
  {name:'Stacy',cat:'laurendeau',id:'j_w',x:-127.5,y:-221.75,w:224.25,h:282.5,c:[0,0],n:0,v:33,eyes:[[-33.6,-71.8,15,15],[19.3,-75.5,15,15]]},
  {name:'Joe',cat:'laurendeau',id:'j_m',x:-73.5,y:-188.75,w:147.0,h:212.25,c:[0,0],n:0,v:24,big:1,eyes:[[-23.5,-78.0,15,15],[23.5,-78.0,15,15]]},
  {name:'Diane',cat:'laurendeau',id:'k_w',x:-77.0,y:-195.5,w:165.0,h:198.75,c:[0,0],n:0,v:31,eyes:[[-24.1,-75.4,15,15],[31.8,-72.4,15,15]]},
- {name:'Carter',cat:'laurendeau',id:'l_m',x:-84.0,y:-188.5,w:186.75,h:198.5,c:[0,0],n:0,v:22,big:1,eyes:[[-20.2,-75.5,14,14],[31.5,-70.1,14,14]]}];
+ {name:'Carter',cat:'laurendeau',id:'l_m',x:-84.0,y:-188.5,w:186.75,h:198.5,c:[0,0],n:0,v:22,big:1,eyes:[[-20.2,-75.5,14,14],[31.5,-70.1,14,14]]},
+ /* invented bakers, open to everyone. skin and shade colour the neck and hands to match */
+ {name:'Hazel',cat:'bakers',id:'hazel',x:-94.75,y:-178.75,w:197.25,h:214.5,c:[0,0],n:0,v:33,eyes:[[-22.1,-74.3,15,15],[29.8,-71.5,15,15]]},
+ {name:'Otis',cat:'bakers',id:'otis',x:-80.5,y:-167.75,w:161.0,h:171.0,c:[0,0],n:0,v:22,big:1,skin:'#8f5836',shade:'#733f23',eyes:[[-28.0,-75.0,15,15],[28.0,-75.0,15,15]]},
+ {name:'Mei',cat:'bakers',id:'mei',x:-81.5,y:-227.25,w:193.25,h:232.0,c:[0,0],n:0,v:31,eyes:[[-22.1,-71.7,15,15],[31.8,-67.9,15,15]]},
+ {name:'Kofi',cat:'bakers',id:'kofi',x:-80.75,y:-194.0,w:154.75,h:197.5,c:[0,0],n:0,v:24,big:1,skin:'#7e4a2c',shade:'#64351c',eyes:[[-29.8,-72.5,15,15],[22.1,-75.3,15,15]]},
+ {name:'Priya',cat:'bakers',id:'priya',x:-79.75,y:-186.0,w:164.75,h:252.75,c:[0,0],n:0,v:33,skin:'#d08a50',shade:'#b46c36',eyes:[[-32.3,-71.4,15,15],[20.6,-74.2,15,15]]},
+ {name:'Bruno',cat:'bakers',id:'bruno',x:-83.5,y:-167.75,w:183.75,h:171.0,c:[0,0],n:0,v:22,big:1,eyes:[[-27.0,-73.0,15,15],[27.0,-73.0,15,15]]},
+ {name:'Zuri',cat:'bakers',id:'zuri',x:-101.0,y:-194.0,w:217.0,h:196.25,c:[0,0],n:0,v:31,skin:'#a0623a',shade:'#824824',eyes:[[-23.2,-72.3,15,15],[30.7,-69.5,15,15]]},
+ {name:'Finn',cat:'bakers',id:'finn',x:-123.5,y:-224.0,w:197.25,h:227.75,c:[0,0],n:0,v:24,eyes:[[-31.0,-71.0,15,15],[20.8,-74.6,15,15]]},
+ {name:'Olga',cat:'bakers',id:'olga',x:-81.25,y:-185.0,w:153.25,h:187.25,c:[0,0],n:0,v:31,eyes:[[-30.8,-71.5,15,15],[23.1,-74.3,15,15]]},
+ {name:'Sami',cat:'bakers',id:'sami',x:-73.75,y:-210.75,w:154.75,h:219.25,c:[0,0],n:0,v:24,big:1,skin:'#dd9858',shade:'#c2783e',eyes:[[-22.0,-77.3,15,15],[29.9,-74.5,15,15]]}];
 window.makeChefs=function(roles){
  const TAU=Math.PI*2,INK='#19110c',CREAM='#fce6cf',SHADE='#c8a68a',NAVY='#22323f',SKIN='#fcae6c',TAN='#fb9f4c',LW=4.4;
  const cv=document.createElement('canvas'),g=cv.getContext('2d'),lerp=(a,b,k)=>a+(b-a)*k;
@@ -44,7 +55,7 @@ window.makeChefs=function(roles){
 
  /* ---------- body ---------- */
  /* neck, with the chin's shadow across it */
- function neck(d){const v=d.v,n=d.n,w=d.big?28:19,t=d.big?-24:-16,u=d.skin||(d.dark?TAN:SKIN);const sh=()=>poly([[n-w,t],[n+w,t],[n+w-1,v-14],[n+6,v+3],[n-6,v+3],[n-w+1,v-14]]);sh();ink(u,0);q.save();sh();q.clip();oval(n-3,d.big?-6:-3,w*1.5,d.big?19:17,-.08);ink(d.dark?'#ec8636':'#f58d4a',0);q.restore();
+ function neck(d){const v=d.v,n=d.n,w=d.big?28:19,t=d.big?-24:-16,u=d.skin||(d.dark?TAN:SKIN);const sh=()=>poly([[n-w,t],[n+w,t],[n+w-1,v-14],[n+6,v+3],[n-6,v+3],[n-w+1,v-14]]);sh();ink(u,0);q.save();sh();q.clip();oval(n-3,d.big?-6:-3,w*1.5,d.big?19:17,-.08);ink(d.shade||(d.dark?'#ec8636':'#f58d4a'),0);q.restore();
   for(const s of[-1,1])line([[n+s*w,t],[n+s*w,v-10]],INK,3.8)}
  function torso(d){const k=d.big?.88:.7,v=d.v,X=x=>d.n+x*k;q.save();
   poly([[X(-26),v-34],[X(-58),v-22,X(-84),v-12],[X(-116),v+6,X(-126),v+130],[X(126),v+130],[X(116),v+6,X(84),v-12],[X(58),v-22,X(26),v-34]]);ink(CREAM);
@@ -74,7 +85,7 @@ window.makeChefs=function(roles){
   q.save();q.lineCap='butt';p();q.strokeStyle=INK;q.lineWidth=W+LW*2;q.stroke();oval(sx,sy,W/2+LW,W/2+LW);q.fillStyle=INK;q.fill();p();q.strokeStyle=CREAM;q.lineWidth=W;q.stroke();oval(sx,sy,W/2,W/2);q.fillStyle=CREAM;q.fill();q.restore();
   q.save();q.translate(cx,cy);q.rotate(a);poly([[-6,-W/2-2],[7,-W/2-2],[10,0,7,W/2+2],[-6,W/2+2],[-3,0,-6,-W/2-2]]);ink(CREAM);q.restore();
   if(o.mitt)mitt(hx,hy,a,s)}
- function hand(d,x,y,a,s,o){const c=d.skin||(d.dark?TAN:SKIN);q.save();q.translate(x,y);q.rotate(a);oval(4,0,21,18);ink(c);if(o.flat){for(let i=-1;i<2;i++)line([[14,i*8],[24,i*8.5]],INK,2.8)}else{poly([[2,-s*4],[14,-s*20,24,-s*8],[22,s*2,8,s*2]],0);ink(c,3.4);line([[17,s*4],[23,s*5]],'#d96f2c',2.6);line([[14,s*10],[20,s*12]],'#d96f2c',2.6)}q.restore()}
+ function hand(d,x,y,a,s,o){const c=d.skin||(d.dark?TAN:SKIN);q.save();q.translate(x,y);q.rotate(a);oval(4,0,21,18);ink(c);if(o.flat){for(let i=-1;i<2;i++)line([[14,i*8],[24,i*8.5]],INK,2.8)}else{poly([[2,-s*4],[14,-s*20,24,-s*8],[22,s*2,8,s*2]],0);ink(c,3.4);line([[17,s*4],[23,s*5]],d.shade||'#d96f2c',2.6);line([[14,s*10],[20,s*12]],d.shade||'#d96f2c',2.6)}q.restore()}
  function mitt(x,y,a,s){q.save();q.translate(x,y);q.rotate(a);poly([[-14,-20],[22,-26,34,-8],[38,12,18,20],[0,24,-14,20]]);ink('#d8412f');poly([[-2,-s*16],[4,-s*38,18,-s*32],[26,-s*24,16,-s*14]]);ink('#d8412f');line([[-4,-10],[16,8]],'#a92a20',2.4);line([[8,-14],[24,4]],'#a92a20',2.4);poly([[-20,-21],[-8,-21],[-8,21],[-20,21]]);ink('#f2d9c2',3.6);q.restore()}
 
  /* ---------- tools and food, resting on the counter at y=0 of the bench ---------- */
