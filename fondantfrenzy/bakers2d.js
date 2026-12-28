@@ -1,14 +1,14 @@
 /* The party bakers: nine from the original artwork, then five drawn to match. Bodies, arms and tools are drawn to match.
    Units: one pixel of the original picture. Each baker is placed by the chin: chin = (0,0), y grows downward.
    makeChefs(roles) -> {canvas, walk, spot, draw(w,h,dpr,t,state), portrait(i,canvas), setFace(i,canvas|null), cast, wear(i,k)} */
-/* the pages of the choosing screen, in order. Every baker below names one with cat.
+/* the pages of the choosing screen, in order. Every baker below names one with cat, or several in a list.
    Always add new bakers at the END of PARTY: phones and saved games know a baker by position */
 window.CATS=[{id:'xmas26',name:'Christmas 2026'},{id:'laurendeau',name:'The Laurendeaus'}];
 window.PARTY=[
  /* x,y,w,h: where the head was in the picture. c: chin. n: neck centre. v: depth of the collar. eyes: blink spots.
     size: 1 is normal, .9 is a little smaller. The whole baker scales, standing on the same floor */
- {name:'JP',cat:'xmas26',id:'a_m',x:88.75,y:12.75,w:184.25,h:217.75,c:[185,229],n:0,v:21,big:1,eyes:[[160,153,16,16],[213,152,16,16]]},
- {name:'Paty',cat:'xmas26',id:'a_w',x:297.5,y:12.75,w:186.0,h:257.75,c:[367,218],n:9,v:33,eyes:[[342,153,16,16],[394,152,17,16]]},
+ {name:'JP',cat:['xmas26','laurendeau'],id:'a_m',x:88.75,y:12.75,w:184.25,h:217.75,c:[185,229],n:0,v:21,big:1,eyes:[[160,153,16,16],[213,152,16,16]]},
+ {name:'Paty',cat:['xmas26','laurendeau'],id:'a_w',x:297.5,y:12.75,w:186.0,h:257.75,c:[367,218],n:9,v:33,eyes:[[342,153,16,16],[394,152,17,16]]},
  {name:'Jakora',cat:'xmas26',id:'b_m',x:68.75,y:886.5,w:155.75,h:192.0,c:[149,1077],n:0,v:20,big:1,eyes:[[124,978,16,16],[175,977,16,16]]},
  {name:'Marlene',cat:'xmas26',id:'b_w',x:271.5,y:873.5,w:213.75,h:266.0,c:[362,1063],n:10,v:36,eyes:[[330,995,17,16],[384,993,17,16]]},
  {name:'Bachi',cat:'xmas26',id:'c_m',x:63.0,y:302.25,w:178.25,h:200.75,c:[177,502],n:4,v:22,big:1,eyes:[[151,421,13.5,13.5],[197,420,13.5,13.5]]},
