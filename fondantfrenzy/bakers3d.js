@@ -58,7 +58,7 @@ window.makeChefs3D=function(roles){
    sl.set((k,p)=>cur(k*.8,p),k=>R*(k<.16?Math.sqrt(1-(1-k/.16)**2+.01):1)*(1.12-.18*k));cur(.8,cuff.position);cur(.9,dir).sub(cuff.position).normalize();q0.setFromUnitVectors(up,dir);cuff.quaternion.copy(q0);cur(.88,h.position);h.quaternion.copy(q0);if(o.turn)h.rotateY(o.turn*s);if(o.bend)h.rotateX(o.bend)}}}
 
  /* ---------- tools and food; y=0 is the counter ---------- */
- const cake=(p,x,y,z,r,h,cherry)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);const n=3,lh=h/n;for(let i=0;i<n;i++){put(g,lathe([[0,i*lh],[r-2,i*lh],[r,i*lh+2],[r,i*lh+lh*.62],[r-1,i*lh+lh*.66],[0,i*lh+lh*.66]],32),i===n-1?'#f7cc7c':'#f0b254',0,0,0,2.8);if(i<n-1)put(g,lathe([[0,i*lh+lh*.62],[r-1,i*lh+lh*.62],[r+1.5,i*lh+lh*.8],[r-1,i*lh+lh],[0,i*lh+lh]],32),'#fff3df',0,0,0,2.8)}if(cherry)ball(g,mat('#e6383f',{shine:.8}),0,h+6,0,9.5,9,9.5);return g};
+ const cake=(p,x,y,z,r,h,cherry,cA='#f7cc7c',cB='#f0b254')=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);const n=3,lh=h/n;for(let i=0;i<n;i++){put(g,lathe([[0,i*lh],[r-2,i*lh],[r,i*lh+2],[r,i*lh+lh*.62],[r-1,i*lh+lh*.66],[0,i*lh+lh*.66]],32),i===n-1?cA:cB,0,0,0,2.8);if(i<n-1)put(g,lathe([[0,i*lh+lh*.62],[r-1,i*lh+lh*.62],[r+1.5,i*lh+lh*.8],[r-1,i*lh+lh],[0,i*lh+lh]],32),'#fff3df',0,0,0,2.8)}if(cherry)ball(g,mat('#e6383f',{shine:.8}),0,h+6,0,9.5,9,9.5);return g};
  const finG=extrude([[2,14],[10,14],[-1,0],[10,-14],[2,-14],[-9,0]],3.5);
  /* a pie seen from above and in front: dish, crust, fruit and, when it is woven, a lattice */
 const pie3=(p,x,y,z,r,c,woven)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);put(g,lathe([[0,0],[r*.78,0],[r*.98,r*.3],[r*1.04,r*.32],[r*.9,r*.34],[0,r*.3]],36),'#3ba6b4');put(g,lathe([[r*.84,r*.3],[r*1.02,r*.3],[r*1.08,r*.38],[r*.98,r*.46],[r*.86,r*.42]],36),c);put(g,lathe([[0,r*.38],[r*.86,r*.38],[r*.86,r*.34],[0,r*.34]],32),'#c2263a',0,0,0,0);
@@ -69,6 +69,17 @@ function pieTool(r){const base=new T.Group(),tool=new T.Group(),D='#f4dcae',Gd='
  if(r===2){pie3(base,-6,0,0,52,D,true);const b=put(tool,slab(15,78,4.5,2),D,0,-8,0);b.rotation.z=.15}
  if(r===3){const b=put(base,slab(124,62,8,8),'#3f9d9b',0,4,0);b.rotation.x=-PI/2;for(let i=0;i<5;i++){const s=put(base,slab(13,50,5,2),D,-40+i*19,11,0,2.4);s.rotation.x=-PI/2}put(tool,cord([[0,28,0],[0,8,0],[0,-18,0]],k=>caps(8,k,.12),10,12),'#d9487d');const w=put(tool,lathe([[0,-2],[17,-2],[19,0],[17,2],[0,2]],28),mat('#dfe5e8',{shine:.7}),0,-34,0);w.rotation.z=PI/2;w.rotation.y=.5}
  if(r===5){const b=put(tool,slab(132,64,6,8),'#6b625c',0,-10,0);b.rotation.x=-PI/2;pie3(tool,0,-6,2,46,Gd,true)}
+ return{base,tool}}
+/* chocolate drip cake: brown layers, a pan on the hob, a jug and a sprinkle shaker */
+const topped=(p,x,y,r,h,c,sp)=>{put(p,lathe([[0,0],[r-3,0],[r,3],[r,h-3],[r-3,h],[0,h]],38),c,x,y,0);put(p,lathe([[0,h+3.5],[r-2,h+3.5],[r+1.500,h+1],[r+1.500,h-3],[0,h-3]],38),'#5b2d18',x,y,0,2.6);for(let i=0;i<9;i++){const a=-1.35+i*.34,l=8+((i*5)%4)*5;put(p,cord([[0,h,0],[0,h-l*.5,0],[0,h-l,0]],k=>caps(3.700,k,.3),8,8),'#5b2d18',x+Math.sin(a)*(r+1),y,Math.cos(a)*(r+1),2)}
+ if(sp)for(let i=0;i<26;i++){const a=i*2.4,k=Math.sqrt((i+.5)/26)*r*.9,b=put(p,new T.BoxGeometry(6,2.400,2.400),['#ff5d8f','#ffd23f','#3ec6e0','#7bd66b','#ffffff'][i%5],x+Math.cos(a)*k,y+h+5,Math.sin(a)*k,0);b.rotation.y=i*1.3}};
+function dripTool(r){const base=new T.Group(),tool=new T.Group(),A='#8a4e33',Bc='#6b3a24';
+ if(r===0){put(base,lathe([[0,0],[24,0],[38,8],[50,26],[55,42],[58,44],[56,47],[51,44],[46,28],[34,12],[0,8]],40),mat('#b9b0a7',{shine:.55}));put(base,lathe([[0,28],[47,28],[47,33],[30,37],[0,38]],36),'#7a4229',0,0,0,0);put(tool,cord([[0,34,0],[0,0,0],[0,-30,0]],k=>caps(5.4,k,.06),14,10),'#e98f35');ball(tool,'#e98f35',0,-32,0,11,13,5)}
+ if(r===1){put(base,lathe([[0,0],[40,0],[60,5],[62,8],[40,6],[0,6]],40),'#efe5d8');cake(base,0,7,0,46,26,false,A,Bc);cake(tool,0,0,0,42,24,true,A,Bc)}
+ if(r===2){put(base,lathe([[0,0],[40,0],[56,5],[58,8],[40,6],[0,6]],40),'#efe5d8',-6,0,0);topped(base,-6,6,42,40,'#f7a6bf',true);put(tool,lathe([[0,-26],[13,-26],[15,-22],[15,20],[13,24],[0,24]],26),mat('#dff1f5',{shine:.6}));put(tool,lathe([[0,-40],[11,-40],[15,-34],[15,-25],[0,-25]],26),'#ff5d8f');for(let i=0;i<14;i++){const a=i*2.4;ball(tool,['#ff5d8f','#ffd23f','#3ec6e0','#7bd66b'][i%4],Math.cos(a)*15,-14+i*2.400,Math.sin(a)*15,2.6,2.6,1.6,0)}}
+ if(r===3){put(base,lathe([[0,0],[40,0],[58,5],[60,8],[40,6],[0,6]],40),'#efe5d8',-14,0,0);topped(base,-14,6,42,36,'#a6dfcf',false);put(tool,lathe([[0,-20],[17,-20],[21,-14],[19,8],[23,20],[20,21],[15,10],[0,10]],30),mat('#ffd3e0',{shine:.4}));put(tool,lathe([[0,12],[17,12],[17,8],[0,8]],26),'#5b2d18',0,0,0,0);put(tool,cord([[20,14,0],[34,10,0],[34,-8,0],[19,-12,0]],3.2,16,8),'#ffb3c8')}
+ if(r===4){put(base,lathe([[0,0],[46,0],[50,4],[50,12],[44,15],[0,15]],36),'#2c3648');for(let i=0;i<8;i++){const a=i/8*TAU;ball(base,mat('#ff9a2e',{shine:.2}),Math.sin(a)*30,20,Math.cos(a)*30,5,9,5,0)}put(tool,lathe([[0,-6],[38,-6],[43,-1],[45,22],[48,24],[45,26],[41,22],[39,4],[0,2]],38),mat('#c3ccd2',{shine:.7}));put(tool,lathe([[0,18],[41,18],[41,14],[0,14]],34),'#5b2d18',0,0,0,0);for(const d of[-1,1])put(tool,cord([[d*44,14,0],[d*58,17,0],[d*68,17,0]],4.600,12,8),'#3a3f4a')}
+ if(r===5){const g=slab(132,64,6,8),b=put(tool,g,'#6b625c',0,-10,0);b.rotation.x=-PI/2;for(const[x,z]of[[-34,-10],[34,-10],[0,8]])cake(tool,x,-6,z,21,19,false,A,Bc)}
  return{base,tool}}
 function makeTool(r){const base=new T.Group(),tool=new T.Group();
   if(r===0){put(base,lathe([[0,0],[24,0],[38,8],[50,26],[55,42],[58,44],[56,47],[51,44],[46,28],[34,12],[0,8]],40),mat('#b9b0a7',{shine:.55}));put(base,lathe([[0,28],[47,28],[47,33],[30,37],[0,38]],36),'#f8d58a',0,0,0,0);put(tool,cord([[0,34,0],[0,0,0],[0,-30,0]],k=>caps(5.4,k,.06),14,10),'#e98f35');ball(tool,'#e98f35',0,-32,0,11,13,5)}
@@ -84,9 +95,9 @@ function makeTool(r){const base=new T.Group(),tool=new T.Group();
  const scene=new T.Scene(),cam=new T.OrthographicCamera(0,1,1,0,-4000,4000),REAR=0,FORE=1,layer=(o,n)=>o.traverse(q=>q.layers.set(n));
  const N=roles.length,sit=roles.map((_,i)=>i),C=roles.map(()=>({busy:0,cheer:0,f:null,yaw:0})),B=roles.map((_,r)=>r<6?makeTool(r):null),made=[];
  B.forEach(b=>{if(!b)return;b.root=new T.Group();b.root.add(b.base,b.tool);scene.add(b.root);layer(b.root,FORE)});
-const CAKEB=B.slice();let PIEB=null,dishNow='cake';
+const FOOD={cake:B.slice()},MAKE={pie:[pieTool,[1,2,3,5]],drip:[dripTool,[0,1,2,3,4,5]]};let dishNow='cake';
 /* another dessert puts other food on the counter; it is made the first time it is needed */
-function setFood(k){if(k===dishNow)return;dishNow=k;if(k==='pie'&&!PIEB)PIEB=CAKEB.map((b,r)=>{if(![1,2,3,5].includes(r))return b;const n=pieTool(r);n.root=new T.Group();n.root.add(n.base,n.tool);scene.add(n.root);layer(n.root,FORE);return n});CAKEB.concat(PIEB||[]).forEach(b=>{if(b)b.root.visible=false});(k==='pie'?PIEB:CAKEB).forEach((b,i)=>B[i]=b)}
+function setFood(k){if(k===dishNow||k!=='cake'&&!MAKE[k])return;dishNow=k;if(!FOOD[k])FOOD[k]=FOOD.cake.map((b,r)=>{if(!MAKE[k][1].includes(r))return b;const n=MAKE[k][0](r);n.root=new T.Group();n.root.add(n.base,n.tool);scene.add(n.root);layer(n.root,FORE);return n});Object.values(FOOD).flat().forEach(b=>{if(b)b.root.visible=false});FOOD[k].forEach((b,i)=>B[i]=b)}
  function baker(k){if(made[k])return made[k];const d=PARTY[k],root=new T.Group(),fig=new T.Group(),body=makeBody(d),arms=[-1,1].map(s=>makeArm(d,s,body));root.add(fig);fig.add(body.g);arms.forEach(a=>fig.add(a.f));scene.add(root);layer(root,REAR);arms.forEach(a=>layer(a.f,FORE));return made[k]={d,k,root,fig,body,arms}}
  const YC=102,TILT=.13;/* the counter edge sits this far below the chin */
  /* where a station's tool and both hands are: x, height above the counter, depth */
@@ -113,7 +124,7 @@ function setFood(k){if(k===dishNow)return;dishNow=k;if(k==='pie'&&!PIEB)PIEB=CAK
    const edge=h*.6,slot=w/N,S=Math.min(slot/200,edge*.93/318),K=1-Math.exp(-dt*9),gy=h-edge,mid=.5;uS.value=S;made.forEach(m=>m&&(m.root.visible=false));
    const at=new Set();C.forEach((c,p)=>{const r=st.at[p];if(!(r>=0)){walk_[p]=false;c.f=null;return}const to=(st.pos[r]+.5)/N;if(c.f==null)c.f=to;const gap=to-c.f;c.f+=Math.sign(gap)*Math.min(Math.abs(gap),dt*.55);const wk=Math.abs(gap)>.004;walk_[p]=wk;spot_[p]=c.f;c.busy+=((st.busy[r]&&!wk?1:0)-c.busy)*K;c.cheer+=((st.cheer&&!wk?1:0)-c.cheer)*K;c.yaw+=((wk?Math.sign(gap)*.5:(mid-c.f)*.22+.05*Math.sin(t*.8+p*2))-c.yaw)*K;
     const m=baker(sit[p]),z=S*(m.d.size||1);m.root.visible=true;m.root.position.set(Math.max((d3(m).c[0]-d3(m).x)*z+3,Math.min(w-(d3(m).x+d3(m).w-d3(m).c[0])*z-3,w*c.f)),gy+YC*z+(wk?Math.abs(Math.sin(t*11))*7*S:0),wk?-260*S:0);m.root.scale.setScalar(z);m.root.rotation.set(TILT,c.yaw,wk?-Math.sign(gap)*.05:0);const o=pose(m,c,r,t,p,wk?Math.sign(gap):0);m.arms.forEach(a=>layer(a.f,wk?REAR:FORE));
-    if(!wk&&B[r]){at.add(r);B[r].x=m.root.position.x;if(o.out>.35)setTool(B[r],REST[r]);else setTool(B[r],o.E.t)}});
+    if(!wk&&B[r]){at.add(r);B[r].x=m.root.position.x;if(o.out>.35)setTool(B[r],REST[r]);else setTool(B[r],dishNow==='drip'&&r===4?o.E.t.slice(0,5):o.E.t)}});
    B.forEach((b,r)=>{if(!b)return;b.root.visible=true;const f=(st.pos[r]+.5)/N;b.root.position.set(at.has(r)?b.x:w*f,gy-h*.05,46*S);b.root.scale.setScalar(S);b.root.rotation.set(.36,(mid-f)*.3,0);if(!at.has(r))setTool(b,REST[r])});
    rd.setScissorTest(false);rd.clear();
    /* first the people, only above the counter; then food, tools and hands on top of it */
