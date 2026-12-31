@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Fondant Frenzy</title>
-<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" sizes="180x180" href="icon-180.png"><link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" href="icon-rose-180.png"><link rel="icon" type="image/png" sizes="180x180" href="icon-rose-180.png"><link rel="icon" type="image/png" sizes="512x512" href="icon-rose-512.png">
 <meta name="claude:search" content="A frantic cartoon wedding cake kitchen game in the spirit of Overcooked. Pick one of six stations and use finger gestures to stir batter without splashing it, time the oven, balance tiers, knead and roll fondant, cut C-shaped fondant fins with a knife, or glue fins around the tiers. A second dessert, lattice pie, has its own stations for pouring fruit, slicing strips and weaving the crust, and a third, chocolate drip cake, is about melting chocolate, pouring drips and shaking sprinkles. The fourth, a Black Forest torte, is about slicing thin layers, spreading cream and piping rosettes on the beat. Play with one to six cooks who move between stations as needed; computer cooks can fill in. Fondant hardens until it is on the cake. Ten cartoon 3D bakers to choose from. Up to six people can play together: one big screen shows the kitchen and each phone works a station.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 <style>
@@ -318,7 +318,7 @@ document.querySelectorAll('.unl').forEach(f=>{const a=f.querySelector('.ask'),s=
  a.onclick=()=>{p.textContent='';show(true);n.focus()};n.oninput=()=>p.textContent='';
  f.onsubmit=e=>{e.preventDefault();const c=n.value.replace(/\D/g,'');if(!c)return;const z=CATS.find(z=>z.key&&z.key===keyOf(c));if(!z){p.textContent='That code did not work. Check the numbers and try again.';beep(200,.15);n.select();return}
   opened.add(z.key);try{localStorage.setItem('mkitchen_open',JSON.stringify([...opened]));localStorage.setItem('mkitchen_page',z.id)}catch(e){}
-  document.querySelectorAll('.who').forEach(b=>b.page=z.id);n.value='';n.blur();show(false);p.textContent=z.name+' unlocked!';beep(660,.12);if(mode==='pad'){uiK='';padUI()}else cooksUI()}});
+  document.querySelectorAll('.who').forEach(b=>b.page=z.id);n.value='';n.blur();show(false);p.textContent=z.name+' unlocked!';iconUI();dishUI();beep(660,.12);if(mode==='pad'){uiK='';padUI()}else cooksUI()}});
 const setFace=(i,c)=>{crew[i].custom=!!c;crew[i].face=c||cartoon(i);if(chefs)chefs.setFace(i,c)};
 function save(){if(mode!=='solo')return;try{localStorage.setItem('mkitchen_v2',JSON.stringify({me:myP,who:myK,staff,lim,speed,hand}))}catch(e){}}
 try{const s=JSON.parse(localStorage.getItem('mkitchen_v2')||localStorage.getItem('mkitchen_v1'));if(s){me=myP=clamp(s.me|0,0,5);myK=clamp(s.who|0,0,PARTY.length-1);staff=clamp(s.staff|0||6,1,6);if(LIMITS[s.lim])lim=s.lim;speed=+s.speed||1;hand=s.hand===-1?-1:1}}catch(e){}/* the dessert last played alone, if it is still open */const lastDish=(()=>{try{return localStorage.getItem('mkitchen_dish')||'cake'}catch(e){return'cake'}})();if(!may(myK))myK=open0;
@@ -705,7 +705,13 @@ function finTier(g,W,h,t){const m=t.pts.pic||(t.pts.pic={}),z=W<120?5:3,k=W+'/'+
 /* orchids for a finished cake */
 function orchid(g,x,y,s,a){g.save();g.translate(x,y);g.rotate(a);g.scale(s,s);const pet=(r,l,w,c)=>{g.save();g.rotate(r);const q=g.createLinearGradient(0,0,0,-l);q.addColorStop(0,'#cf86a6');q.addColorStop(.5,c);q.addColorStop(1,'#f8e6e4');g.fillStyle=q;g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-w,-l*.3,-w,-l,0,-l);g.bezierCurveTo(w,-l,w,-l*.3,0,0);g.fill();g.restore()};
  for(const r of[0,2.25,-2.25])pet(r,1,.42,'#e8bcc8');pet(1.25,1.08,.78,'#efc9d2');pet(-1.25,1.08,.78,'#efc9d2');g.fillStyle='#8f1d55';g.beginPath();g.moveTo(0,-.12);g.bezierCurveTo(-.42,.0,-.3,.5,0,.52);g.bezierCurveTo(.3,.5,.42,0,0,-.12);g.fill();disc(g,0,.02,.13,'#f3c24a');g.restore()}
-function sprays(g,lo=0,hi=0){g.save();g.translate(lo,0);g.strokeStyle='#4f6b3a';g.lineWidth=1.6;g.lineCap='round';g.beginPath();g.moveTo(13,-30);g.quadraticCurveTo(14,-44,29,-48);g.stroke();orchid(g,15,-29,9,.25);orchid(g,29,-46,9.5,-.35);orchid(g,14,-54,9,.1);g.restore();g.save();g.translate(hi,0);orchid(g,20,-121,8,.3);orchid(g,12,-128,7,-.4);g.restore()}
+/* a garden rose with two leaves */
+function rose(g,x,y,s,a){g.save();g.translate(x,y);g.rotate(a);g.scale(s,s);for(const d of[-1,1]){g.save();g.rotate(d*1.9+.35);g.fillStyle='#4f7a45';g.beginPath();g.moveTo(0,-.55);g.quadraticCurveTo(-.5,-1.05,0,-1.6);g.quadraticCurveTo(.5,-1.05,0,-.55);g.fill();g.strokeStyle='#87ab6d';g.lineWidth=.07;g.beginPath();g.moveTo(0,-.6);g.lineTo(0,-1.4);g.stroke();g.restore()}
+ for(const[n,r,z,c,o]of[[5,.5,.56,'#d9523b',0],[5,.44,.52,'#ee7355',.62],[4,.27,.4,'#f7947a',.2],[3,.13,.27,'#fbb39b',.9]])for(let i=0;i<n;i++){const p=i/n*TAU+o;disc(g,Math.cos(p)*r+Math.cos(p)*.03,Math.sin(p)*r+.05,z,'rgba(150,40,30,.28)');disc(g,Math.cos(p)*r,Math.sin(p)*r,z,c)}
+ g.strokeStyle='#c8432f';g.lineWidth=.09;g.lineCap='round';g.beginPath();for(let i=0;i<20;i++){const p=i*.5,r=.05+i*.015;g.lineTo(Math.cos(p)*r,Math.sin(p)*r)}g.stroke();g.restore()}
+/* the wedding cake's flowers on this device */
+const flower=(...q)=>(opened.size?orchid:rose)(...q),iconUI=()=>document.querySelectorAll('link[rel*=icon]').forEach(e=>{const z=e.sizes&&e.sizes.value==='512x512'?512:180;e.setAttribute('href',opened.size?`icon-${z}.png`:`icon-rose-${z}.png`)});
+function sprays(g,lo=0,hi=0){if(!opened.size){g.save();g.translate(lo,0);rose(g,-29,-37,6.5,.5);rose(g,-17,-31,8,-.5);rose(g,-29,-23,8.5,.2);g.restore();g.save();g.translate(hi,0);rose(g,-7,-122,8,-.15);rose(g,5,-119,5.5,.7);g.restore();return}g.save();g.translate(lo,0);g.strokeStyle='#4f6b3a';g.lineWidth=1.6;g.lineCap='round';g.beginPath();g.moveTo(13,-30);g.quadraticCurveTo(14,-44,29,-48);g.stroke();orchid(g,15,-29,9,.25);orchid(g,29,-46,9.5,-.35);orchid(g,14,-54,9,.1);g.restore();g.save();g.translate(hi,0);orchid(g,20,-121,8,.3);orchid(g,12,-128,7,-.4);g.restore()}
 /* spoiled food: what it looks like, the bin, and the job of throwing it away */
 function flame(g,x,y,s,tm,ph=0){if(s<.03)return;g.save();g.translate(x,y);g.rotate(.1*Math.sin(tm*7+ph));for(const[c,k,dy]of[['#e0341f',1,0],['#ff8a1f',.72,-2],['#ffd84a',.42,-3]]){const w=20*s*k*(1+.08*Math.sin(tm*13+ph)),h=58*s*k*(1+.14*Math.sin(tm*11+ph*2)),b=5*s*Math.sin(tm*9+ph*1.7);g.fillStyle=c;g.beginPath();g.moveTo(0,dy);g.bezierCurveTo(-w*1.35,dy-2,-w*1.1,dy-h*.5,b-w*.15,dy-h);g.bezierCurveTo(b+w*.1,dy-h*.7,w*1.2,dy-h*.55,w*.95,dy-h*.22);g.bezierCurveTo(w*.85,dy,w*.4,dy+1,0,dy);g.fill()}g.restore()}
 function smoke(g,tm,n=4,w=70){for(let i=0;i<n;i++){const q=(tm*.45+i/n)%1;disc(g,(i-(n-1)/2)*w/n+Math.sin(tm*2+i*2)*8,-26-q*92,9+q*15,`rgba(70,66,72,${.42*(1-q)})`)}}
@@ -1134,7 +1140,7 @@ function showCake(z,tm){const{g,ts,J}=z,still=calmQ.matches;if(tm<0)return;if(st
   pose.push(P)});
  if(falls&&u>.5){const k=Math.min(1,(u-.5)*5);for(const[x,q,w]of[[52,3,20],[84,5,24],[104,2,11],[66,8,13]])ell(g,J.dir*x,q,w*k,w*.24*k,'#fff3dc')}
  for(const P of pose){g.save();g.translate(P.x,P.y);g.rotate(P.r);P.t.fell=falls&&u>=0&&pose.indexOf(P)>=J.p;drawTier(g,P.W,30,P.t);bakeMarks(g,P.t,P.W*(isTorte()?TW[P.t.i%4]:P.t.fond==='done'?1:BARE));g.restore()}
- if(z.full){if(!falls||u<0)topping(g,ts[1].x*31,ts[3].x*31);else{const e=Math.min(1,u/.6);[[46,9],[80,8],[106,7]].forEach(([x,q],i)=>(isChoc()?cherry:orchid)(g,J.dir*lerp(20,x,e),lerp(-70-i*18,2+i*2,e*e),q,i*1.3+e*3))}}
+ if(z.full){if(!falls||u<0)topping(g,ts[1].x*31,ts[3].x*31);else{const e=Math.min(1,u/.6);[[46,9],[80,8],[106,7]].forEach(([x,q],i)=>(isChoc()?cherry:flower)(g,J.dir*lerp(20,x,e),lerp(-70-i*18,2+i*2,e*e),q,i*1.3+e*3))}}
  if(falls&&u>0&&u<1.1)for(let i=0;i<14;i++){const a=(i*2.4)%3.1,v=30+(i*37%50),k=Math.max(0,u-.45);if(k>0)disc(g,J.dir*74+Math.cos(a)*v*k*1.6,4-Math.sin(a)*v*k*2.4+150*k*k,2.2,'#f1d9a8')}
  if(falls&&u>=.5&&!z.hit){z.hit=true;if(!still&&tm<4){K.thud(J.dir*.3);hiss(0,.35,700,.28,'bandpass',.8,240,.05);setTimeout(()=>K.boo(),250)}}}
 function endGame(){S.over=true;paused=true;if(vs)vs.over=performance.now();news();$('#scene').style.transform='';STAR=STARS[clamp(S.n,1,6)-1];const n=STAR.filter(v=>S.score>=v).length;$('#endT').textContent=n===3?'Best kitchen in town!':n?'Service over!':isPie()?'The pies are late!':isChoc()?'The party is late!':'The wedding is late!';
@@ -1534,7 +1540,7 @@ function openTut(k,from,then){book=k;tutFrom=from;tutDone=then||null;tutAuto=!!t
 $('#tutB').onclick=$('#tutJ').onclick=e=>openTut('how',e.currentTarget);$('#tutK').onclick=$('#newB').onclick=e=>openTut('new',e.currentTarget);$('#tutC').onclick=tutShut;$('#tutP').onclick=()=>tutGo(Math.max(0,tutI-1));$('#tutX').onclick=()=>tutI<bookShow().length-1?tutGo(tutI+1):tutShut();
 document.querySelectorAll('#tutL button').forEach(x=>x.onclick=()=>{tutL=x.dataset.l;try{localStorage.setItem('mkitchen_tut',tutL)}catch(e){}tutUI()});
 
-newGame();S.orders.length=1;demoS=S;S=null;if(openDish(lastDish))setDish(lastDish);cooksUI();dishUI();if(chefs.is3D)chefs.ready.then(()=>{if(mode==='solo'&&!$('#menu').hidden)cooksUI();uiK='';if(mode==='tv')seatsUI()});requestAnimationFrame(loop);
+newGame();S.orders.length=1;demoS=S;S=null;if(openDish(lastDish))setDish(lastDish);cooksUI();dishUI();iconUI();if(chefs.is3D)chefs.ready.then(()=>{if(mode==='solo'&&!$('#menu').hidden)cooksUI();uiK='';if(mode==='tv')seatsUI()});requestAnimationFrame(loop);
 /* the bar fills while the bakers and lettering arrive; a slow network never holds the game back for long */
 {const wait=n=>new Promise(r=>setTimeout(r,n)),fonts=document.fonts?document.fonts.ready:0;
  Promise.race([Promise.allSettled([chefs.is3D?chefs.ready:0,fonts,wait(900)]),wait(8000)]).then(()=>{$('#load').className='lil full';return wait(350)}).then(()=>{$('#load').hidden=true;$('#startB').hidden=$('#tutB').hidden=false})}
