@@ -108,6 +108,10 @@ window.makeChefs=function(roles){
  const GD=GC.map((o,r)=>r===2?{back(){},front(){oval(-6,6,54,9);ink('#e9ded0');top2(-6,2,42,38,'#f7a6bf',true)},tool(x,y){q.save();q.translate(x,y);q.rotate(2.6);q.beginPath();q.roundRect(-12,-24,24,42,6);ink('#dff1f5');q.beginPath();q.roundRect(-12,-34,24,12,4);ink('#ff5d8f');q.restore()}}
   :r===3?{back(){},front(){oval(-10,6,54,9);ink('#e9ded0');top2(-10,2,42,34,'#a6dfcf',false)},tool(x,y){q.save();q.translate(x,y);q.rotate(-.5);poly([[-24,-16],[-15,-10],[-15,18],[16,18],[19,-14]]);ink('#ffd3e0');oval(2,-11,15,5);ink(CH,2.4);q.restore()}}
   :r===4?{back(){},front(){q.beginPath();q.roundRect(-46,-10,92,18,6);ink('#2c3648');for(let i=0;i<4;i++){oval(-27+i*18,-14,5,8);ink('#ff9a2e',0)}},tool(x,y){poly([[x-44,y-14],[x-40,y+14],[x,y+22,x+40,y+14],[x+44,y-14]]);ink('#c3ccd2');oval(x,y-14,44,9);ink(CH)}}:o);
+ const cake2=(x,y,w,h,cr,ro)=>{cyl(x,y,w,h,w*.2,'#6b3a24','#8a4e33');for(const k of[.33,.66]){line([[x-w,y-h*k],[x+w,y-h*k]],'#fff3df',4)}if(cr){oval(x,y-h,w*1.03,w*.22);ink('#fff8ee')}if(ro)for(let i=0;i<5;i++){const X=x-w*.72+i*w*.36,Y=y-h+(i%2?3:6);oval(X,Y,8,6);ink('#fff8ee',2.4);oval(X,Y-6,3.6,3.6);ink('#d8213f',0)}};
+ const GT=GD.map((o,r)=>r===2?{back(){},front(){oval(-6,6,54,9);ink('#e9ded0');cake2(-6,2,42,36,true,true)},tool:GC[2].tool}
+  :r===3?{back(){},front(){oval(-10,6,54,9);ink('#e9ded0');cake2(-10,2,42,34,true,false)},tool(x,y){q.save();q.translate(x,y);q.rotate(-.5);q.beginPath();q.roundRect(-6,-8,12,36,4);ink('#dfe5e8');q.beginPath();q.roundRect(-6,-42,12,36,6);ink('#2f8fb8');q.restore()}}
+  :r===4?{back(){},front(){oval(0,6,54,9);ink('#e9ded0');cake2(0,2,42,34,false,false)},tool(x,y){q.beginPath();q.roundRect(x-52,y-5,104,9,3);ink('#dfe5e8');for(const d of[-1,1]){q.beginPath();q.roundRect(x+d*62-13,y-7,26,13,6);ink('#d9487d')}}}:o);
  const REST=[[24,-66],[0,-46],[44,-44],[40,-14],[0,-36],[0,-14]];
  const YC=100;/* the counter edge, measured down from the chin */
  function motion(i,r,t,b,c,cheer){const p=t*7+i*1.3,s=Math.sin(p),o=Math.cos(p),E={};
@@ -129,7 +133,7 @@ window.makeChefs=function(roles){
  const walk_=[],spot_=[];let lt=0;
  return{canvas:cv,walk:walk_,spot:spot_,cast:PARTY,pics,wear(i,k){sit[i]=k},
   ready:Promise.all(pics.map(i=>i.decode().catch(()=>0))),
-  draw(w,h,d,t,st){const dt=Math.min(.1,Math.max(0,t-lt));lt=t;G=st.dish==='pie'?GP:st.dish==='drip'?GD:GC;const W=Math.round(w*d),H=Math.round(h*d);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}q=g;q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,W,H);q.imageSmoothingQuality='high';
+  draw(w,h,d,t,st){const dt=Math.min(.1,Math.max(0,t-lt));lt=t;G=st.dish==='pie'?GP:st.dish==='drip'?GD:st.dish==='torte'?GT:GC;const W=Math.round(w*d),H=Math.round(h*d);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}q=g;q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,W,H);q.imageSmoothingQuality='high';
    const n=C.length,edge=h*.6,slot=w/n,S=Math.min(slot/196,edge*.93/318),sx=f=>w*f,K=1-Math.exp(-dt*9);
    const go=C.map((c,p)=>{const r=st.at[p];if(!(r>=0)){walk_[p]=false;c.f=null;return null}const to=(st.pos[r]+.5)/n;if(c.f==null)c.f=to;const gap=to-c.f;c.f+=Math.sign(gap)*Math.min(Math.abs(gap),dt*.55);const wk=Math.abs(gap)>.004;walk_[p]=wk;spot_[p]=c.f;c.busy+=((st.busy[r]&&!wk?1:0)-c.busy)*K;c.cheer+=((st.cheer&&!wk?1:0)-c.cheer)*K;c.m=person(p,r,t);return{p,r,wk,gap}});
    const base=(f,y=0)=>q.setTransform(d*S,0,0,d*S,d*sx(f),d*(edge+y));
