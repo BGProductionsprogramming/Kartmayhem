@@ -60,7 +60,17 @@ window.makeChefs3D=function(roles){
  /* ---------- tools and food; y=0 is the counter ---------- */
  const cake=(p,x,y,z,r,h,cherry)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);const n=3,lh=h/n;for(let i=0;i<n;i++){put(g,lathe([[0,i*lh],[r-2,i*lh],[r,i*lh+2],[r,i*lh+lh*.62],[r-1,i*lh+lh*.66],[0,i*lh+lh*.66]],32),i===n-1?'#f7cc7c':'#f0b254',0,0,0,2.8);if(i<n-1)put(g,lathe([[0,i*lh+lh*.62],[r-1,i*lh+lh*.62],[r+1.5,i*lh+lh*.8],[r-1,i*lh+lh],[0,i*lh+lh]],32),'#fff3df',0,0,0,2.8)}if(cherry)ball(g,mat('#e6383f',{shine:.8}),0,h+6,0,9.5,9,9.5);return g};
  const finG=extrude([[2,14],[10,14],[-1,0],[10,-14],[2,-14],[-9,0]],3.5);
- function makeTool(r){const base=new T.Group(),tool=new T.Group();
+ /* a pie seen from above and in front: dish, crust, fruit and, when it is woven, a lattice */
+const pie3=(p,x,y,z,r,c,woven)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);put(g,lathe([[0,0],[r*.78,0],[r*.98,r*.3],[r*1.04,r*.32],[r*.9,r*.34],[0,r*.3]],36),'#3ba6b4');put(g,lathe([[r*.84,r*.3],[r*1.02,r*.3],[r*1.08,r*.38],[r*.98,r*.46],[r*.86,r*.42]],36),c);put(g,lathe([[0,r*.38],[r*.86,r*.38],[r*.86,r*.34],[0,r*.34]],32),'#c2263a',0,0,0,0);
+ if(woven)for(let v=0;v<2;v++)for(let i=0;i<4;i++){const d=(i-1.5)*r*.42,l=2*Math.sqrt(Math.max(0,r*r*.8-d*d)),b=put(g,slab(l,r*.2,4,1.5),c,v?d:0,r*.43+(v?2.5:0),v?0:d,2.2);b.rotation.x=-PI/2;if(v)b.rotation.z=PI/2}
+ else for(let i=0;i<9;i++){const a=i*2.4,k=Math.sqrt((i+.4)/9)*r*.66;ball(g,mat('#e0455a',{shine:.7}),Math.cos(a)*k,r*.42,Math.sin(a)*k,r*.15,r*.13,r*.15,2)}return g};
+function pieTool(r){const base=new T.Group(),tool=new T.Group(),D='#f4dcae',Gd='#dd9a45';
+ if(r===1){pie3(base,0,0,0,50,D,false);put(tool,lathe([[0,-14],[20,-14],[34,-4],[42,12],[45,14],[43,17],[38,14],[28,0],[0,-6]],36),mat('#4aa3c7',{shine:.5}));for(let i=0;i<11;i++){const a=i*2.4,k=Math.sqrt((i+.3)/11)*32;ball(tool,mat('#d2304a',{shine:.7}),Math.cos(a)*k,12,Math.sin(a)*k,8.5,8,8.5,2.2)}}
+ if(r===2){pie3(base,-6,0,0,52,D,true);const b=put(tool,slab(15,78,4.5,2),D,0,-8,0);b.rotation.z=.15}
+ if(r===3){const b=put(base,slab(124,62,8,8),'#3f9d9b',0,4,0);b.rotation.x=-PI/2;for(let i=0;i<5;i++){const s=put(base,slab(13,50,5,2),D,-40+i*19,11,0,2.4);s.rotation.x=-PI/2}put(tool,cord([[0,28,0],[0,8,0],[0,-18,0]],k=>caps(8,k,.12),10,12),'#d9487d');const w=put(tool,lathe([[0,-2],[17,-2],[19,0],[17,2],[0,2]],28),mat('#dfe5e8',{shine:.7}),0,-34,0);w.rotation.z=PI/2;w.rotation.y=.5}
+ if(r===5){const b=put(tool,slab(132,64,6,8),'#6b625c',0,-10,0);b.rotation.x=-PI/2;pie3(tool,0,-6,2,46,Gd,true)}
+ return{base,tool}}
+function makeTool(r){const base=new T.Group(),tool=new T.Group();
   if(r===0){put(base,lathe([[0,0],[24,0],[38,8],[50,26],[55,42],[58,44],[56,47],[51,44],[46,28],[34,12],[0,8]],40),mat('#b9b0a7',{shine:.55}));put(base,lathe([[0,28],[47,28],[47,33],[30,37],[0,38]],36),'#f8d58a',0,0,0,0);put(tool,cord([[0,34,0],[0,0,0],[0,-30,0]],k=>caps(5.4,k,.06),14,10),'#e98f35');ball(tool,'#e98f35',0,-32,0,11,13,5)}
   if(r===1){put(base,lathe([[0,0],[40,0],[60,5],[62,8],[40,6],[0,6]],40),'#efe5d8');cake(base,0,7,0,46,26);cake(tool,0,0,0,42,24,true)}
   if(r===2){put(base,lathe([[0,0],[40,0],[56,5],[58,8],[40,6],[0,6]],40),'#efe5d8',-6,0,0);put(base,lathe([[0,6],[39,6],[41,8],[41,52],[38,55],[0,55]],40),'#fff6e8',-6,0,0);for(let i=0;i<7;i++){const a=-1.15+i*.36,o=put(base,finG,'#fdebcf',-6+Math.sin(a)*43,i===0||i===6?26:30,Math.cos(a)*43,2.4);o.rotation.y=a}
@@ -74,6 +84,9 @@ window.makeChefs3D=function(roles){
  const scene=new T.Scene(),cam=new T.OrthographicCamera(0,1,1,0,-4000,4000),REAR=0,FORE=1,layer=(o,n)=>o.traverse(q=>q.layers.set(n));
  const N=roles.length,sit=roles.map((_,i)=>i),C=roles.map(()=>({busy:0,cheer:0,f:null,yaw:0})),B=roles.map((_,r)=>r<6?makeTool(r):null),made=[];
  B.forEach(b=>{if(!b)return;b.root=new T.Group();b.root.add(b.base,b.tool);scene.add(b.root);layer(b.root,FORE)});
+const CAKEB=B.slice();let PIEB=null,dishNow='cake';
+/* another dessert puts other food on the counter; it is made the first time it is needed */
+function setFood(k){if(k===dishNow)return;dishNow=k;if(k==='pie'&&!PIEB)PIEB=CAKEB.map((b,r)=>{if(![1,2,3,5].includes(r))return b;const n=pieTool(r);n.root=new T.Group();n.root.add(n.base,n.tool);scene.add(n.root);layer(n.root,FORE);return n});CAKEB.concat(PIEB||[]).forEach(b=>{if(b)b.root.visible=false});(k==='pie'?PIEB:CAKEB).forEach((b,i)=>B[i]=b)}
  function baker(k){if(made[k])return made[k];const d=PARTY[k],root=new T.Group(),fig=new T.Group(),body=makeBody(d),arms=[-1,1].map(s=>makeArm(d,s,body));root.add(fig);fig.add(body.g);arms.forEach(a=>fig.add(a.f));scene.add(root);layer(root,REAR);arms.forEach(a=>layer(a.f,FORE));return made[k]={d,k,root,fig,body,arms}}
  const YC=102,TILT=.13;/* the counter edge sits this far below the chin */
  /* where a station's tool and both hands are: x, height above the counter, depth */
@@ -96,7 +109,7 @@ window.makeChefs3D=function(roles){
  function setTool(b,t,k=0){b.tool.position.set(t[0],t[1],t[2]);b.tool.rotation.set(t[4]||0,0,t[3]||0);if(t[5])b.tool.rotation.x=t[5]}
  const walk_=[],spot_=[];let lt=0,cw=0,ch=0;const size=(W,H)=>{if(W!==cw||H!==ch){cw=W;ch=H;rd.setPixelRatio(1);rd.setSize(W,H,false)}};
  const api={canvas:out,walk:walk_,spot:spot_,cast:PARTY,is3D:true,wear(i,k){sit[i]=k},ready:flat.ready,
-  draw(w,h,d,t,st){const dt=Math.min(.1,Math.max(0,t-lt));lt=t;size(Math.round(w*d),Math.round(h*d));cam.left=0;cam.right=w;cam.top=h;cam.bottom=0;cam.updateProjectionMatrix();
+  draw(w,h,d,t,st){const dt=Math.min(.1,Math.max(0,t-lt));lt=t;setFood(st.dish||'cake');size(Math.round(w*d),Math.round(h*d));cam.left=0;cam.right=w;cam.top=h;cam.bottom=0;cam.updateProjectionMatrix();
    const edge=h*.6,slot=w/N,S=Math.min(slot/200,edge*.93/318),K=1-Math.exp(-dt*9),gy=h-edge,mid=.5;uS.value=S;made.forEach(m=>m&&(m.root.visible=false));
    const at=new Set();C.forEach((c,p)=>{const r=st.at[p];if(!(r>=0)){walk_[p]=false;c.f=null;return}const to=(st.pos[r]+.5)/N;if(c.f==null)c.f=to;const gap=to-c.f;c.f+=Math.sign(gap)*Math.min(Math.abs(gap),dt*.55);const wk=Math.abs(gap)>.004;walk_[p]=wk;spot_[p]=c.f;c.busy+=((st.busy[r]&&!wk?1:0)-c.busy)*K;c.cheer+=((st.cheer&&!wk?1:0)-c.cheer)*K;c.yaw+=((wk?Math.sign(gap)*.5:(mid-c.f)*.22+.05*Math.sin(t*.8+p*2))-c.yaw)*K;
     const m=baker(sit[p]),z=S*(m.d.size||1);m.root.visible=true;m.root.position.set(Math.max((d3(m).c[0]-d3(m).x)*z+3,Math.min(w-(d3(m).x+d3(m).w-d3(m).c[0])*z-3,w*c.f)),gy+YC*z+(wk?Math.abs(Math.sin(t*11))*7*S:0),wk?-260*S:0);m.root.scale.setScalar(z);m.root.rotation.set(TILT,c.yaw,wk?-Math.sign(gap)*.05:0);const o=pose(m,c,r,t,p,wk?Math.sign(gap):0);m.arms.forEach(a=>layer(a.f,wk?REAR:FORE));

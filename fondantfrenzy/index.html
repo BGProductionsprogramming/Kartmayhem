@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Fondant Frenzy</title>
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" sizes="180x180" href="icon-180.png"><link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
-<meta name="claude:search" content="A frantic cartoon wedding cake kitchen game in the spirit of Overcooked. Pick one of six stations and use finger gestures to stir batter without splashing it, time the oven, balance tiers, knead and roll fondant, cut C-shaped fondant fins with a knife, or glue fins around the tiers, with one to six cooks who move between stations as needed; computer cooks can fill in. Fondant hardens until it is on the cake. Ten cartoon 3D bakers to choose from. Up to six people can play together: one big screen shows the kitchen and each phone works a station.">
+<meta name="claude:search" content="A frantic cartoon wedding cake kitchen game in the spirit of Overcooked. Pick one of six stations and use finger gestures to stir batter without splashing it, time the oven, balance tiers, knead and roll fondant, cut C-shaped fondant fins with a knife, or glue fins around the tiers. A second dessert, lattice pie, has its own stations for pouring fruit, slicing strips and weaving the crust. Play with one to six cooks who move between stations as needed; computer cooks can fill in. Fondant hardens until it is on the cake. Ten cartoon 3D bakers to choose from. Up to six people can play together: one big screen shows the kitchen and each phone works a station.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 <style>
 :root{color-scheme:light;--main:#1f5fc4;--deep:#12306b;--pink:#b9d8f6;--butter:#ffd766;--cream:#fff6e6;--ink:#0e1f45}
@@ -60,6 +60,9 @@ button:disabled{opacity:.5}
 #mMode .mode:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(14,31,69,.35)}
 #mMode .mode>span:first-child{font-size:44px;line-height:1;text-align:center}
 #mMode .mode strong{display:block;font:400 24px/1.1 "Lilita One",system-ui}#mMode .mode small{display:block;font-size:15px;line-height:1.25;margin-top:3px}
+#dishes{width:100%;display:grid;gap:14px}#dishes button{width:100%;display:grid;grid-template-columns:124px minmax(0,1fr);gap:14px;align-items:center;text-align:left;background:var(--cream);color:var(--ink);border-radius:22px;padding:10px 14px 10px 10px;box-shadow:0 5px 0 rgba(14,31,69,.35)}#dishes .on{box-shadow:0 0 0 5px var(--butter),0 8px 0 rgba(14,31,69,.35)}
+#dishes canvas{width:124px;height:112px;border-radius:15px;display:block;background:linear-gradient(#cbe3fa 0 78%,#c98f56 78% 80%,#e2b077 80%)}#dishes strong{display:block;font:400 25px/1.1 "Lilita One",system-ui}#dishes small{display:block;font-size:15px;line-height:1.25;margin-top:3px}#dishes i{display:block;font-style:normal;font-size:24px;line-height:1.2;color:#e0a012;letter-spacing:3px}#dishes i span{color:#d5c6b4}#dishes button:disabled{opacity:1;background:#d3dae6}#dishes button:disabled canvas{filter:grayscale(1) brightness(.72)}
+#unl2{background:var(--cream);color:var(--ink);border-radius:20px;padding:14px;display:grid;gap:10px;justify-items:center;width:100%;max-width:560px;font-size:22px;text-align:center}#unl2[hidden]{display:none}
 #opts{width:100%;color:#fff}#opts summary{list-style:none;cursor:pointer;background:var(--deep);border-radius:14px;padding:11px 16px;text-align:center;font-weight:900}#opts summary::-webkit-details-marker{display:none}#opts summary::after{content:" \25BE"}#opts[open] summary::after{content:" \25B4"}
 #opts>div{display:flex;flex-direction:column;gap:12px;align-items:center;padding-top:14px}
 </style>
@@ -79,6 +82,11 @@ button:disabled{opacity:.5}
   <button class="mode" id="vsB" style="--c:#e0344f"><span aria-hidden="true">🏆</span><span><strong>Team vs team</strong><small>Two big screens race to bake the most</small></span></button>
   <claude-share></claude-share>
   <button class="plain" id="modeX">Back</button>
+</div>
+<div class="in" id="mDish" hidden>
+  <h1>Choose a dessert</h1>
+  <div id="dishes"></div>
+  <button class="plain" id="dishX">Back</button>
 </div>
 <div class="in" id="mWho" hidden>
   <h1>Choose your baker</h1>
@@ -187,6 +195,7 @@ body[data-team] #game.tv #pts{margin-right:auto}body[data-team=red] #party #pGo{
   <div id="teams" hidden></div>
   <div id="seats"></div>
   <p id="stfP"></p><div class="row"><div class="seg stf" role="group" aria-label="Cooks in the kitchen"></div></div>
+  <div style="color:#fff;font-weight:900">Dessert</div><div class="seg dsh" role="group" aria-label="Dessert"></div><button class="plain" id="newB" hidden>See what's new</button>
   <div class="limT" style="color:#fff;font-weight:900">Difficulty</div><div class="seg lims" role="group" aria-label="Difficulty"></div><p class="limP"></p>
   <div style="color:#fff;font-weight:900">Match length</div><div class="seg lens" role="group" aria-label="Match length"></div>
   <button class="big" id="pGo" disabled>Start cooking</button><button class="plain" id="pPh" hidden>Show the phone code again</button><button class="plain" id="pBack">Back to menu</button>
@@ -194,7 +203,7 @@ body[data-team] #game.tv #pts{margin-right:auto}body[data-team=red] #party #pGo{
 <div id="join" class="screen" hidden><div class="in">
   <h1 id="jT">Join the kitchen</h1>
   <p id="jNote" role="status">Enter the code on the big screen.</p>
-  <button class="plain" id="tutJ">How to play / Cómo jugar</button>
+  <button class="plain" id="tutJ">How to play / Cómo jugar</button><button class="plain" id="tutK" hidden>New in this level / Nuevo en este nivel</button>
   <input id="jName" maxlength="10" placeholder="Name (if not in the crew)" aria-label="Your name, only if you are not one of the bakers" autocomplete="off">
   <input id="jCode" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false">
   <button class="big" id="jGo">Join</button>
@@ -205,7 +214,7 @@ body[data-team] #game.tv #pts{margin-right:auto}body[data-team=red] #party #pGo{
 <div id="red" style="position:fixed;inset:0;z-index:4;pointer-events:none;background:#e0142b;opacity:0"></div>
 <canvas id="splat" hidden style="position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none"></canvas>
 <div id="pause" class="screen" hidden><div class="in" style="padding-top:18vh"><h1 id="pauseT">Paused</h1><button class="big" id="resume">Keep cooking</button><button class="plain" id="mute">Sound: on</button><button class="plain" id="quit">Back to menu</button></div></div>
-<div id="end" class="screen" hidden><div class="in"><div id="vsEnd" hidden><strong class="lil"></strong><div><span class="b lil"></span><span class="r lil"></span></div><small></small></div><h1 id="endT"></h1><canvas id="stars" width="480" height="150" style="width:240px;height:75px"></canvas><p id="endP" style="font-size:19px"></p><div id="show" role="group" aria-label="Your cakes"></div><p id="star" class="lil" style="font-size:22px;color:var(--butter)"></p><div id="rep"></div><button class="big" id="again">Bake again</button><button class="plain" id="back">Change stations</button></div></div>
+<div id="end" class="screen" hidden><div class="in"><div id="vsEnd" hidden><strong class="lil"></strong><div><span class="b lil"></span><span class="r lil"></span></div><small></small></div><h1 id="endT"></h1><canvas id="stars" width="480" height="150" style="width:240px;height:75px"></canvas><p id="endP" style="font-size:19px"></p><div id="show" role="group" aria-label="Your cakes"></div><div id="unl2" hidden><strong class="lil"></strong><button class="big"></button></div><p id="star" class="lil" style="font-size:22px;color:var(--butter)"></p><div id="rep"></div><button class="big" id="again">Bake again</button><button class="plain" id="back">Change stations</button></div></div>
 <div id="ask" class="screen" hidden><div class="in"><h1>Close the game?</h1><p id="askP"></p><button class="big" id="askNo">Keep cooking</button><button class="plain" id="askMenu">Back to menu</button><button class="plain" id="askYes">Close game</button></div></div>
 <div id="closed" class="screen" hidden><div class="in"><h1>Kitchen closed</h1><p id="closedP"></p><button class="big" id="reopen">Play again</button></div></div>
 <div id="crop" class="screen" hidden><div class="in"><h1 style="font-size:34px">Fit the face</h1><p id="fitMsg" role="status" style="min-height:3em"></p><canvas id="cropC" width="560" height="560" style="width:280px;height:280px;border-radius:50%;border:6px solid var(--butter);background:#fff"></canvas><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:280px"><button class="plain" id="zO">Smaller</button><button class="plain" id="zI">Bigger</button><button class="plain" id="rL">Turn left</button><button class="plain" id="rR">Turn right</button></div><button class="plain" id="cropFit" hidden>Fit again</button><div class="row"><button class="big" id="cropOK">Use it</button><button class="plain" id="cropNo">Cancel</button></div></div></div>
@@ -231,9 +240,9 @@ body[data-team] #game.tv #pts{margin-right:auto}body[data-team=red] #party #pGo{
   <div id="tutD"><h2></h2><ol></ol><p></p></div>
   <div id="tutF"><button class="plain" id="tutP"></button><button class="big" id="tutX"></button></div>
 </div><button class="xb" id="tutC" aria-label="Close / Cerrar">✕</button></div>
-<script src="bakers2d.js?v=7"></script>
+<script src="bakers2d.js?v=8"></script>
 <script src="vendor/three.min.js"></script>
-<script src="bakers3d.js?v=2"></script>
+<script src="bakers3d.js?v=3"></script>
 <script src="phones.js"></script>
 <script>
 {
@@ -249,6 +258,16 @@ const ROLES=[
  {id:'cut',tab:'Cut',job:'Cutter',how:'Hold the knife handle and cut along the blue line',c:'#d59a0b',dur:9,par:8.5},
  {id:'knead',tab:'Knead',job:'Kneader',how:'Push the dough, then roll it flat',c:'#2f66c4',dur:11,par:11},
  {id:'oven',tab:'Oven',job:'Oven baker',how:'Slide the pan in. Take it out when the arrow is on green',c:'#d9487d',dur:7,par:7}];
+/* ---------- desserts ----------
+   Every dessert uses the same six stations. A dessert may rename a station, change its game and change where it stands. */
+let dish='cake';const CAKE_ROLES=ROLES.map(o=>({...o})),DISHES={
+ cake:{name:'Wedding cake',one:'cake',say:'Stack four layers and cover them in fondant fins',order:[0,5,1,4,3,2],roles:{}},
+ pie:{name:'Lattice pie',one:'pie',need:'cake',say:'Pour the fruit, weave the crust, bake it golden',order:[0,1,4,3,2,5],roles:{
+  0:{how:'Stir the fruit round and round'},1:{tab:'Fill',job:'Filler',how:'Hold to pour the fruit. Stop before it spills over'},2:{tab:'Weave',job:'Weaver',how:'Weave each strip over one and under the next'},
+  3:{how:'Swipe down each blue line',par:6},5:{how:'Bake the finished pie. Take it out when the arrow is on green'}}}};
+function setDish(k){if(!DISHES[k]||k===dish)return;dish=k;DISHES[k].order.forEach((v,i)=>ORDER[i]=v);ROLES.forEach((o,i)=>{POS[i]=ORDER.indexOf(i);Object.assign(o,CAKE_ROLES[i],DISHES[k].roles[i]||{})})}
+/* the same sentences, for a kitchen that bakes pies */
+const word=s=>dish!=='pie'||typeof s!=='string'?s:s.replace(/([Cc])ake/g,(_,c)=>c==='C'?'Pie':'pie').replace(/fondant/g,'dough').replace(/Fondant/g,'Dough').replace(/batter/g,'filling').replace(/Batter/g,'Filling');
 /* six places in the kitchen; c.k says which of the party bakers stands in each */
 const crew=ROLES.map((_,i)=>({k:i,name:PARTY[i].name,face:null,custom:false,i}));
 const base=p=>PARTY[crew[p].k].name;/* hidden pages: a code opens one on this device, and it stays open */
@@ -298,7 +317,7 @@ document.querySelectorAll('.unl').forEach(f=>{const a=f.querySelector('.ask'),s=
   document.querySelectorAll('.who').forEach(b=>b.page=z.id);n.value='';n.blur();show(false);p.textContent=z.name+' unlocked!';beep(660,.12);if(mode==='pad'){uiK='';padUI()}else cooksUI()}});
 const setFace=(i,c)=>{crew[i].custom=!!c;crew[i].face=c||cartoon(i);if(chefs)chefs.setFace(i,c)};
 function save(){if(mode!=='solo')return;try{localStorage.setItem('mkitchen_v2',JSON.stringify({me:myP,who:myK,staff,lim,speed,hand}))}catch(e){}}
-try{const s=JSON.parse(localStorage.getItem('mkitchen_v2')||localStorage.getItem('mkitchen_v1'));if(s){me=myP=clamp(s.me|0,0,5);myK=clamp(s.who|0,0,PARTY.length-1);staff=clamp(s.staff|0||6,1,6);if(LIMITS[s.lim])lim=s.lim;speed=+s.speed||1;hand=s.hand===-1?-1:1}}catch(e){}if(!may(myK))myK=open0;
+try{const s=JSON.parse(localStorage.getItem('mkitchen_v2')||localStorage.getItem('mkitchen_v1'));if(s){me=myP=clamp(s.me|0,0,5);myK=clamp(s.who|0,0,PARTY.length-1);staff=clamp(s.staff|0||6,1,6);if(LIMITS[s.lim])lim=s.lim;speed=+s.speed||1;hand=s.hand===-1?-1:1}}catch(e){}/* the dessert last played alone, if it is still open */const lastDish=(()=>{try{return localStorage.getItem('mkitchen_dish')||'cake'}catch(e){return'cake'}})();if(!may(myK))myK=open0;
 
 /* ---------- sound ---------- */
 let ac;function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();warmCrowd()}catch(e){}}
@@ -397,30 +416,33 @@ const LIMITS={relaxed:22,normal:15,tight:10,melt:10,mare:10,imp:10},FEW=[1.6,1.3
 const folk=()=>mode==='pad'?num(last1&&last1.pn,1,6,1)|0:mode==='tv'?clamp(players(),1,6):1,heatUp=(n,l=lim)=>l==='imp'?4.5+.3*(n-1):l==='mare'?2.25+.15*(n-1):1.5+.1*(n-1);
 const limit=()=>(LIMITS[lim]||30)*(S?FEW[clamp(S.n,1,6)-1]:1)/(['melt','mare','imp'].includes(lim)?heatUp(folk()):1);
 const dryT=()=>limit()*1.5;/* fondant keeps half as long again as batter and cake */
-function addOrder(){const o=S.orders.length,n=TIERS,i0=S.T.length;S.orders.push({i0,n,done:false});
- for(let i=0;i<n;i++)S.T.push({k:i0+i,o,i,shape:'fin'+i,hue:IVORY,coat:IVORY,base:'none',fond:'none',age:0,fresh:1,clock:false,pts:outline('fin'+i),x:0,q:{}})}
+function addOrder(){const o=S.orders.length,n=TIERS,i0=S.T.length;S.orders.push({i0,n,done:false,ds:dish});
+ for(let i=0;i<n;i++)S.T.push({k:i0+i,o,i,shape:'fin'+i,hue:isPie()?'#f2d6a2':IVORY,coat:IVORY,base:'none',fond:'none',age:0,fresh:1,clock:false,pts:outline('fin'+i),x:0,q:{}})}
 function newGame(){S={t:LEN,T:[],orders:[],cur:0,score:0,cakes:0,jobs:ROLES.map(()=>null),bots:[],H:new Map(),n:1,out:0,grades:ROLES.map(()=>[]),fx:[],fly:[],ph:ROLES.map(()=>0),tossed:0,ready:3.2,over:false};addOrder();addOrder();G=null;tabsUI();hudUI()}
 const inFl=t=>['kneading','sheet','cutting','piece','gluing'].includes(t.fond);
+/* a layer or pie that needs nothing more, and an order that is ready to go out */
+const ready1=t=>!!t&&t.fond==='done'&&(!isPie()||t.base==='baked'),allDone=q=>q.length===TIERS&&q.every(ready1);
 const isJunk=(t,r)=>t&&(r===5||r===1?t.base==='junk'&&t.js===r:t.fond==='junk'&&t.fs===r),junkAt=r=>S.T.find(t=>isJunk(t,r));
-function find(r,cpu){{const w=junkAt(r);if(w)return w}const o=S.orders[S.cur],lim=o.i0+o.n+2,T=S.T;if(S.out>0&&(r===1||r===2))return null;
+function find(r,cpu){{const w=junkAt(r);if(w)return w}const o=S.orders[S.cur],lim=o.i0+o.n+2,T=S.T;if(S.out>0&&(r===1||r===2||r===5&&isPie()))return null;
+ if(isPie()){if(r===5)return T.find(t=>t.base==='stacked'&&t.fond==='done'&&t.o===S.cur);if(r===1)return T.find(t=>t.base==='batter'&&t.o===S.cur)}
  if(r===5)return T.filter(t=>t.base==='baked').length>=3?null:T.find(t=>t.base==='batter');
  if(r===0){if(T.filter(t=>t.base==='batter').length>=3)return null;return T.find(t=>t.base==='none'&&t.k<lim)}
  if(r===1)return T.find((t,i)=>t.base==='baked'&&t.o===S.cur&&(t.i===0||T[i-1].base==='stacked'));
  if(r===4){const s=T.find(t=>t.fond==='sheet'&&t.fresh<.36);if(s)return s;const n=T.find(t=>t.fond==='none'&&t.k<lim);if(!n)return null;
-   const f=T.filter(inFl),first=f.every(t=>n.k<t.k);if(!first&&f.length>=(cpu?2:3))return null;if(cpu&&(n.base==='none'||S.n<4&&!['baked','stacking','stacked'].includes(n.base)))return null;return n}
+   const f=T.filter(inFl),first=f.every(t=>n.k<t.k);if(!first&&f.length>=(cpu?2:3))return null;if(cpu&&(n.base==='none'||S.n<4&&![isPie()?'batter':'baked','stacking','stacked'].includes(n.base)))return null;return n}
  if(r===3)return T.find(t=>t.fond==='sheet'&&t.fresh>(cpu?.04:0));
  return T.find(t=>t.base==='stacked'&&t.fond==='piece'&&t.o===S.cur)}
 /* people and stations are separate: anyone can stand at any free station */
 const nameAt=r=>{if(mode==='pad')return stn[r]||'';if(mode==='tv'&&!S){for(const x of seats.values())if(x.r===r&&x.p>=0)return crew[x.p].name;return''}const p=at.indexOf(r);return p<0?'':crew[p].name};
 const needs=r=>tvOn?false:mode==='pad'?!!(last1&&Array.isArray(last1.need)&&last1.need.includes(r)):!!S&&S.ready<=0&&!at.includes(r)&&!!(S.jobs[r]||find(r));
 function people(){const H=new Map();if(mode==='solo'){if(me>=0)H.set(myP,me)}else if(mode==='tv')for(const x of seats.values())if(x.r>=0&&x.p>=0&&manned(x.r))H.set(x.p,x.r);return H}
-const HELP=[0,4,5,1,3,2],FIRST=[2,1,3,5,4,0];
+const HELP=[0,4,5,1,3,2],firsts=()=>isPie()?[5,2,1,3,4,0]:[2,1,3,5,4,0];
 /* a computer cook goes to the work closest to a finished cake that nobody else is doing */
 const freeFor=(b,r)=>![...S.H.values()].includes(r)&&!S.bots.some(x=>x!==b&&x.r===r);
-const post=b=>{for(const r of FIRST)if(freeFor(b,r)&&(S.jobs[r]||find(r,true)))return r;return-1};
+const post=b=>{for(const r of firsts())if(freeFor(b,r)&&(S.jobs[r]||find(r,true)))return r;return-1};
 function roster(){const H=S.H=people(),B=S.bots,want=clamp(staff-H.size,0,ROLES.length-H.size);S.n=Math.max(S.n,H.size+want);
  for(let i=B.length-1;i>=0;i--)if(H.has(B[i].p)||B.length>want)B.splice(i,1);
- const open=b=>{const g=post(b);return g>=0?g:FIRST.find(r=>freeFor(b,r))};
+ const open=b=>{const g=post(b);return g>=0?g:firsts().find(r=>freeFor(b,r))};
  while(B.length<want){const p=HELP.find(p=>!H.has(p)&&!B.some(b=>b.p===p)),b={p,r:-1,wait:0};B.push(b);b.r=freeFor(b,p)?p:open(b)}
  for(const b of B)if(!freeFor(b,b.r)){b.r=open(b);b.wait=.8}
  at=ROLES.map(()=>-1);H.forEach((r,p)=>at[p]=r);for(const b of B)at[b.p]=b.r}
@@ -433,20 +455,21 @@ function begin(r,t){const j={r,t,id:++jobN,at:0,dur:ROLES[r].dur*speed*rnd(.85,1
 /* speed: full marks at the station's target time, half marks at about twice that; only working time counts */
 const speedOf=(r,sec)=>clamp(1-(sec/ROLES[r].par-1)*.55,.15,1),overall=(q,s)=>q*.6+s*.4,letter=v=>v>=.94?'A+':v>=.86?'A':v>=.75?'B':v>=.62?'C':'D',GC={'A+':'#2f9e57',A:'#4fae5c',B:'#2f8fb8',C:'#e08a12',D:'#d8213f'};
 function finish(j,q){if(mode==='pad')return padDone(j,q);if(j.trash)return toss(j);const{r,t}=j;if(r===me)taught[r]++;q=clamp(q,.1,1);const sec=(j.hum||0)+j.at,sp=speedOf(r,sec),L=letter(overall(q,sp));t.q[r]=overall(q,sp)*.5+q*.5;const who=r===me&&mode==='solo'?myP:j.p??r;S.grades[who].push({q,s:sp,sec,r,mine:r===me});S.jobs[r]=null;if(mode==='tv'||r!==me){if(r===5&&!(mode==='tv'&&manned(5)))K.ding(PAN(5));K[DONE[r]](PAN(r))}fx(L,AT(r),.55,GC[L]);if(mode==='tv'&&q>=.9&&manned(r))fx(`${praise(WOW).slice(0,-1)}, ${nameAt(r)}!`,AT(r),.3,'#2f9e57');if(r===me)said(`${sec.toFixed(1)} s. Quality ${Math.round(q*100)}, speed ${Math.round(sp*100)}`);
- if(r===0)t.base='batter';if(r===5){t.base='baked';if(mode!=='pad'&&r!==me&&!j.far)t.bk=q<.77?(Math.random()<.5?-1:1)*rnd(.35,.7):0}if(r===1){t.base='stacked';if(r!==me)t.x=clamp(below(t)+(1-q)*rnd(-1.4,1.4),-1.25,1.25)}
+ if(r===0)t.base='batter';const score=()=>{const p=Math.round([0,1,2,3,4,5].reduce((a,k)=>a+(t.q[k]||0),0)/6*100);S.score+=p;fx('+'+p,.5,.6);hudUI()};
+ if(r===5){t.base='baked';if(mode!=='pad'&&r!==me&&!j.far)t.bk=q<.77?(Math.random()<.5?-1:1)*rnd(.35,.7):0;if(isPie())score()}if(r===1){t.base='stacked';if(r!==me&&isPie())t.x=q<.76?rnd(.2,.8):0;else if(r!==me)t.x=clamp(below(t)+(1-q)*rnd(-1.4,1.4),-1.25,1.25)}
  if(r===4){t.fond='sheet';if(!t.clock){t.fresh=1;t.clock=true}}
- if(r===3)t.fond='piece';if(r===2){t.fond='done';t.clock=false;t.lock=t.fresh;if(!t.crook){const k=Array.from({length:5},()=>Math.random()<.4?0:rnd(-1,1)*(1-q)*1.3);t.crook=Array.from({length:13},(_,i)=>k[Math.floor(i*5/13)])}const p=Math.round([0,1,2,3,4,5].reduce((a,k)=>a+t.q[k],0)/6*100);S.score+=p;fx('+'+p,.5,.6);hudUI()}
+ if(r===3)t.fond='piece';if(r===2){t.fond='done';t.clock=false;t.lock=t.fresh;if(!t.crook){const k=Array.from({length:5},()=>Math.random()<.4?0:rnd(-1,1)*(1-q)*1.3);t.crook=Array.from({length:13},(_,i)=>k[Math.floor(i*5/13)])}if(isPie())t.age=0;else score()}
  const o=S.orders[S.cur],ts=S.T.slice(o.i0,o.i0+o.n);
- if(!o.done&&ts.every(x=>x.fond==='done')){o.done=true;S.score+=100;S.cakes++;S.out=2.6;fx(praise(['Awesome cake! +100','Beautiful cake! +100','What a cake! +100','Bravo, bakers! +100']),.5,.42);happy();K.order();hudUI()}}
+ if(!o.done&&ts.every(ready1)){o.done=true;S.score+=100;S.cakes++;S.out=2.6;fx(praise(isPie()?['Awesome pies! +100','Beautiful pies! +100','What a batch! +100','Bravo, bakers! +100']:['Awesome cake! +100','Beautiful cake! +100','What a cake! +100','Bravo, bakers! +100']),.5,.42);happy();K.order();hudUI()}}
 function cpuQ(r,t){let q=rnd(.68,.96);if((r===2||r===3)&&t.fresh<.4)q-=.18;return q}
 /* only what went bad is lost: batter or cake means that one layer is mixed again; fondant means that one piece is kneaded again */
 function spoil(t,r){const j=S.jobs[r];if(j&&j.t===t){S.jobs[r]=null;if(r===me)G=null}
- if(r===5||r===1){t.jk=t.base==='batter'||t.base==='baking'?0:1;t.base='junk';t.js=r}else{t.jk=t.fond==='piece'||t.fond==='gluing'?3:2;t.fond='junk';t.fs=r;t.clock=false}
- fx(['Batter went bad!','Cake went stale!','Dried out!','Dried out!'][t.jk],AT(r),.31,'#d8213f');K.spoil(PAN(r));if(t.jk>1)K.crack(PAN(r),1);news()}
+ if(r===5||r===1){t.jk=isPie()?(r===5?1:0):t.base==='batter'||t.base==='baking'?0:1;t.base='junk';t.js=r}else{t.jk=t.fond==='piece'||t.fond==='gluing'?3:2;t.fond='junk';t.fs=r;t.clock=false}
+ fx([isPie()?'Filling went bad!':'Batter went bad!',isPie()?'Pie went soggy!':'Cake went stale!','Dried out!','Dried out!'][t.jk],AT(r),.31,'#d8213f');K.spoil(PAN(r));if(t.jk>1)K.crack(PAN(r),1);news()}
 /* a cake left in too long: it burns until somebody sprays it, and is only fit for the bin. jk 4: on fire, 5: put out */
 function ignite(t){const j=S.jobs[5];if(j&&j.t===t){S.jobs[5]=null;if(me===5)G=null}t.base='junk';t.js=5;t.jk=4;t.age=0;fx('FIRE!',AT(5),.42,'#e0341f');K.fire(PAN(5));news()}
 const burning=()=>S&&S.T.find(t=>t&&t.base==='junk'&&t.js===5&&t.jk===4);
-function toss(j){const{r,t}=j;S.jobs[r]=null;S.tossed++;K.boo();fx('Boo!',AT(r),.3,'#d8213f');S.fly.push({r,k:t.jk,t:0});if(r===5||r===1){t.base='none';t.age=0;t.bk=0;t.x=0}else{t.fond='none';t.fresh=1;t.clock=false;t.pts=outline(t.shape);t.crook=null}
+function toss(j){const{r,t}=j;S.jobs[r]=null;S.tossed++;K.boo();fx('Boo!',AT(r),.3,'#d8213f');S.fly.push({r,k:t.jk,t:0});if(r===5||r===1){t.base='none';t.age=0;t.bk=0;t.x=0;/* a lost pie takes its lattice with it */if(isPie()&&r===5){t.fond='none';t.fresh=1;t.clock=false;t.crook=null}}else{t.fond='none';t.fresh=1;t.clock=false;t.pts=outline(t.shape);t.crook=null}
  fx('In the trash',AT(r),.5,'#6b4a26');setTimeout(()=>K.trash(.3),350)}
 function clocks(dt){const L=limit(),here=r=>at.includes(r);ROLES.forEach((_,r)=>{const u=rush(r);S.ph[r]=(S.ph[r]+dt*(1+u*u*8))%1000});
  for(const r of[5,1]){const j=S.jobs[r];if(j&&j.trash)continue;let t=null,k=1;if(j){t=j.t;if(here(r))k=.5}else t=find(r);if(!t||t.base==='junk')continue;t.age+=dt*k;if(t.age>=L)spoil(t,r)}
@@ -460,7 +483,7 @@ function rush(r){if(!needs(r)||junkAt(r))return 0;const j=S.jobs[r],t=j?j.t:find
 const ALARM=()=>clamp(Math.ceil(limit()*.4),2,6);
 function crisis(){if(tvOn||!S||S.over||S.ready>0||mode==='pad')return null;let b=null;for(let i=0;i<ROLES.length;i++){const u=rush(i);if(u>.5&&left(i)<=ALARM()&&(!b||u>b.u))b={r:i,u,L:left(i)}}return b}
 const leftAt=r=>mode==='pad'?(last1&&Array.isArray(last1.lf)?num(last1.lf[r],-3,999,-1):-1):left(r);
-function fx(s,x,y,c){S.fx.push({s,x,y,c,t:0})}
+function fx(s,x,y,c){s=word(s);S.fx.push({s,x,y,c,t:0})}
 let saidT;function said(m){const e=$('#mark');e.textContent=m;e.classList.add('on');clearTimeout(saidT);saidT=setTimeout(()=>e.classList.remove('on'),2200)}
 function step(dt){
  if(S.ready>0){roster();const b=Math.ceil(S.ready);S.ready-=dt;if(Math.ceil(S.ready)!==b)beep(S.ready>0?440:880,.15);return}
@@ -472,7 +495,7 @@ function step(dt){
  for(const b of S.bots){if(b.wait>0){b.wait-=dt;continue}let j=S.jobs[b.r];if(!j){const go=post(b);if(go<0)continue;if(go!==b.r){b.r=go;at[b.p]=go;b.wait=.8;continue}j=begin(go,find(go,true))}
   j.p=b.p;j.at+=dt;if(j.trash&&j.t.jk===4&&j.at>j.dur*.6){j.t.jk=5;news()}if(j.at>=j.dur)finish(j,cpuQ(b.r,j.t))}
  if(me<0){S.fx=S.fx.filter(f=>(f.t+=dt)<1.6);return}
- if(!G||(G.idle&&(G.chk-=dt)<=0)){const j=S.jobs[me],t=j?j.t:find(me);if(j||t){const k=j||begin(me,t);G=k.trash?trashG(k):GAMES[me](k)}else if(!G)G=waiting();else G.chk=.2}
+ if(!G||(G.idle&&(G.chk-=dt)<=0)){const j=S.jobs[me],t=j?j.t:find(me);if(j||t){const k=j||begin(me,t);G=k.trash?trashG(k):play(me,k)}else if(!G)G=waiting();else G.chk=.2}
  if(G.end>0){G.end-=dt;if(G.end<=0){G=null;return}}
  else{if(S.jobs[me]&&!G.idle)S.jobs[me].hum=(S.jobs[me].hum||0)+dt;G.up&&G.up(dt)}
  S.fx=S.fx.filter(f=>(f.t+=dt)<1.6)}
@@ -487,11 +510,11 @@ function working(r){if(tvOn)return!!(tvOn.bz>>r&1);if(!S||!S.jobs[r]||S.ready>0)
 const WOW=['Awesome!','Perfect!','Amazing!','Fantastic!','Beautiful!','Superstar!','Brilliant!','Wow!'],GOOD=['Nice!','Great job!','Well done!','Good work!'];let lastW='',row=0;
 function praise(L){let w;do w=L[Math.random()*L.length|0];while(w===lastW);return lastW=w}
 function grade(q){row=q>=.9?row+1:0;return row&&row%3===0?(row>3?'Unstoppable!':'3 in a row!'):q>=.9?praise(WOW):q>=.72?praise(GOOD):q>=.5?'It\'ll do':'Yikes'}
-let popT;function pop(s){const e=$('#pop');e.textContent=s;e.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>e.classList.remove('on'),650)}
+let popT;function pop(s){const e=$('#pop');e.textContent=word(s);e.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>e.classList.remove('on'),650)}
 function win(j,q){pop(grade(q));q>=.72?happy():beep(330,.2);finish(j,q);G.end=.55}
 /* finished item: flick it up to the next cook */
 function send(j,q,to,art){let y=0,go=0,sent=false;const fin=()=>{if(!sent){sent=true;finish(j,q)}};pop(grade(q));q>=.72?happy():beep(330,.2);
- G={leave:fin,get msg(){return`Slide it up to ${nameAt(to)||'the '+ROLES[to].tab+' station'}`},demo:k=>[0,70-120*k],sub:j.r===0||j.r===5?'Or just tap it':'Or just tap it. The fondant is hardening!',
+ G={leave:fin,get msg(){return to<0?'Slide it up to the pie stand':`Slide it up to ${nameAt(to)||'the '+ROLES[to].tab+' station'}`},demo:k=>[0,70-120*k],sub:j.r===0||j.r===5?'Or just tap it':'Or just tap it. The fondant is hardening!',
   move(){if(!go)y=Math.min(0,ptr.y-ptr.sy)},drop(){if(y<-35||Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy)<12&&ptr.g===G){go=1;beep(500,.2,'sine',.1,1200)}else y=0},
   up(dt){if(go){y-=dt*1100;if(y<-420){fin();G=null;return}}},
   draw(g,t){const b=go?0:Math.sin(t*5)*6;g.save();g.translate(0,20+y+b);art(g);g.restore();if(!go){g.globalAlpha=.5+.5*Math.sin(t*6);for(let i=0;i<3;i++){g.strokeStyle='#1f5fc4';g.lineWidth=9;g.lineCap='round';g.beginPath();g.moveTo(-22,-112+i*17);g.lineTo(0,-128+i*17);g.lineTo(22,-112+i*17);g.stroke()}g.globalAlpha=1}}}}
@@ -522,15 +545,16 @@ function mixG(j){const SPLASH=hard().splash;let a=null,turn=0,sp=0,over=0,rest=0
    drops=drops.filter(d=>{d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=900*dt;return d.y<260});
    over=sp>SPLASH?over+dt:Math.max(0,over-dt*2);
    if(over>.09&&rest<=0){n++;over=0;rest=1.7;sp*=.5;for(let i=0;i<22;i++){const q=rnd(0,TAU);drops.push({x:Math.cos(q)*80,y:25+Math.sin(q)*70,vx:Math.cos(q)*rnd(120,320),vy:-rnd(160,420),r:rnd(4,11)})}messy()}
-   if(turn>=need){const c='#f0c877';send(j,clamp(1-n*.17,.25,1),5,g=>pan(g,1,c))}},
-  draw(g,tm){const hot=clamp((sp-SPLASH*.6)/(SPLASH*.4),0,1),wob=hot*4*Math.sin(tm*60),k=clamp(turn/need,0,1),c=mix('#fff3cf','#efc673',k);g.save();g.translate(wob,0);ell(g,8,48,136,120,'rgba(18,48,107,.16)');disc(g,0,25,128,'#2f8fb8');disc(g,0,25,117,'#dff1f5');disc(g,0,27,106,c);
+   if(turn>=need){const c='#f0c877';send(j,clamp(1-n*.17,.25,1),isPie()?1:5,g=>isPie()?fruitBowl(g,j.t):pan(g,1,c))}},
+  draw(g,tm){const hot=clamp((sp-SPLASH*.6)/(SPLASH*.4),0,1),wob=hot*4*Math.sin(tm*60),k=clamp(turn/need,0,1),F=isPie()?fruit(j.t):null,c=F?mix(mix(F.c,'#ffffff',.62),F.c,k):mix('#fff3cf','#efc673',k);g.save();g.translate(wob,0);ell(g,8,48,136,120,'rgba(18,48,107,.16)');disc(g,0,25,128,'#2f8fb8');disc(g,0,25,117,'#dff1f5');disc(g,0,27,106,c);
    /* the batter climbs the side of the bowl as you speed up */
    const e=clamp(sp/SPLASH,0,1);g.lineCap='round';g.strokeStyle=mix(c,'#ffffff',.25);g.lineWidth=6+e*22;g.beginPath();g.arc(0,25,104+e*8,ang+.4,ang+1.2+e*2.6);g.stroke();
-   g.strokeStyle='rgba(180,110,40,.4)';g.lineWidth=5;for(let i=0;i<3;i++){g.beginPath();g.arc(0,25,30+i*24,ang-1.2-e*1.6,ang-.2);g.stroke()}
+   if(F)for(let i=0;i<22;i++){const q=i*2.4+ang*(.55+.25*(i%3)),d=Math.sqrt((i+.6)/22)*92,x=Math.cos(q)*d,y=25+Math.sin(q)*d;disc(g,x,y+2,13.5,F.d);disc(g,x,y,12.5,mix(F.c,F.l,.25));ell(g,x-4,y-4,4,3,F.l)}
+   else{g.strokeStyle='rgba(180,110,40,.4)';g.lineWidth=5;for(let i=0;i<3;i++){g.beginPath();g.arc(0,25,30+i*24,ang-1.2-e*1.6,ang-.2);g.stroke()}}
    const x=Math.cos(ang)*70,y=25+Math.sin(ang)*70;g.strokeStyle='#8b5327';g.lineWidth=17;g.beginPath();g.moveTo(x,y);g.lineTo(x+62,y-78);g.stroke();g.strokeStyle='#b8773d';g.lineWidth=9;g.stroke();ell(g,x,y,20,15,'#a3652f');g.restore();
-   drops.forEach(d=>disc(g,d.x,d.y,d.r,'#f3cf86'));
+   drops.forEach(d=>disc(g,d.x,d.y,d.r,F?F.c:'#f3cf86'));
    g.lineCap='butt';g.lineWidth=13;const arc=(p,q,c)=>{g.strokeStyle=c;g.beginPath();g.arc(0,25,146,Math.PI+p*Math.PI,Math.PI+q*Math.PI);g.stroke()};arc(.12,.58,'#6fbf73');arc(.58,.7,'#ffd766');arc(.7,.88,'#e0344f');
-   const na=Math.PI*(1+clamp(.12+sp/SPLASH*.58,.12,.88));g.strokeStyle='#0e1f45';g.lineWidth=7;g.beginPath();g.moveTo(Math.cos(na)*130,25+Math.sin(na)*130);g.lineTo(Math.cos(na)*160,25+Math.sin(na)*160);g.stroke();bar(g,k,157,GOLD,'Mixed')}}}
+   const na=Math.PI*(1+clamp(.12+sp/SPLASH*.58,.12,.88));g.strokeStyle='#0e1f45';g.lineWidth=7;g.beginPath();g.moveTo(Math.cos(na)*130,25+Math.sin(na)*130);g.lineTo(Math.cos(na)*160,25+Math.sin(na)*160);g.stroke();bar(g,k,157,F?mix(F.c,F.l,.8):GOLD,'Mixed')}}}
 /* a splash costs the kitchen points; on a phone the big screen does the sums */
 let spills=0;
 function messy(){spills++;splat();feel('slip');sad();if(mode==='pad')tell();else spill(0)}
@@ -556,7 +580,7 @@ function ovenG(j){const t=j.t,TY=126;let inn=false,x=0,y=TY,held=false,p=0,dr=0,
  const h1=rnd(0,TAU),h2=rnd(0,TAU),w1=rnd(1.7,2.5),w2=rnd(3.2,4.4);let clock=0,heat=0;
  /* any time after the first moments: early is gooey, late is overbaked, the middle of the green is best */
  const take=()=>{if(p<.16){early=1.2;pop('It just went in!');return}const raw=p<A,over=p>Z,q=raw?.3+.42*(p/A)**2:over?.78-.45*(p-Z)/Math.max(.02,1-Z):1-.3*Math.max(0,Math.abs(p-(A+Z)/2)/((Z-A)/2)-.5);
-  t.bk=raw?-clamp((A-p)/.25+.25,.3,1):over?clamp((p-Z)/.14+.3,.35,1):0;cue('door');send(j,clamp(q,.2,1),1,g=>tierArt(g,170,74,t,true));if(raw)pop('Too gooey!');else if(over)pop('Overbaked!')};
+  t.bk=raw?-clamp((A-p)/.25+.25,.3,1):over?clamp((p-Z)/.14+.3,.35,1):0;cue('door');send(j,clamp(q,.2,1),isPie()?-1:1,g=>isPie()?(g.save(),g.translate(0,34),pieArt(g,190,t,2,pieC({...t,base:'baked'})),g.restore()):tierArt(g,170,74,t,true));if(raw)pop('Too gooey!');else if(over)pop('Overbaked!')};
  return{get msg(){return!inn?(held&&y<48?'Now let go':'Slide the pan up into the oven'):p<A?'Watch the arrow':p<=Z?'Now! Take it out':'Hurry! It\'s burning'},
   get sub(){return!inn?(held?'Let go when it\'s inside':'Put your finger on the pan and push it up'):p<A?'Tap when it reaches green. It speeds up there!':'Tap the oven, or slide the cake down'},
   demo:k=>!inn?[0,TY-10-95*k]:p>=A?[0,k<.5?26:18]:null,
@@ -566,11 +590,11 @@ function ovenG(j){const t=j.t,TY=126;let inn=false,x=0,y=TY,held=false,p=0,dr=0,
   up(dt){if(!inn){if(!held){x=lerp(x,0,1-Math.exp(-dt*12));y=lerp(y,TY,1-Math.exp(-dt*12))}return}shut=Math.min(1,shut+dt*5);early=Math.max(0,early-dt);/* steady while it bakes, then faster from the moment it is perfect (see HARD) */clock+=dt;heat=(Math.sin(clock*w1+h1)*.65+Math.sin(clock*w2+h2)*.35)*(hard().heat||0);p+=dt*spd*(p<A?1+heat:hard().oven);if(p>=A&&!ding){ding=true;still=1;cue('ding')}if(p>=1){cue('burn');pop('FIRE!');if(mode==='pad'){K.fire(0);doneId=j.id;S.jobs[j.r]=null;rep={id:j.id,burn:1};G=ablaze();tell()}else ignite(t)}},
   draw(g,tm){box(g,-150,-125,300,210,22,'#0d6470');box(g,-150,-125,300,42,22,'#0a4d57');g.fillStyle='#0a4d57';g.fillRect(-150,-100,300,17);for(let i=0;i<4;i++)disc(g,-105+i*32,-104,8,'#ffd766');box(g,62,-114,66,20,6,'#0e1f45');text(g,inn?Math.round(120+p*110+heat*50)+'°':'180°',95,-103,14,'#ffd766');
    box(g,-124,-74,248,144,12,'#2b0d12');g.save();g.beginPath();g.roundRect(-124,-74,248,144,12);g.clip();ell(g,0,84,170,64,`rgba(255,120,40,${.5+.1*Math.sin(tm*7)+heat*1.2})`);for(let i=0;i<3;i++){g.fillStyle='rgba(190,198,204,.5)';g.fillRect(-124,44+i*4-(i?0:0),248,1.5)}
-   if(inn){const h=16+p*52,c=p<A?mix('#fbe6b0','#e7b36a',p/A):p<Z?'#e0a254':mix('#e0a254','#3a1c10',(p-Z)/(1-Z));g.translate(0,16);if(p>.1){g.fillStyle=c;g.beginPath();g.ellipse(0,-14-h*.45,68,Math.max(4,h*.32),0,Math.PI,TAU);g.lineTo(68,-10);g.lineTo(-68,-10);g.fill()}pan(g,p>.1?0:1);if(p>.1){g.fillStyle=c;g.fillRect(-68,-22,136,12)}
+   if(inn){const h=16+p*52,c=p<A?mix('#fbe6b0','#e7b36a',p/A):p<Z?'#e0a254':mix('#e0a254','#3a1c10',(p-Z)/(1-Z));g.translate(0,16);if(isPie()){g.save();g.translate(0,34);pieArt(g,158,t,2,p<A?mix(RAWD,'#dd9a45',(p/A)**1.6):p<Z?'#dd9a45':mix('#dd9a45','#2f1a10',(p-Z)/(1-Z)));g.restore()}else{if(p>.1){g.fillStyle=c;g.beginPath();g.ellipse(0,-14-h*.45,68,Math.max(4,h*.32),0,Math.PI,TAU);g.lineTo(68,-10);g.lineTo(-68,-10);g.fill()}pan(g,p>.1?0:1);if(p>.1){g.fillStyle=c;g.fillRect(-68,-22,136,12)}}
      if(p>Z)for(let i=0;i<4;i++)disc(g,-45+i*30,-60-((tm*50+i*17)%50),10,'rgba(60,50,50,.5)')}g.restore();
    if(inn){const o=Math.min(1,dr/60)+(1-shut);g.fillStyle=`rgba(160,220,235,${.16*(1-Math.min(1,o))})`;g.beginPath();g.roundRect(-124,-74+Math.min(1,o)*144,248,144*(1-Math.min(1,o))+1,12);g.fill();box(g,-76,76+dr,152,15,7,'#ffd766');const GX=-136,GW=272,gy=122,xx=v=>GX+GW*v,ok=p>=A&&p<=Z;box(g,GX-5,gy-5,GW+10,50,14,'#0e1f45');g.save();g.beginPath();g.roundRect(GX,gy,GW,40,10);g.clip();g.fillStyle='#f3d99a';g.fillRect(GX,gy,GW,40);g.fillStyle=ok?'#38c268':'#2f9e57';g.fillRect(xx(A),gy,GW*(Z-A),40);g.fillStyle='#b3402a';g.fillRect(xx(Z),gy,GW,40);g.restore();text(g,'GOOEY',xx(A/2),gy+21,21,'#7a5a1c');text(g,'PERFECT',xx((A+Z)/2),gy+21,17,'#fff');text(g,'BURNT',xx((1+Z)/2),gy+21,13,'#fff');
     const px=xx(clamp(p,0,1)),bob=ok?Math.sin(tm*14)*3:0;g.fillStyle='#fff';g.strokeStyle='#0e1f45';g.lineWidth=5;g.lineJoin='round';g.beginPath();g.moveTo(px,gy+6+bob);g.lineTo(px-17,gy-22+bob);g.lineTo(px+17,gy-22+bob);g.closePath();g.stroke();g.fill()}
-   else{box(g,-134,76,268,16,6,'#0a4d57');if(!held&&y>TY-3){g.strokeStyle='#1f5fc4';g.lineWidth=8;g.lineCap='round';g.globalAlpha=.5+.5*Math.sin(tm*6);for(let i=0;i<2;i++){g.beginPath();g.moveTo(-18,66-i*16);g.lineTo(0,52-i*16);g.lineTo(18,66-i*16);g.stroke()}g.globalAlpha=1}g.save();g.translate(x,y);if(held)g.scale(1.06,1.06);pan(g,1);g.restore()}}}}
+   else{box(g,-134,76,268,16,6,'#0a4d57');if(!held&&y>TY-3){g.strokeStyle='#1f5fc4';g.lineWidth=8;g.lineCap='round';g.globalAlpha=.5+.5*Math.sin(tm*6);for(let i=0;i<2;i++){g.beginPath();g.moveTo(-18,66-i*16);g.lineTo(0,52-i*16);g.lineTo(18,66-i*16);g.stroke()}g.globalAlpha=1}g.save();g.translate(x,y);if(held)g.scale(1.06,1.06);if(isPie()){g.translate(0,26);pieArt(g,158,t,2,RAWD)}else pan(g,1);g.restore()}}}}
 
 /* one red flash that fades; never a strobe */
 function redFlash(){const e=$('#red');e.style.transition='none';e.style.opacity=.34;void e.offsetWidth;e.style.transition='opacity .65s ease-out';e.style.opacity=0}
@@ -679,7 +703,7 @@ function flame(g,x,y,s,tm,ph=0){if(s<.03)return;g.save();g.translate(x,y);g.rota
 function smoke(g,tm,n=4,w=70){for(let i=0;i<n;i++){const q=(tm*.45+i/n)%1;disc(g,(i-(n-1)/2)*w/n+Math.sin(tm*2+i*2)*8,-26-q*92,9+q*15,`rgba(70,66,72,${.42*(1-q)})`)}}
 /* a cake burnt black, with or without the fire */
 function charred(g,tm,fire){box(g,-54,-22,108,38,9,'#2a1c18');box(g,-54,-26,108,15,7,'#463029');for(let i=0;i<5;i++)ell(g,-40+i*20,-18+(i%2)*13,6,3,i%2?'#171010':'#6a4636');smoke(g,tm,fire?4:3);if(fire)for(const[x,s,p]of[[-40,.8,0],[38,.85,2],[-16,1.15,4],[16,1.05,1],[0,.8,5]])flame(g,x,-4+(s<.9?8:0),s,tm,p)}
-function junkArt(g,k,s,tm=0){if(k>=4){g.save();g.scale(s,s);ell(g,0,22,62,11,'rgba(40,25,15,.3)');charred(g,tm,k===4);g.restore();return}g.save();g.scale(s,s);ell(g,0,26,60,12,'rgba(60,45,20,.25)');if(k===0){pan(g,1,'#a9a878');for(let i=0;i<4;i++)disc(g,-38+i*25,-12+(i%2)*4,4,'#7f8352')}else if(k===1){tierArt(g,112,52,{bk:.75},true);for(let i=0;i<5;i++)disc(g,-40+i*20,-18+(i%3)*14,5,'#8fa06a')}else{const c=mix(IVORY,DRYC,.95);if(k===2){box(g,-44,-36,88,76,8,mix(c,'#5a4326',.35));box(g,-44,-42,88,76,8,c);cracks(g,0,-4,44,38,1)}else finPiece(g,outline('fin0'),0,-6,42,c,1);for(const[x,y,r]of[[-52,30,5],[-40,38,3.5],[48,34,5.5],[57,24,3],[16,41,4]])disc(g,x,y,r,mix(c,'#5a4326',.2))}
+function junkArt(g,k,s,tm=0){if(k>=4){g.save();g.scale(s,s);ell(g,0,22,62,11,'rgba(40,25,15,.3)');charred(g,tm,k===4);g.restore();return}g.save();g.scale(s,s);ell(g,0,26,60,12,'rgba(60,45,20,.25)');if(k===0){pan(g,1,'#a9a878');for(let i=0;i<4;i++)disc(g,-38+i*25,-12+(i%2)*4,4,'#7f8352')}else if(k===1){if(isPie()){g.save();g.translate(0,24);pieArt(g,124,{i:0,crook:[.8,0,0,-.9,0,0,.7,0,0,-.6],x:.7},2,'#a8965f');g.restore()}else tierArt(g,112,52,{bk:.75},true);for(let i=0;i<5;i++)disc(g,-40+i*20,-18+(i%3)*14,5,'#8fa06a')}else{const c=mix(IVORY,DRYC,.95);if(k===2){box(g,-44,-36,88,76,8,mix(c,'#5a4326',.35));box(g,-44,-42,88,76,8,c);cracks(g,0,-4,44,38,1)}else if(isPie())strips(g,0,-6,38,{hue:IVORY,fresh:.02});else finPiece(g,outline('fin0'),0,-6,42,c,1);for(const[x,y,r]of[[-52,30,5],[-40,38,3.5],[48,34,5.5],[57,24,3],[16,41,4]])disc(g,x,y,r,mix(c,'#5a4326',.2))}
  /* only batter and cake smell; fondant just dries */if(k<2){g.strokeStyle='rgba(110,130,60,.75)';g.lineWidth=4;g.lineCap='round';for(let i=0;i<3;i++){const x=-30+i*30;g.beginPath();for(let y=0;y<=5;y++)g.lineTo(x+Math.sin(y*1.4+tm*5+i)*5,-50-y*7);g.stroke()}}g.restore()}
 function binArt(g,s,open){g.save();g.scale(s,s);ell(g,0,62,46,9,'rgba(14,31,69,.25)');const q=g.createLinearGradient(-44,0,44,0);q.addColorStop(0,'#5f6f86');q.addColorStop(.35,'#a9b8cc');q.addColorStop(1,'#4d5b70');g.fillStyle=q;g.beginPath();g.moveTo(-44,-36);g.lineTo(44,-36);g.lineTo(35,60);g.lineTo(-35,60);g.closePath();g.fill();g.strokeStyle='rgba(14,31,69,.35)';g.lineWidth=4;for(const x of[-20,0,20]){g.beginPath();g.moveTo(x,-24);g.lineTo(x*.82,50);g.stroke()}ell(g,0,-36,46,9,'#2c3648');g.save();g.translate(-46,-40);g.rotate(-open*1.1);box(g,-4,-10,100,13,6,'#8fa0b8');box(g,36,-18,20,10,4,'#5f6f86');g.restore();g.restore()}
 const ovenBox=g=>{box(g,-150,-138,300,206,22,'#0d6470');box(g,-150,-138,300,42,22,'#0a4d57');g.fillStyle='#0a4d57';g.fillRect(-150,-113,300,17);for(let i=0;i<4;i++)disc(g,-105+i*32,-117,8,'#ffd766');box(g,-128,-88,256,142,12,'#2b0d12')};
@@ -695,24 +719,122 @@ function fireG(j){const t=j.t,F=[[-78,36,1],[-40,30,1.35],[0,34,1.5],[40,30,1.35
    for(const f of foam)disc(g,f.x,f.y+(1-f.t)*16,f.r*(1.2-.3*f.t),`rgba(255,255,255,${.85*clamp(f.t*1.6,0,1)})`);
    /* red extinguisher with its hose reaching for the finger */const tx=on?clamp(ptr.x,-150,150):60,ty=on?clamp(ptr.y+58,40,118):84,a=on?Math.atan2(ptr.y-ty,ptr.x-tx):-2.3;g.strokeStyle='#19110c';g.lineCap='round';g.lineWidth=13;g.beginPath();g.moveTo(112,88);g.quadraticCurveTo(70,150,tx,ty);g.stroke();g.strokeStyle='#4a5263';g.lineWidth=6;g.stroke();g.save();g.translate(tx,ty);g.rotate(a);g.fillStyle='#19110c';g.beginPath();g.moveTo(-10,-9);g.lineTo(22,-16);g.lineTo(22,16);g.lineTo(-10,9);g.closePath();g.fill();g.restore();
    box(g,90,90,52,86,17,'#19110c');box(g,94,94,44,78,14,'#e0322a');box(g,100,100,8,60,4,'#ff7a6b');box(g,96,122,40,22,3,'#fff6e6');text(g,'FOAM',116,134,12,'#a92a20');box(g,103,78,26,16,5,'#19110c');box(g,98,70,38,9,4,'#4a5263')}}}
-function trashG(j){if(j.t.jk===4)return fireG(j);const t=j.t,k=t.jk??[0,1,3,2,2,0][me];let x=0,y=100,held=false,gone=0;const BY=-52,WHY=[['The batter went bad','It waited too long.'],['The cake went stale','It waited too long.'],['The fondant dried out!','It is too hard to use.'],['The fondant dried out!','It is too hard to use.']][k];
+function trashG(j){if(j.t.jk===4)return fireG(j);const t=j.t,k=t.jk??[0,1,3,2,2,0][me];let x=0,y=100,held=false,gone=0;const BY=-52,WHY=[['The batter went bad','It waited too long.'],[isPie()?'The pie went soggy':'The cake went stale','It waited too long.'],['The fondant dried out!','It is too hard to use.'],['The fondant dried out!','It is too hard to use.']][k];
  return{get msg(){return WHY?WHY[0]:'Burnt to a crisp!'},get sub(){return held&&y<20?'Let go to drop it in':(WHY?WHY[1]+' ':'')+'Drag it into the trash'},demo:q=>[0,92-130*q],
   press(){if(!ptr.cont)held=true},move(){if(held){x=clamp(ptr.x,-150,150);y=clamp(ptr.y-10,-90,120)}},
   drop(){if(!held)return;held=false;if(y<20&&Math.abs(x)<95||Math.hypot(ptr.x,ptr.y-BY)<70){gone=.001;K.trash(0);feel('good');pop('All clean!');finish(j,1);G.end=.6}},
   up(dt){if(!held){x=lerp(x,0,1-Math.exp(-dt*10));y=lerp(y,100,1-Math.exp(-dt*10))}},
   draw(g,tm){const near=held&&y<20;g.save();g.translate(0,BY);binArt(g,1.15,gone?0:near?1:.55+.12*Math.sin(tm*5));g.restore();if(!gone){g.save();g.translate(x,y);junkArt(g,k,near?.8:1,tm);g.restore()}}}}
 const GAMES=[mixG,stackG,glueG,cutG,kneadG,ovenG];
+/* ================= LATTICE PIE =================
+   A second dessert on the same six stations and the same phone messages. An order is four pies, one of each fruit.
+   filling mixed (base: batter) > poured into the crust (stacked) > lattice woven on (fond: done) > baked last (baked). */
+const FRUIT=[{n:'Cherry',c:'#c2263a',d:'#8a1226',l:'#f0697a'},{n:'Blueberry',c:'#4457b0',d:'#26326f',l:'#8fa0ec'},{n:'Apple',c:'#dfae4a',d:'#b27a22',l:'#f8e09a'},{n:'Peach',c:'#f08a3c',d:'#c25a24',l:'#ffc48c'}];
+const isPie=()=>dish==='pie',fruit=t=>FRUIT[t.i%4],RAWD='#f4dcae';
+const pieC=t=>{const b=t.bk||0;return t.base!=='baked'&&!t.show?RAWD:b<0?mix('#dd9a45','#f2d9a4',-b):mix('#dd9a45','#6d3d1a',b)};
+/* fruit in syrup, inside an ellipse */
+function fruitTop(g,f,a,b,k=0){ell(g,0,0,a,b,f.d);ell(g,0,-b*.06,a*.95,b*.93,f.c);g.save();g.beginPath();g.ellipse(0,0,a*.96,b*.95,0,0,TAU);g.clip();for(let i=0;i<19;i++){const q=i*2.4+k,r=Math.sqrt((i+.5)/19)*.9,x=Math.cos(q)*r*a,y=Math.sin(q)*r*b,s=a*.15;ell(g,x,y+s*.12,s,s*Math.max(.5,b/a),f.d);ell(g,x,y,s*.88,s*.88*Math.max(.5,b/a),mix(f.c,f.l,.25));ell(g,x-s*.3,y-s*.25*Math.max(.5,b/a),s*.24,s*.2*Math.max(.5,b/a),f.l)}g.restore()}
+/* the lattice: strips over and under, drawn in a round of radius 1 and squashed to a by b. off: how far each strip has wandered */
+function lattice(g,a,b,c,off,R=.5){const U=[-.62,-.21,.21,.62],W=.105,cs=Math.cos(R),sn=Math.sin(R),P=(u,v)=>[(u*cs-v*sn)*a,(u*sn+v*cs)*b],dk=mix(c,'#5a2e10',.45),lt=mix(c,'#ffffff',.35),lw=Math.max(.8,a*.022);
+ const bit=(vert,i,p,q)=>{const m=U[i]+(off&&!vert?(off[i*3]||0)*.05:0),tl=off&&!vert?(off[i*3]||0)*.16:0,A=s=>{const e=m+tl*s;return vert?[P(e-W,s),P(e+W,s)]:[P(s,e-W),P(s,e+W)]},[x,y]=A(p),[z,w]=A(q);g.beginPath();g.moveTo(...x);g.lineTo(...y);g.lineTo(...w);g.lineTo(...z);g.closePath();g.fillStyle=c;g.fill();g.lineWidth=lw;g.strokeStyle=dk;g.beginPath();g.moveTo(...x);g.lineTo(...z);g.moveTo(...y);g.lineTo(...w);g.stroke();if(a>30){g.strokeStyle=lt;g.lineWidth=lw*.8;g.beginPath();const n=A(p),o=A(q);g.moveTo(lerp(n[0][0],n[1][0],.35),lerp(n[0][1],n[1][1],.35));g.lineTo(lerp(o[0][0],o[1][0],.35),lerp(o[0][1],o[1][1],.35));g.stroke()}};
+ g.save();g.beginPath();g.ellipse(0,0,a,b,0,0,TAU);g.clip();g.lineCap='butt';for(let i=0;i<4;i++)bit(true,i,-1,1);for(let i=0;i<4;i++)bit(false,i,-1,1);for(let i=0;i<4;i++)for(let j=0;j<4;j++)if((i+j)%2)bit(true,i,U[j]-.2,U[j]+.2);g.restore()}
+/* a whole pie, w wide, sitting on y=0. stage: 0 empty crust, 1 filled, 2 with its lattice */
+function pieArt(g,w,t,stage=2,c=pieC(t)){const f=fruit(t),a=w/2,b=w*.19,H=w*.2,dk=mix(c,'#5a2e10',.4),q=g.createLinearGradient(-a,0,a,0);q.addColorStop(0,'#1d7683');q.addColorStop(.3,'#55bccb');q.addColorStop(1,'#17616d');
+ ell(g,0,w*.03,a*.86,w*.09,'rgba(30,20,10,.22)');g.save();g.translate(0,-H);g.fillStyle=q;g.beginPath();g.moveTo(-a*.98,0);g.lineTo(-a*.76,H*.86);g.ellipse(0,H*.86,a*.76,b*.62,0,Math.PI,0,true);g.lineTo(a*.98,0);g.closePath();g.fill();
+ /* crimped rim */ell(g,0,w*.012,a*1.02,b*1.08,dk);ell(g,0,0,a,b,c);for(let i=0;i<22;i++){const p=i/22*TAU;ell(g,Math.cos(p)*a*.94,Math.sin(p)*b*.93,a*.085,b*.15,mix(c,'#ffffff',i%2?.28:.08))}
+ ell(g,0,w*.008,a*.85,b*.83,dk);if(stage>0){g.save();g.translate(0,w*.012);fruitTop(g,f,a*.82,b*.79,t.i);g.restore()}else ell(g,0,w*.02,a*.8,b*.72,mix(c,'#8a5a26',.22));
+ if(stage>1){g.save();g.translate(0,-w*.004);lattice(g,a*.88,b*.87,c,t.crook);g.restore()}
+ /* filling that ran over the edge */const o=clamp(t.x||0,0,1);if(o>.08&&stage>0)for(const[x,l]of[[-.52,.7],[-.18,1],[.22,.8],[.6,.55]]){const y0=Math.sqrt(1-x*x)*b*.9,L=H*l*o*.95;g.strokeStyle=f.c;g.lineCap='round';g.lineWidth=w*.055;g.beginPath();g.moveTo(x*a*.94,y0);g.lineTo(x*a*.88,y0+L);g.stroke();disc(g,x*a*.88,y0+L,w*.036,f.c)}
+ g.restore()}
+/* how far along a pie is, for the stand in the kitchen */
+const pieStage=t=>t.fond==='done'?2:['stacked','baking','baked'].includes(t.base)?1:t.base==='stacking'?0:-1;
+const SPOT=[[-30,0],[30,0],[-30,-44],[30,-44]];
+function pieStand(g,ts,want,pop){for(const y of[0,-44]){box(g,-61,y,122,5,2.5,'#7a4a26');box(g,-61,y-1.5,122,3.5,1.7,'#b98048')}for(const x of[-60,56])box(g,x,-68,4,70,2,'#8a5630');
+ ts.forEach((t,i)=>{const k=pop?pop(i):1;if(!t||k<=0)return;const s=want?2:pieStage(t);g.save();g.translate(SPOT[i][0],SPOT[i][1]-2);g.scale(k,k);if(s<0){g.globalAlpha=.35;g.setLineDash([3,3]);g.strokeStyle='#fff';g.lineWidth=1.6;g.beginPath();g.ellipse(0,-10,25,9,0,0,TAU);g.stroke();g.setLineDash([])}else pieArt(g,52,want?{i:t.i,show:1}:t,s);g.restore()})}
+/* strips of dough, seen flat */
+function strips(g,x,y,s,t,gap=0){const c=hardC(t),dk=mix(c,'#7a4a1c',.4);for(let i=0;i<6;i++){const X=x+(i-2.5)*s*(.33+gap*.07);g.save();g.translate(X,y);g.rotate(gap*(i%2?.03:-.025));box(g,-s*.14,-s*.95+s*.04,s*.28,s*1.95,s*.05,dk);box(g,-s*.14,-s*.95,s*.28,s*1.9,s*.05,c);box(g,-s*.08,-s*.88,s*.05,s*1.76,s*.02,mix(c,'#ffffff',.4));g.restore()}}
+function pieceArt(g,t,x,y,s){isPie()?strips(g,x,y,s*.95,t):finPiece(g,t.pts,x,y,s,hardC(t),dryOf(t))}
+function fruitBowl(g,t){const f=fruit(t);ell(g,0,32,58,10,'rgba(30,20,10,.2)');const q=g.createLinearGradient(-75,0,75,0);q.addColorStop(0,'#2f8fb8');q.addColorStop(.35,'#8fd0e6');q.addColorStop(1,'#226f90');g.fillStyle=q;g.beginPath();g.moveTo(-76,-14);g.quadraticCurveTo(-64,34,-30,34);g.lineTo(30,34);g.quadraticCurveTo(64,34,76,-14);g.closePath();g.fill();ell(g,0,-14,78,19,'#dff1f5');g.save();g.translate(0,-14);fruitTop(g,f,68,15,t.i);g.restore()}
+
+/* FILL: hold to pour, move to spread it, and stop before it comes over the edge */
+function fillG(j){const t=j.t,f=fruit(t),N=24,X=i=>-114+i*(228/(N-1)),Y=v=>122-v*92,H=Array(N).fill(0),LO=.76,HI=.97,rate=.32*Math.sqrt(16.5/hard().splash),sway=hard().sway||0;let air=[],bx=0,by=-88,tilt=0,over=0,acc=0,told=0,tm=0,face=1,ran=0;
+ const low=()=>Math.min(...H),top=()=>Math.max(...H),end=()=>{const m=H.reduce((a,v)=>a+v,0)/N,sd=Math.sqrt(H.reduce((a,v)=>a+(v-m)**2,0)/N);t.x=clamp(over*5,0,1);win(j,clamp(1.02-over*4-Math.max(0,sd-.06)*1.6,.2,1))};
+ return{get low(){return low()},LO,get msg(){return low()>=LO?(ptr.d?'Stop! Let go now':'Lovely!'):over>.02&&told>0?'It ran over the edge!':ptr.d&&top()>.88?'Too high there! Move along':'Hold to pour the fruit'},get sub(){return low()>=LO?'It is full':'Slide side to side to fill it evenly, up to the green line'},demo:k=>[Math.sin(k*TAU)*86,-40],
+  press(){bx=clamp(ptr.x,-104,104)},
+  up(dt){tm+=dt;told=Math.max(0,told-dt);if(ptr.d){const nx=clamp(ptr.x+Math.sin(tm*5.3)*sway*13,-104,104);if(Math.abs(nx-bx)>.6)face=Math.sign(nx-bx);bx=lerp(bx,nx,1-Math.exp(-dt*16))}tilt=lerp(tilt,ptr.d?1:0,1-Math.exp(-dt*11));
+   if(ptr.d&&tilt>.55){acc+=dt;ran+=dt;while(acc>.02){acc-=.02;air.push({x:bx+rnd(-9,9),y:by+34,v:120,r:rnd(6,11),a:rate*.02*N})}if(Math.random()<dt*9)beep(rnd(170,260),.06,'sine',.07,120)}
+   air=air.filter(d=>{d.v+=900*dt;d.y+=d.v*dt;const i=clamp(Math.round((d.x+114)/(228/(N-1))),0,N-1);if(d.y<Y(H[i])-4)return true;let w=0;const G2=H.map((_,k)=>{const e=Math.exp(-((k-i)**2)/9);w+=e;return e});H.forEach((v,k)=>H[k]=v+d.a*G2[k]/w);return false});
+   /* it settles slowly, and anything above the rim runs off */
+   const D=Math.min(.9,dt*22);for(let q=0;q<3;q++){const o=H.slice();for(let i=0;i<N;i++)H[i]+=D*((o[Math.max(0,i-1)]+o[Math.min(N-1,i+1)])/2-o[i])}
+   for(let i=0;i<N;i++)if(H[i]>1.06){over+=(H[i]-1.06)/N;H[i]=1.06;if(!(told>0)){told=1.3;cue('slip');redFlash()}}
+   if(low()>=LO&&!ptr.d&&!air.length)end()},
+  draw(g){ell(g,0,140,150,16,'rgba(18,48,107,.16)');/* a glass dish, cut open so you can see inside */
+   const shape=(k,d)=>{g.beginPath();g.moveTo(-132-k,24-d);g.lineTo(-112-k*.7,128+k*.5);g.quadraticCurveTo(-108,136+k,-96,136+k);g.lineTo(96,136+k);g.quadraticCurveTo(108,136+k,112+k*.7,128+k*.5);g.lineTo(132+k,24-d)};
+   shape(15,0);g.closePath();g.fillStyle='#8ed0dc';g.fill();shape(9,3);g.closePath();g.fillStyle=mix(RAWD,'#8a5a26',.25);g.fill();shape(5,4);g.closePath();g.fillStyle=RAWD;g.fill();g.save();shape(-4,40);g.closePath();g.clip();g.fillStyle='#fff8ea';g.fillRect(-150,-20,300,180);
+   g.fillStyle=f.d;g.beginPath();g.moveTo(-150,150);for(let i=0;i<N;i++)g.lineTo(i===0?-150:i===N-1?150:X(i),Y(H[i])-3);g.lineTo(150,150);g.fill();g.fillStyle=f.c;g.beginPath();g.moveTo(-150,150);for(let i=0;i<N;i++)g.lineTo(i===0?-150:i===N-1?150:X(i),Y(H[i])+3);g.lineTo(150,150);g.fill();
+   for(let r=0;r<5;r++)for(let i=0;i<11;i++){const x=-112+i*22.4+(r%2)*11,y=124-r*20,h=H[clamp(Math.round((x+114)/(228/(N-1))),0,N-1)];if(y-8<Y(h))continue;disc(g,x,y,10.5,f.d);disc(g,x,y-1,9,mix(f.c,f.l,.22));ell(g,x-3,y-4,3,2.2,f.l)}g.restore();
+   /* green band: fill to here */g.fillStyle='rgba(47,158,87,.24)';g.fillRect(-134,Y(HI),268,Y(LO)-Y(HI));g.setLineDash([9,7]);g.lineWidth=4;g.strokeStyle='#2f9e57';g.beginPath();g.moveTo(-134,Y(LO));g.lineTo(134,Y(LO));g.stroke();g.setLineDash([]);
+   for(const s of[-1,1]){g.save();g.translate(s*139,21);for(let i=0;i<3;i++)disc(g,s*(i*7-7),(i%2)*2-2,7.5,mix(RAWD,'#c98f45',.18+.1*i));g.restore()}
+   const o=clamp(over*5,0,1);if(o>.05)for(const[s,x,l]of[[-1,150,70],[1,151,95],[-1,141,42],[1,142,54]]){g.strokeStyle=f.c;g.lineCap='round';g.lineWidth=13;g.beginPath();g.moveTo(s*x,22);g.lineTo(s*(x-8),22+l*o);g.stroke()}
+   air.forEach(d=>{disc(g,d.x,d.y,d.r,f.d);disc(g,d.x-1,d.y-1,d.r*.8,mix(f.c,f.l,.25))});
+   /* the bowl of fruit, tipping toward the side it is moving from */
+   g.save();g.translate(bx+face*34*tilt,by-14*tilt);g.rotate(-face*tilt*1.02);g.scale(.72,.72);fruitBowl(g,t);g.restore();if(!ptr.d&&tilt<.3){g.strokeStyle='#ffd766';g.lineWidth=5;g.globalAlpha=.55+.45*Math.sin(tm*6);g.beginPath();g.ellipse(bx,by,70,40,0,0,TAU);g.stroke();g.globalAlpha=1}
+   bar(g,clamp(low()/LO,0,1),160,mix(f.c,f.l,.8),'Filled')}}}
+
+/* CUT: one swipe along each blue line with the pastry wheel */
+function stripG(j){const t=j.t,L=[-78,-39,0,39,78],T0=-108,T1=118,M=14,CS=(T1-T0)/M,cut=L.map(()=>Array(M).fill(null)),dev=[];let on=-1,kx=0,ky=0,ang=0,stray=0,lost=0,lx=0,ly=0;const full=i=>cut[i].every(v=>v!==null),nextL=()=>L.findIndex((_,i)=>!full(i));
+ function mark(x,y){const d=x-L[on];if(Math.abs(d)>27){on=-1;stray++;lost=1.4;cue('buzz');return false}const k=Math.floor((y-T0)/CS);if(k>=0&&k<M&&cut[on][k]===null){cut[on][k]=d;dev.push(Math.abs(d));if(Math.random()<.4)beep(rnd(700,900),.03,'square',.02);if(full(on)){beep(520+L.filter((_,i)=>full(i)).length*90,.1,'triangle',.13);feel('good');on=-1;if(nextL()<0){fin();return false}return false}}return true}
+ function fin(){const e=dev.reduce((a,v)=>a+v,0)/dev.length,t0=performance.now();send(j,clamp(1.03-Math.max(0,e-3)/20-stray*.06,.2,1),2,g=>{const k=clamp((performance.now()-t0-100)/420,0,1);strips(g,0,0,104,t,k*k*(3-2*k))})}
+ return{get msg(){return lost>0?'Stay on the line!':on>=0?'Keep going!':nextL()===0&&!dev.length?'Swipe down each blue line':`${L.filter((_,i)=>!full(i)).length} more to cut`},get sub(){return t.fresh<.42?'It is getting hard, so the wheel drags':'Straight strips make a neat pie'},
+  demo:k=>{const i=Math.max(0,nextL());return[L[i],lerp(T0-6,T1+6,k)]},
+  press(){if(ptr.cont)return;let b=-1,d=24;L.forEach((x,i)=>{if(!full(i)&&Math.abs(ptr.x-x)<d){d=Math.abs(ptr.x-x);b=i}});on=b;kx=lx=ptr.x;ky=ly=ptr.y;if(b>=0&&ky>T0-30&&ky<T1+30)mark(kx,ky)},
+  move(){if(on<0){/* already past the end: slide over to the next line without lifting */kx=ptr.x;ky=ptr.y;return}const s=t.fresh<.42?.5:1,nx=lerp(kx,ptr.x,s),ny=lerp(ky,ptr.y,s),l=Math.hypot(nx-kx,ny-ky),n=Math.max(1,Math.ceil(l/4));if(l<1)return;ang+=l/22*Math.sign(ny-ky||1);for(let i=1;i<=n;i++)if(!mark(lerp(kx,nx,i/n),lerp(ky,ny,i/n)))break;kx=nx;ky=ny},
+  drop(){on=-1},up(dt){lost=Math.max(0,lost-dt)},
+  draw(g,tm){box(g,-179,-138,358,306,20,'#0d6470');g.strokeStyle='rgba(255,255,255,.14)';g.lineWidth=2;for(let i=1;i<8;i++){g.beginPath();g.moveTo(-168+i*42,-138);g.lineTo(-168+i*42,168);g.stroke()}for(let i=1;i<7;i++){g.beginPath();g.moveTo(-168,-138+i*43);g.lineTo(168,-138+i*43);g.stroke()}
+   box(g,-122,-106,244,232,22,mix(hardC(t),'#7a5a2c',.38));box(g,-122,-112,244,232,22,hardC(t));cracks(g,0,4,118,112,dryOf(t));const nx=nextL();
+   L.forEach((x,i)=>{g.lineCap='round';if(!full(i)){g.setLineDash([9,9]);g.lineWidth=i===nx?6:4;g.globalAlpha=i===nx?1:.6;g.strokeStyle='#1f5fc4';g.beginPath();g.moveTo(x,T0);g.lineTo(x,T1);g.stroke();g.setLineDash([]);g.globalAlpha=1;if(i===nx&&on<0){const y=T0-16+Math.sin(tm*7)*4;g.fillStyle='#ffd766';g.strokeStyle='#0e1f45';g.lineWidth=4;g.lineJoin='round';g.beginPath();g.moveTo(x,y+14);g.lineTo(x-13,y-6);g.lineTo(x+13,y-6);g.closePath();g.stroke();g.fill()}}
+    g.strokeStyle='#5f4320';g.lineWidth=full(i)?7:5;let pen=false;g.beginPath();cut[i].forEach((d,k)=>{if(d===null){pen=false;return}const y=T0+(k+.5)*CS;if(!pen){g.moveTo(x+d,y-CS*.5);pen=true}g.lineTo(x+d,y);g.lineTo(x+d,y+CS*.5)});g.stroke()});
+   const wx=ptr.d&&!(G&&G.end)?kx:L[Math.max(0,nx)]+34,wy=ptr.d&&!(G&&G.end)?ky:T0+8;g.save();g.translate(wx,wy);g.strokeStyle='#0e1f45';g.lineCap='round';g.lineWidth=17;g.beginPath();g.moveTo(8,-14);g.lineTo(40,-74);g.stroke();g.strokeStyle='#d9487d';g.lineWidth=11;g.stroke();g.rotate(ang);disc(g,0,0,23,'#0e1f45');disc(g,0,0,19.5,'#dbe5ea');g.strokeStyle='#93a4ad';g.lineWidth=3;for(let i=0;i<3;i++){g.beginPath();g.moveTo(Math.cos(i*1.05)*15,Math.sin(i*1.05)*15);g.lineTo(-Math.cos(i*1.05)*15,-Math.sin(i*1.05)*15);g.stroke()}disc(g,0,0,5,'#d9487d');g.restore()}}}
+
+/* WEAVE: pull each strip across, over one and under the next */
+function weaveG(j){const t=j.t,f=fruit(t),C=[-62,0,62],RY=[-75,-25,25,75],R=126,A=24,W=26,end=r=>Math.sqrt(R*R-RY[r]*RY[r])+16,isOver=(r,c)=>(r+c)%2===0,bad=[0,0,0,0];let r=0,dir=1,x=-end(0),y=RY[0],held=false,wob=0,said2=0;
+ const nextC=()=>{const L=dir>0?C:[2,1,0].map(i=>C[i]);const i=L.findIndex(c=>(c-x)*dir>0);return i<0?-1:dir>0?i:2-i},goal=()=>{const c=nextC();return c<0?[dir*end(r),RY[r]]:[C[c],RY[r]+(isOver(r,c)?-A:A)]};
+ function row(){beep(420+r*110,.12,'triangle',.14);feel('good');held=false;if(++r>3){const n=bad.reduce((a,v)=>a+v,0);t.crook=Array.from({length:13},(_,i)=>clamp(bad[Math.min(3,i/3|0)]*.55*(i%2?1:-1),-1,1));r=3;win(j,clamp(1-n*.075-(t.fresh<.3?.08:0),.25,1));return}dir*=-1;x=-dir*end(r);y=RY[r]}
+ function to(nx,ny){if((nx-x)*dir<=0){y=clamp(ny,RY[r]-46,RY[r]+46);return}const c=nextC();if(c>=0&&(nx-C[c])*dir>=0){const k=(C[c]-x)/((nx-x)||1),cy=lerp(y,ny,k),up=cy<RY[r];if(up!==isOver(r,c)){bad[r]++;wob=1;said2=1.3;held=false;x=C[c]-dir*17;cue('buzz');redFlash();return}feel('tap');beep(up?620:380,.05,'triangle',.1)}x=nx;y=clamp(ny,RY[r]-46,RY[r]+46);if((x-dir*end(r))*dir>=0)row()}
+ return{get goal(){return goal()},get tip(){return[x,y]},get r(){return r},get msg(){if(this.end>0)return'All woven!';if(said2>0)return'Tangled! Other way';const c=nextC();return !held?(x===-dir*end(r)?(r?'Now the next strip':'Pull the strip across'):'Pick up the strip again'):c<0?'All the way out!':isOver(r,c)?'Over!':'Under!'},get sub(){return t.fresh<.42?'It is getting stiff. Hurry!':'Follow the blue wave: over one, under the next'},
+  demo:k=>{const X=lerp(-dir*end(r),dir*end(r),k),c=C.reduce((b,v,i)=>Math.abs(v-X)<Math.abs(C[b]-X)?i:b,0),e=Math.max(0,1-Math.abs(C[c]-X)/31);return[X,RY[r]+(isOver(r,c)?-1:1)*A*e]},
+  press(){if(ptr.cont)return;if(Math.hypot(ptr.x-x,ptr.y-y)<62){held=true;beep(420,.05)}},
+  move(){if(!held)return;const n=Math.max(1,Math.ceil(Math.hypot(ptr.x-x,ptr.y-y)/8)),x0=x,y0=y,q=r;for(let i=1;i<=n&&held&&r===q;i++)to(lerp(x0,ptr.x,i/n),lerp(y0,ptr.y,i/n))},
+  drop(){held=false},up(dt){wob=Math.max(0,wob-dt*2);said2=Math.max(0,said2-dt)},
+  draw(g,tm){const c=hardC(t),dk=mix(c,'#7a4a1c',.45),lt=mix(c,'#ffffff',.4),done=!!(G&&G.end),V=i=>[C[i]-W/2,-Math.sqrt(R*R-C[i]*C[i])-4,W,2*Math.sqrt(R*R-C[i]*C[i])+8];
+   ell(g,5,12,R+22,R+22,'rgba(18,48,107,.18)');disc(g,0,0,R+24,'#2b98a6');disc(g,0,0,R+17,mix(RAWD,'#8a5a26',.3));disc(g,0,-2,R+16,RAWD);for(let i=0;i<30;i++){const a=i/30*TAU;disc(g,Math.cos(a)*(R+9),Math.sin(a)*(R+9)-2,9,mix(RAWD,i%2?'#ffffff':'#c98f45',.22))}fruitTop(g,f,R,R,t.i);
+   const strip=(a,b,yy,s=0)=>{if(b<=a)return;g.save();if(s){g.translate((a+b)/2,yy);g.rotate(s);g.translate(-(a+b)/2,-yy)}g.fillStyle=dk;g.fillRect(a,yy-W/2-1.5,b-a,W+4.5);g.fillStyle=c;g.fillRect(a,yy-W/2,b-a,W);g.fillStyle=lt;g.fillRect(a,yy-W/2+4,b-a,4);g.restore()},post=i=>{const[X,Y,w,h]=V(i);g.fillStyle=dk;g.fillRect(X-1.5,Y,w+4.5,h);g.fillStyle=c;g.fillRect(X,Y,w,h);g.fillStyle=lt;g.fillRect(X+4,Y,4,h)};
+   const span=q=>{const e=end(q)-8;if(q<r||done)return[-e,e];if(q>r)return[0,0];return dir>0?[-e,Math.min(e,x)]:[Math.max(-e,x),e]},sl=q=>bad[q]?.035*(q%2?1:-1)*Math.min(2,bad[q]):0;
+   for(let q=0;q<4;q++)strip(...span(q),RY[q],q<r?sl(q):0);for(let i=0;i<3;i++)post(i);
+   for(let q=0;q<4;q++)for(let i=0;i<3;i++)if(isOver(q,i)){const[a,b]=span(q);strip(Math.max(a,C[i]-W/2-6),Math.min(b,C[i]+W/2+6),RY[q],q<r?sl(q)*.3:0)}
+   if(done)return;
+   /* the wave to follow, and which way the next crossing goes */
+   g.lineCap='round';g.lineJoin='round';const wave=()=>{g.beginPath();for(let k=0;k<=40;k++){const p=this_demo(k/40);if((p[0]-x)*dir>=0||k===40)g.lineTo(...p)}};g.setLineDash([]);g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=9;wave();g.stroke();g.setLineDash([9,9]);g.strokeStyle='#1f5fc4';g.lineWidth=5;wave();g.stroke();g.setLineDash([]);
+   const n=nextC();C.forEach((X,i)=>{if((X-x)*dir<=0)return;const o=isOver(r,i),yy=RY[r]+(o?-A:A),hot=i===n,z=hot?1.12+.1*Math.sin(tm*8):.9;g.save();g.translate(X,yy);g.scale(z,z);box(g,-31,-13,62,26,13,'#fff');box(g,-28,-10.500,56,21,10.500,o?'#2f9e57':'#8a3fa0');text(g,o?'OVER':'UNDER',0,1,15,'#fff');g.restore()});
+   const wy=y+Math.sin(tm*40)*wob*5;g.save();g.translate(x,wy);box(g,-17,-W/2-1,34,W+5,7,dk);box(g,-17,-W/2-1,34,W+1,7,c);if(!held){g.strokeStyle='#ffd766';g.lineWidth=6;g.globalAlpha=.55+.45*Math.sin(tm*6);g.beginPath();g.arc(0,0,29,0,TAU);g.stroke();g.globalAlpha=1}g.restore()}};
+ function this_demo(k){const X=lerp(-dir*end(r),dir*end(r),k),c=C.reduce((b,v,i)=>Math.abs(v-X)<Math.abs(C[b]-X)?i:b,0),e=Math.max(0,1-Math.abs(C[c]-X)/31);return[X,RY[r]+(isOver(r,c)?-1:1)*A*e]}}
+const PIEGAMES=[mixG,fillG,weaveG,stripG,kneadG,ovenG],play=(r,j)=>(isPie()?PIEGAMES:GAMES)[r](j);
+/* finished pies on show at the end */
+function judgePies(ts){const say=[],n=f=>ts.filter(f).length,s=(k,a,b)=>k&&say.push(k===1?a:b);s(n(t=>(t.x||0)>.12),'One pie ran over','Filling ran over');s(n(t=>t.crook&&t.crook.some(c=>Math.abs(c)>.4)),'A tangled lattice','Tangled lattices');s(n(t=>t.q&&t.q[3]<.6),'Wobbly strips','Wobbly strips');s(n(t=>t.bk<0),'A gooey pie','Gooey pies');s(n(t=>t.bk>0),'A burnt crust','Burnt crusts');return{p:-1,dir:1,say}}
+function showPies(z,tm){const{g,ts}=z,still=calmQ.matches;if(tm<0)return;if(still)tm=9;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,600,500);g.translate(300,425);g.scale(3.9,3.9);pieStand(g,ts,false,i=>{const k=clamp((tm-.15-i*.28)/.3,0,1);return k<=0?0:1+Math.sin(k*Math.PI)*.18-(1-k)*.6});
+ ts.forEach((t,i)=>{const q=tm-.6-i*.28;if(t.base!=='baked'||q<0||still)return;for(let n=0;n<2;n++){const k=(q*.45+n*.5)%1;g.strokeStyle=`rgba(255,255,255,${.55*Math.sin(k*Math.PI)})`;g.lineWidth=2;g.lineCap='round';g.beginPath();const X=SPOT[i][0]+(n?7:-7),Y=SPOT[i][1]-22-k*13;g.moveTo(X,Y);g.quadraticCurveTo(X+4,Y-4,X,Y-8);g.stroke()}})}
+
 /* nothing to do yet: mist the waiting fondant so it stays soft */
-function waiting(){let mist=[];const from=(r,what)=>`Waiting for ${what}${nameAt(r)?' from '+nameAt(r):''}`,why=()=>S.out>0?'Delivering the cake':me===0?'There is plenty of batter':me===5?(S.T.some(t=>t&&t.base==='batter')?'The shelf is full of tiers':from(0,'batter')):me===1?from(5,'the next tier'):me===2?'Waiting for a tier and a cut fin':me===3?from(4,'fondant'):'Enough fondant rolled for now';
+function waiting(){let mist=[];const from=(r,what)=>`Waiting for ${what}${nameAt(r)?' from '+nameAt(r):''}`,why=()=>S.out>0?'Delivering the cake':me===0?'There is plenty of batter':me===5&&!isPie()?(S.T.some(t=>t&&t.base==='batter')?'The shelf is full of tiers':from(0,'batter')):isPie()&&me===1?from(0,'fruit'):isPie()&&me===5?'Waiting for a woven pie':isPie()&&me===2?'Waiting for a filled pie and strips':me===1?from(5,'the next tier'):me===2?'Waiting for a tier and a cut fin':me===3?from(4,'fondant'):'Enough fondant rolled for now';
  const list=()=>S.T.filter(t=>t.fond==='sheet'||t.fond==='piece').slice(0,3);
  const spray=()=>{const L=list();if(!L.length)return;const t=L.length>1?L[clamp(Math.floor((ptr.x+165)/330*L.length),0,L.length-1)]:L[0];t.fresh=Math.min(.98,t.fresh+.035);if(mode==='pad')padMist(t);for(let i=0;i<5;i++)mist.push({x:ptr.x+rnd(-26,26),y:ptr.y+rnd(-26,26),t:.5});beep(1800,.05,'sawtooth',.015)};
  return{idle:true,chk:0,get msg(){return why()},get sub(){return list().length?(list().some(t=>t.fresh<=.6)?'It is drying! Tap it to spray water':'Tap the fondant to spray water and keep it soft'):ORDER.some(needs)?(()=>{const w=ORDER.filter(needs).map(r=>[r,leftAt(r)]).sort((a,b)=>(a[1]===-1?999:a[1])-(b[1]===-1?999:b[1]))[0];return w[1]===-3?'The oven is on fire! Go to Oven':w[1]===-2?(w[0]===3||w[0]===2?`Dried-out fondant at ${ROLES[w[0]].tab}. Throw it out`:`${ROLES[w[0]].tab} has spoiled food to throw out`):w[1]<0?`Help out! Nobody is at ${ROLES[w[0]].tab}`:w[0]===3||w[0]===2?`Fondant is drying! Go to ${ROLES[w[0]].tab}, ${w[1]} seconds left`:`Go to ${ROLES[w[0]].tab}! ${w[1]} seconds left`})():'Catch your breath'},press:spray,up(dt){mist=mist.filter(m=>(m.t-=dt)>0)},
- draw(g){const L=list();if(!L.length){g.save();g.translate(0,155);g.scale(1.75,1.75);cake(g,S.cur,false);g.restore()}L.forEach((t,i)=>{const x=(i-(L.length-1)/2)*112;if(t.fond==='sheet'){box(g,x-46,-24,92,92,14,mix(t.hue,'#7a5a2c',.38));box(g,x-46,-30,92,92,14,hardC(t));cracks(g,x,16,45,45,dryOf(t))}else finPiece(g,t.pts,x,16,46,hardC(t),dryOf(t));dryBar(g,x-50,84,100,26,t.fresh,drySay(t.fresh),performance.now()/1000)});mist.forEach(m=>disc(g,m.x,m.y,5+m.t*8,'rgba(47,143,184,.35)'))}}}
+ draw(g){const L=list();if(!L.length){g.save();g.translate(0,155);g.scale(1.75,1.75);cake(g,S.cur,false);g.restore()}L.forEach((t,i)=>{const x=(i-(L.length-1)/2)*112;if(t.fond==='sheet'){box(g,x-46,-24,92,92,14,mix(t.hue,'#7a5a2c',.38));box(g,x-46,-30,92,92,14,hardC(t));cracks(g,x,16,45,45,dryOf(t))}else pieceArt(g,t,x,16,46);dryBar(g,x-50,84,100,26,t.fresh,drySay(t.fresh),performance.now()/1000)});mist.forEach(m=>disc(g,m.x,m.y,5+m.t*8,'rgba(47,143,184,.35)'))}}}
 
 /* ---------- cakes and the kitchen ---------- */
 function drawTier(g,w,h,t){t.fond==='done'?finTier(g,w,h,t):tierArt(g,w*BARE,h,t,true)}
 const CW=[92,80,69,58];
-function cake(g,oi,want){const o=S.orders[oi];if(!o)return;ell(g,0,4,58,9,'#0d6470');ell(g,0,0,58,9,'#2b98a6');let y=0;for(let i=0;i<o.n;i++){const t=S.T[o.i0+i];if(!want&&t.base!=='stacked')break;y-=15;if(want){g.save();g.translate(0,y);drawTier(g,CW[i],30,{pts:outline(t.shape),fond:'done'});g.restore()}else seat(g,t,t.x*31,y,30,()=>drawTier(g,CW[i],30,t));y-=14}
+function cake(g,oi,want){const o=S.orders[oi];if(!o)return;if((o.ds||dish)==='pie')return pieStand(g,Array.from({length:TIERS},(_,i)=>S.T[o.i0+i]||{i}),want);ell(g,0,4,58,9,'#0d6470');ell(g,0,0,58,9,'#2b98a6');let y=0;for(let i=0;i<o.n;i++){const t=S.T[o.i0+i];if(!want&&t.base!=='stacked')break;y-=15;if(want){g.save();g.translate(0,y);drawTier(g,CW[i],30,{pts:outline(t.shape),fond:'done'});g.restore()}else seat(g,t,t.x*31,y,30,()=>drawTier(g,CW[i],30,t));y-=14}
  if(want||o.done)sprays(g,want?0:S.T[o.i0+1].x*31,want?0:S.T[o.i0+3].x*31)}
 const walls=new Map(),PAINT=[['#b9d8f6','#a3caf0','#cbe3fa','#1f5fc4','#17489a'],['#f3d2cb','#efc0b7','#fbe4de','#c4304a','#8f1d33']];let paint=0;
 function wall(w,h){const key=w+'/'+h+'/'+paint,PT=PAINT[paint];if(walls.has(key))return walls.get(key);if(walls.size>5)walls.delete(walls.keys().next().value);const c=mk(w*2,h*2),g=c.getContext('2d');g.scale(2,2);g.fillStyle=PT[0];g.fillRect(0,0,w,h);
@@ -734,7 +856,7 @@ function prop(g,i,x,y,s){g.save();g.translate(x,y);g.scale(s,s);
  if(i===4){ell(g,0,-6,19,9,'#2f8fb8');box(g,-26,-16,52,8,4,'#a8682f')}g.restore()}
 function scene(g,w,h,tm,demo){g.drawImage(wall(w,h),0,0,w,h);const r=Math.min(w/17,h/12.5);
  const top=()=>{g.fillStyle='#fff6e6';g.fillRect(0,h*.6,w,h*.055);g.fillStyle='#f0d9bf';g.fillRect(0,h*.655,w,4)},busy=ROLES.map((_,i)=>!!demo||working(i));
- if(chefs){top();const d=Math.min(2,devicePixelRatio||1)*lod;g.drawImage(chefs.draw(w,h,d,tm,{busy,me,pos:POS,at:demo?ROLES.map((_,i)=>i):at,cheer:!!(S&&S.out>0)}),0,0,w,h)}
+ if(chefs){top();const d=Math.min(2,devicePixelRatio||1)*lod;g.drawImage(chefs.draw(w,h,d,tm,{busy,me,pos:POS,at:demo?ROLES.map((_,i)=>i):at,cheer:!!(S&&S.out>0),dish:demo?'cake':dish}),0,0,w,h)}
  else{(demo?ROLES.map((_,i)=>i):at).forEach((q,p)=>{if(q>=0)chef(g,p,w*AT(q),h*.35,r,tm,busy[q],q===me)});top();for(let i=0;i<ROLES.length;i++)prop(g,i,w*AT(i),h*.625,r/22)}
  if(!demo&&S)for(let i=0;i<ROLES.length;i++){const x=w*AT(i),j=S.jobs[i],y=h*.668;if(tvOn){}else if(i===me){box(g,x-19,y-2,38,17,8.5,'#ffd766');text(g,'You',x,y+7,13,'#0e1f45')}else if(j&&mode!=='tv'){const p=Math.min(1,j.at/j.dur);box(g,x-r,y,r*2,8,4,'#0e1f45');box(g,x-r+1,y+1,Math.max(6,(r*2-2)*p),6,3,'#ffd766')}}
  if(!demo&&S)for(let i=0;i<ROLES.length;i++)if(needs(i)){const x=w*AT(i),z=Math.min(w*.045,h*.075),y=h*.43+Math.sin(tm*5+i)*z*.25;const L=left(i);if(L===-2){disc(g,x,y,z*1.15+3,'#fff');g.save();g.translate(x,y-z*.12);binArt(g,z/72,.6);g.restore()}
@@ -750,8 +872,8 @@ function scene(g,w,h,tm,demo){g.drawImage(wall(w,h),0,0,w,h);const r=Math.min(w/
  /* order ticket */
  const tw=w*.2,tx=w*.025,ty=h*.72;box(g,tx,ty,tw,h*.2,6,'#fff');text(g,'Order '+(S.cur+1),tx+tw/2,ty+h*.026,Math.max(11,h*.036),'#12306b');g.save();g.translate(tx+tw/2,ty+h*.188);const ks=Math.min(tw/122,h/900);g.scale(ks,ks);cake(g,S.cur,true);g.restore();
  /* waiting tiers and fondant */
- const T=S.T,ba=T.filter(t=>t.base==='baked').slice(0,3);T.filter(t=>t.base==='batter').slice(0,2).forEach((t,i)=>{g.save();g.translate(w*.29,h*(.9-(i+ba.length)*.062));const z=w*.045/75;g.scale(z,z);pan(g,1);g.restore()});ba.forEach((t,i)=>{g.save();g.translate(w*.29,h*(.9-i*.062));tierArt(g,w*.09,h*.045,t,true);g.restore()});
- const f=T.filter(t=>t.clock).slice(0,3);f.forEach((t,i)=>{const x=w*(.947-i*.09),y=h*.78,s=Math.min(w*.034,h*.06);if(t.fond==='piece'||t.fond==='gluing')finPiece(g,t.pts,x,y,s*1.1,hardC(t),dryOf(t));else{box(g,x-s,y-s,s*2,s*2,5,hardC(t));cracks(g,x,y,s,s,dryOf(t))}const bw=w*.08,bh=Math.max(12,h*.036);dryBar(g,x-bw/2,y+s+h*.018,bw,bh,t.fresh,drySay(t.fresh),tm)});
+ const T=S.T,pie=isPie(),ba=T.filter(t=>pie?t.base==='stacked'&&t.fond==='done':t.base==='baked').slice(0,3);T.filter(t=>t.base==='batter').slice(0,2).forEach((t,i)=>{g.save();g.translate(w*.29,h*(.9-(i+ba.length)*.062));const z=w*.045/75;g.scale(z,z);pie?fruitBowl(g,t):pan(g,1);g.restore()});ba.forEach((t,i)=>{g.save();g.translate(w*.29,h*(.9-i*.062));pie?(g.translate(0,h*.03),pieArt(g,w*.095,t)):tierArt(g,w*.09,h*.045,t,true);g.restore()});
+ const f=T.filter(t=>t.clock).slice(0,3);f.forEach((t,i)=>{const x=w*(.947-i*.09),y=h*.78,s=Math.min(w*.034,h*.06);if(t.fond==='piece'||t.fond==='gluing')pieceArt(g,t,x,y,s*1.1);else{box(g,x-s,y-s,s*2,s*2,5,hardC(t));cracks(g,x,y,s,s,dryOf(t))}const bw=w*.08,bh=Math.max(12,h*.036);dryBar(g,x-bw/2,y+s+h*.018,bw,bh,t.fresh,drySay(t.fresh),tm)});
  if(!demo&&S.ready<=0&&!S.over){let u=0,p=0;ROLES.forEach((_,i)=>{const v=rush(i);if(v>u){u=v;p=i}});if(u>.72){const bt=.5+.5*Math.sin(tm*TAU*1.1),a=(u-.72)/.28*(.3+.22*bt),e=Math.min(w,h)*.2;for(const[x0,y0,x1,y1,q]of[[0,0,0,e,[0,0,w,e]],[0,h,0,h-e,[0,h-e,w,e]],[0,0,e,0,[0,0,e,h]],[w,0,w-e,0,[w-e,0,e,h]]]){const G2=g.createLinearGradient(x0,y0,x1,y1);G2.addColorStop(0,`rgba(224,31,51,${a})`);G2.addColorStop(1,'rgba(224,31,51,0)');g.fillStyle=G2;g.fillRect(...q)}}}
  for(const e of S.fx){g.globalAlpha=clamp((1.6-e.t)*2,0,1);const z=Math.min(28,w/16)*(e.c?1.15:1);g.lineWidth=7;g.strokeStyle=e.c||'#12306b';g.lineJoin='round';g.font=`${z}px "Lilita One",system-ui`;g.textAlign='center';g.textBaseline='middle';const m=g.measureText(e.s).width/2+6,ex=clamp(e.x*w,m,w-m);g.strokeText(e.s,ex,e.y*h-e.t*22);text(g,e.s,ex,e.y*h-e.t*22,z,'#fff');g.globalAlpha=1}
  if(!demo&&mode==='tv'&&lookR>=0){const x=w*AT(lookR),z=h*.085,y=h*.13+Math.abs(Math.sin(tm*6))*z*.5;g.beginPath();g.moveTo(x,y+z);g.lineTo(x-z*.8,y);g.lineTo(x-z*.34,y);g.lineTo(x-z*.34,y-z*.8);g.lineTo(x+z*.34,y-z*.8);g.lineTo(x+z*.34,y);g.lineTo(x+z*.8,y);g.closePath();g.lineJoin='round';g.lineWidth=z*.26;g.strokeStyle='#fff';g.stroke();g.lineWidth=z*.1;g.strokeStyle='#e0344f';g.stroke();g.fillStyle='#ffd766';g.fill()}
@@ -765,7 +887,7 @@ function siren(g,w,h,tm,c){if(signR!==c.r||tm-signT>9){signR=c.r;signT=tm}const 
  g.translate(0,y);const tri=(k,c)=>{g.fillStyle=c;g.strokeStyle=c;g.lineJoin='round';g.lineWidth=z*.16*k;g.beginPath();g.moveTo(0,-z*.46*k);g.lineTo(z*.5*k,z*.36*k);g.lineTo(-z*.5*k,z*.36*k);g.closePath();g.stroke();g.fill()};
  g.globalAlpha=.3;g.translate(z*.03,z*.05);tri(1.06,'#0e1f45');g.translate(-z*.03,-z*.05);g.globalAlpha=1;tri(1.06,'#fff');tri(.96,'#d8172b');tri(.7,'#f2394c');box(g,-z*.055,-z*.2,z*.11,z*.32,z*.05,'#fff');disc(g,0,z*.24,z*.07,'#fff');
  /* beacon */const b=z*.13,A=calm?.4:tm*5;g.save();g.translate(0,-z*.6);for(const q of[0,Math.PI]){const s2=Math.cos(A+q);if(Math.abs(s2)<.12)continue;const gr=g.createLinearGradient(0,0,s2*z*.9,0);gr.addColorStop(0,'rgba(255,70,70,.55)');gr.addColorStop(1,'rgba(255,70,70,0)');g.fillStyle=gr;g.beginPath();g.moveTo(0,-b*.2);g.lineTo(s2*z*.9,-z*.2);g.lineTo(s2*z*.9,z*.2);g.lineTo(0,b*.2);g.fill()}g.fillStyle='#e01f33';g.beginPath();g.arc(0,b*.3,b,Math.PI,0);g.fill();ell(g,-b*.3,-b*.2,b*.2,b*.32,'rgba(255,255,255,.6)');box(g,-b*1.25,b*.25,b*2.5,b*.5,b*.15,'#2c3648');g.restore();
- /* where to go */const s=`${ROLES[c.r].tab.toUpperCase()}! ${c.L}`,f=z*.3;g.font=`${f}px "Lilita One",system-ui`;const m=g.measureText(s).width+f*.9;box(g,-m/2-4,z*.5-4,m+8,f*1.35+8,f*.4,'#fff');box(g,-m/2,z*.5,m,f*1.35,f*.35,'#d8172b');text(g,s,0,z*.5+f*.72,f,'#fff');const y2=['','Cake is going stale','Fondant is drying out','Fondant is drying out','','Batter is going bad'][c.r];if(y2){const k=f*.62;g.font=`${k}px "Lilita One",system-ui`;const m2=g.measureText(y2).width+k;box(g,-m2/2,z*.5+f*1.5,m2,k*1.4,k*.4,'#fff');text(g,y2,0,z*.5+f*1.5+k*.74,k,'#d8172b')}g.restore()}
+ /* where to go */const s=`${ROLES[c.r].tab.toUpperCase()}! ${c.L}`,f=z*.3;g.font=`${f}px "Lilita One",system-ui`;const m=g.measureText(s).width+f*.9;box(g,-m/2-4,z*.5-4,m+8,f*1.35+8,f*.4,'#fff');box(g,-m/2,z*.5,m,f*1.35,f*.35,'#d8172b');text(g,s,0,z*.5+f*.72,f,'#fff');const y2=word((isPie()?['','Filling is going bad','Dough is drying out','Dough is drying out','','The pie is going soggy']:['','Cake is going stale','Fondant is drying out','Fondant is drying out','','Batter is going bad'])[c.r]);if(y2){const k=f*.62;g.font=`${k}px "Lilita One",system-ui`;const m2=g.measureText(y2).width+k;box(g,-m2/2,z*.5+f*1.5,m2,k*1.4,k*.4,'#fff');text(g,y2,0,z*.5+f*1.5+k*.74,k,'#d8172b')}g.restore()}
 const calmQ=matchMedia('(prefers-reduced-motion:reduce)');
 /* shake only the kitchen picture, so the clock and the player's own hands stay steady */
 function quake(tm){const c=mode==='pad'?null:crisis(),e=$('#scene');if(!c||calmQ.matches){if(e.style.transform)e.style.transform='';return}const k=(1-c.L/(ALARM()+1)),a=3+8*k;e.style.transform=`translate(${(Math.sin(tm*47)+Math.sin(tm*31+1))*a*.5}px,${(Math.cos(tm*53)+Math.sin(tm*37))*a*.4}px) rotate(${Math.sin(tm*29)*.35*k}deg) scale(1.035)`}
@@ -777,8 +899,8 @@ function render(tm){let g,w,h;if(mode!=='pad'){[g,w,h]=fit($('#scene'));if(vs&&m
  g.fillStyle='#fff6e6';g.fillRect(0,0,w,h);g.fillStyle='#f9e6cf';for(let i=0;i<9;i++){g.beginPath();g.ellipse(w*((i*.37)%1),h*((i*.23+.1)%1),w*.16,5,-.5,0,TAU);g.fill()}
  const low=me===2||me===3?46:0;/* room for the drying bar */view.s=Math.min(w/360,(h-80-low)/345);view.x=w/2;view.y=80+(h-80-low)/2-5*view.s;
  if(G){g.save();g.translate(view.x,view.y);g.scale(view.s,view.s);G.draw(g,tm);coach(g,tm);const t=S.jobs[me]&&S.jobs[me].t;g.restore();
-  if(t&&t.clock&&(me===2||me===3)&&!G.idle&&!S.jobs[me].trash&&!(G.end>0)){const W=Math.min(w-36,420);dryBar(g,(w-W)/2,h-44,W,32,t.fresh,t.fresh>.6?'Fondant is soft':t.fresh>.3?'Fondant is drying':'Almost dry! Hurry!',tm)}
-  const k=(G.msg||'')+'|'+(G.sub||'');if(k!==sayK){sayK=k;const e=$('#say');e.textContent=G.msg;const s=document.createElement('small');s.textContent=G.sub||'';e.append(s)}}
+  if(t&&t.clock&&(me===2||me===3)&&!G.idle&&!S.jobs[me].trash&&!(G.end>0)){const W=Math.min(w-36,420);dryBar(g,(w-W)/2,h-44,W,32,t.fresh,word(t.fresh>.6?'Fondant is soft':t.fresh>.3?'Fondant is drying':'Almost dry! Hurry!'),tm)}
+  const k=(G.msg||'')+'|'+(G.sub||'');if(k!==sayK){sayK=k;const e=$('#say');e.textContent=word(G.msg);const s=document.createElement('small');s.textContent=word(G.sub||'');e.append(s)}}
  else if(S.ready>0&&sayK!=='r'){sayK='r';$('#say').textContent=`${ROLES[me].how}`}}
  const c=Math.ceil(S.t),s=`${c/60|0}:${String(c%60).padStart(2,'0')}`,e=$('#clock');if(e.textContent!==s){e.textContent=s;e.classList.toggle('low',c<=30);if(c<=10&&c>0&&S.ready<=0)beep(900,.05)}}
 /* slower phones get softer chefs rather than a slower game */
@@ -804,7 +926,7 @@ const lift=e=>{if(e.pointerId!==pid)return;pid=null;if(live()&&G.drop&&ptr.g===G
 /* ---------- screens ---------- */
 function lenUI(){document.querySelectorAll('.lens').forEach(b=>{b.textContent='';for(const v of LENS){const x=document.createElement('button');x.textContent=v/60+' min';x.dataset.v=v;x.className=v===LEN?'on':'';x.setAttribute('aria-pressed',v===LEN);x.onclick=()=>{LEN=v;try{localStorage.setItem('mkitchen_len',v)}catch(e){}lenUI()};b.append(x)}})}
 try{lenSet(localStorage.getItem('mkitchen_len'))}catch(e){}
-function limUI(){lenUI();document.querySelectorAll('.lims').forEach(b=>{b.textContent='';for(const k in LIMITS){const x=document.createElement('button');x.textContent={relaxed:'Relaxed',normal:'Normal',tight:'Frantic',melt:'Meltdown',mare:'Nightmare',imp:'Impossible'}[k];x.dataset.v=k;x.className=k===lim?'on':'';x.setAttribute('aria-pressed',k===lim);x.onclick=()=>{lim=k;if(mode==='solo')save();else try{localStorage.setItem('mkitchen_lim',k)}catch(e){}limUI()};b.append(x)}});document.querySelectorAll('.limP').forEach(p=>p.textContent=lim==='imp'?`${HARD.imp.say} With two players and six cooks, food spoils in about 2 seconds.`:lim==='mare'?`${HARD.mare.say} With six players, food spoils in about 3 seconds.`:lim==='melt'?`${HARD.melt.say} With six players, food spoils after 5 seconds and fondant after 8.`:`${HARD[lim].say} Food spoils after ${LIMITS[lim]} seconds, fondant after ${Math.round(LIMITS[lim]*1.5)}.`)}
+function limUI(){lenUI();document.querySelectorAll('.lims').forEach(b=>{b.textContent='';for(const k in LIMITS){const x=document.createElement('button');x.textContent={relaxed:'Relaxed',normal:'Normal',tight:'Frantic',melt:'Meltdown',mare:'Nightmare',imp:'Impossible'}[k];x.dataset.v=k;x.className=k===lim?'on':'';x.setAttribute('aria-pressed',k===lim);x.onclick=()=>{lim=k;if(mode==='solo')save();else try{localStorage.setItem('mkitchen_lim',k)}catch(e){}limUI()};b.append(x)}});document.querySelectorAll('.limP').forEach(p=>p.textContent=lim==='imp'?`${HARD.imp.say} With two players and six cooks, food spoils in about 2 seconds.`:lim==='mare'?`${HARD.mare.say} With six players, food spoils in about 3 seconds.`:lim==='melt'?`${HARD.melt.say} With six players, food spoils after 5 seconds and ${word('fondant')} after 8.`:`${HARD[lim].say} Food spoils after ${LIMITS[lim]} seconds, ${word('fondant')} after ${Math.round(LIMITS[lim]*1.5)}.`)}
 function staffUI(){limUI();document.querySelectorAll('.stf').forEach(b=>{b.textContent='';for(let n=1;n<=6;n++){const x=document.createElement('button');x.textContent=n===1?(mode==='tv'?'Just us':'Just me'):n;x.className=n===staff?'on':'';x.setAttribute('aria-pressed',n===staff);x.onclick=()=>{staff=n;if(mode==='solo')save();else try{localStorage.setItem('mkitchen_staff',n)}catch(e){}staffUI()};b.append(x)}});
  $('#stfP').textContent=staff===1?'No computer cooks. Up to six phones, and everyone can change stations during the game.':`Computer cooks join until there are ${staff} in the kitchen. Everyone can change stations during the game.`}
 function cooksUI(){staffUI();cast(myP,myK);whoGrid($('#who'),myK,[],k=>{myK=k;save();beep(500,.06);cooksUI()});
@@ -817,8 +939,22 @@ function flagUI(){document.querySelectorAll('#tabs button').forEach((b,i)=>{cons
 function hudUI(){$('#pts').textContent=S.score+' pts'}
 function start(){audio();if(mode==='solo'){me=myP;cast(myP,myK);shuffleCrew([myP])}else shuffleCrew([...seats.values()].filter(x=>x.p>=0).map(x=>x.p));if(vs){if(vs.team===0)vs.n++;vs.K=null;vs.told=false;vs.mine=vs.theirs=false;$('#vsEnd').hidden=true}save();phase='play';newGame();for(const s of['menu','end','pause','party'])$('#'+s).hidden=true;paused=false;sayK='';if(vs)news()}
 /* the menu is three screens: title, mode, then baker */
-let menuAt='title';const MENUS={title:'#mTitle',mode:'#mMode',who:'#mWho'};
-function menuGo(k){menuAt=k;for(const n in MENUS)$(MENUS[n]).hidden=n!==k;$('#menu').scrollTop=0}
+let menuAt='title';const MENUS={title:'#mTitle',mode:'#mMode',dish:'#mDish',who:'#mWho'};
+function menuGo(k){menuAt=k;for(const n in MENUS)$(MENUS[n]).hidden=n!==k;if(k==='dish')dishUI();$('#menu').scrollTop=0}
+/* which desserts are open: alone, one star opens the next. On a big screen they all are */
+let stars={};try{stars=JSON.parse(localStorage.getItem('mkitchen_stars')||'{}')||{}}catch(e){}
+/* TESTING: every dessert is open. Set this to false to go back to earning them with stars */const TESTING=true;
+const openDish=k=>TESTING||mode!=='solo'||!DISHES[k].need||(stars[DISHES[k].need]|0)>0;
+function pickDish(k){if(!DISHES[k])return;setDish(k);if(mode==='solo')try{localStorage.setItem('mkitchen_dish',k)}catch(e){}staffUI();dishUI()}
+function starSave(n){const k=dish,was=stars[k]|0,next=Object.keys(DISHES).find(x=>DISHES[x].need===k);if(n>was&&!vs){stars[k]=n;try{localStorage.setItem('mkitchen_stars',JSON.stringify(stars))}catch(e){}}
+ const e=$('#unl2'),on=!TESTING&&mode==='solo'&&!!next&&!was&&n>0;e.hidden=!on;if(on){e.querySelector('strong').textContent='New dessert unlocked: '+DISHES[next].name+'!';const b=e.querySelector('button');b.textContent='Bake it now';b.onclick=()=>{pickDish(next);tryStart()}}}
+const dishPic=(k,c)=>{const g=c.getContext('2d'),was=[S,dish];g.clearRect(0,0,c.width,c.height);g.save();g.translate(c.width/2,c.height*.86);try{setDish(k);if(k==='pie'){const z=c.width/112;g.scale(z,z);g.translate(0,2);pieArt(g,96,{i:0,show:1})}else{S=demoS;const z=c.width/155;g.scale(z,z);if(S)cake(g,0,true)}}finally{S=was[0];setDish(was[1])}g.restore()};
+function dishUI(){document.querySelectorAll('.dsh').forEach(b=>{b.textContent='';for(const k in DISHES){const x=document.createElement('button');x.textContent=DISHES[k].name;x.className=k===dish?'on':'';x.setAttribute('aria-pressed',k===dish);x.onclick=()=>{if(vs&&vs.team===1)return;pickDish(k);beep(500,.06);news();seatsUI()};b.append(x)}});$('#newB').hidden=!NEW[dish];
+ const b=$('#dishes');b.textContent='';Object.keys(DISHES).forEach((k,i)=>{const D=DISHES[k],ok=openDish(k),x=document.createElement('button'),c=mk(372,336),d=document.createElement('span'),t=document.createElement('strong'),s=document.createElement('i'),p=document.createElement('small'),n=stars[k]|0;x.type='button';dishPic(k,c);t.textContent=`${i+1}. ${D.name}`;p.textContent=ok?D.say:`Earn 1 star on ${DISHES[D.need].name} to unlock`;
+  if(ok){for(let q=0;q<3;q++){const o=document.createElement('span');o.textContent='★';if(q<n)o.style.color='inherit';s.append(o)}s.setAttribute('role','img');s.setAttribute('aria-label',`${n} of 3 stars`)}else s.textContent='🔒';d.append(t,s,p);x.append(c,d);x.disabled=!ok;x.className=k===dish?'on':'';x.onclick=()=>{pickDish(k);beep(500,.06);cooksUI();menuGo('who')};b.append(x)})}
+/* the first time a dessert is chosen, show only what is new about it, then start */
+const newSeen=k=>{try{return localStorage.getItem('mkitchen_new_'+k)==='1'}catch(e){return false}};
+function tryStart(){audio();if(NEW[dish]&&!newSeen(dish)){for(const s of['end'])$('#'+s).hidden=true;openTut('new',null,()=>{try{localStorage.setItem('mkitchen_new_'+dish,'1')}catch(e){}start()});return}start()}
 function toMenu(){if(mode==='tv')return tvLobby();me=myP;paused=true;for(const s of['end','pause'])$('#'+s).hidden=true;cooksUI();menuGo('mode');$('#menu').hidden=false}
 /* targets for a crew of 1 to 6 */const STARS=[[80,200,420],[200,450,700],[300,700,1050],[350,800,1200],[350,850,1250],[350,850,1300]];let STAR=STARS[5];
 /* ---------- the cakes on display, exactly as they were made ---------- */
@@ -831,12 +967,12 @@ function judge(ts){const off=ts.map((t,i)=>i?(t.x-ts[i-1].x)*60:0),say=[];
  if(ts.some(t=>t.q&&t.q[3]<.6))say.push('Rough cutting');const raw=ts.filter(t=>t.bk<0).length,bu=ts.filter(t=>t.bk>0).length;if(raw)say.push(raw===1?'A gooey layer':'Gooey layers');if(bu)say.push(bu===1?'A burnt edge':'Burnt edges');
  return{p,dir,say}}
 function cakeShow(){const b=$('#show');b.textContent='';shows=[];const T=o=>S.T.slice(o.i0,o.i0+o.n);let L=S.orders.filter(o=>o.done).map(o=>[o,T(o)]);
- if(!L.length){const o=S.orders[S.cur],ts=o?T(o):[],n=ts.findIndex(t=>t.base!=='stacked');const A=n<0?ts:ts.slice(0,n);if(A.length)L=[[o,A]]}
- L.forEach(([o,ts],i)=>{const J=judge(ts),e=document.createElement('button'),c=mk(600,500),h=document.createElement('strong'),t=document.createElement('span'),q=ts.flatMap(x=>Object.values(x.q||{})),av=q.reduce((a,x)=>a+x,0)/(q.length||1);
-  if(J.p>0)J.say.unshift('It could not stand up');if(!J.say.length)J.say.push('Not a single flaw. Beautiful');e.className=J.p>0?'oops':'';h.textContent=(o.done?`Cake ${i+1}`:'Unfinished cake')+(J.p>0?': it fell over!':o.done?': '+letter(av):'');t.textContent=J.say.join('. ')+'.';e.append(c,h,t);e.setAttribute('aria-label',h.textContent+' '+t.textContent);b.append(e);
-  const z={g:c.getContext('2d'),o,ts,J,at:performance.now()+500+i*650,hit:false,full:o.done};shows.push(z);e.onclick=()=>{z.at=performance.now()-300;z.hit=false}});
+ if(!L.length){const o=S.orders[S.cur],ts=o?T(o):[],n=ts.findIndex(t=>t.base!=='stacked');const A=isPie()?(ts.some(t=>pieStage(t)>0)?ts:[]):n<0?ts:ts.slice(0,n);if(A.length)L=[[o,A]]}
+ L.forEach(([o,ts],i)=>{const pie=(o.ds||dish)==='pie',J=pie?judgePies(ts):judge(ts),e=document.createElement('button'),c=mk(600,500),h=document.createElement('strong'),t=document.createElement('span'),q=ts.flatMap(x=>Object.values(x.q||{})),av=q.reduce((a,x)=>a+x,0)/(q.length||1);
+  if(J.p>0)J.say.unshift('It could not stand up');if(!J.say.length)J.say.push('Not a single flaw. Beautiful');e.className=J.p>0?'oops':'';h.textContent=(o.done?`${pie?'Pie stand':'Cake'} ${i+1}`:pie?'Unfinished pies':'Unfinished cake')+(J.p>0?': it fell over!':o.done?': '+letter(av):'');t.textContent=J.say.join('. ')+'.';e.append(c,h,t);e.setAttribute('aria-label',h.textContent+' '+t.textContent);b.append(e);
+  const z={pie,g:c.getContext('2d'),o,ts,J,at:performance.now()+500+i*650,hit:false,full:o.done};shows.push(z);e.onclick=()=>{z.at=performance.now()-300;z.hit=false}});
  if(shows.length&&!showOn){showOn=true;requestAnimationFrame(showTick)}}
-function showTick(now){if($('#end').hidden){showOn=false;shows=[];return}for(const z of shows)showCake(z,(now-z.at)/1000);requestAnimationFrame(showTick)}
+function showTick(now){if($('#end').hidden){showOn=false;shows=[];return}for(const z of shows)(z.pie?showPies:showCake)(z,(now-z.at)/1000);requestAnimationFrame(showTick)}
 /* flaws from baking peek out at the bottom of a layer */
 function bakeMarks(g,t,W){if(t.bk>0){g.fillStyle=`rgba(58,30,14,${.45+.4*Math.min(1,t.bk)})`;g.beginPath();g.ellipse(0,15,W*.5,W*.075,0,0,Math.PI);g.ellipse(0,11,W*.5,W*.075,0,Math.PI,0,true);g.fill()}
  else if(t.bk<0)for(const[x,l]of[[-.36,9],[-.12,14],[.17,11],[.38,7]]){g.fillStyle='#f3cf78';g.beginPath();g.roundRect(x*W-3.5,12,7,l*(.6-t.bk*.6),3.5);g.fill()}}
@@ -852,16 +988,16 @@ function showCake(z,tm){const{g,ts,J}=z,still=calmQ.matches;if(tm<0)return;if(st
  if(z.full){if(!falls||u<0)sprays(g,ts[1].x*31,ts[3].x*31);else{const e=Math.min(1,u/.6);[[46,9],[80,8],[106,7]].forEach(([x,q],i)=>orchid(g,J.dir*lerp(20,x,e),lerp(-70-i*18,2+i*2,e*e),q,i*1.3+e*3))}}
  if(falls&&u>0&&u<1.1)for(let i=0;i<14;i++){const a=(i*2.4)%3.1,v=30+(i*37%50),k=Math.max(0,u-.45);if(k>0)disc(g,J.dir*74+Math.cos(a)*v*k*1.6,4-Math.sin(a)*v*k*2.4+150*k*k,2.2,'#f1d9a8')}
  if(falls&&u>=.5&&!z.hit){z.hit=true;if(!still&&tm<4){K.thud(J.dir*.3);hiss(0,.35,700,.28,'bandpass',.8,240,.05);setTimeout(()=>K.boo(),250)}}}
-function endGame(){S.over=true;paused=true;if(vs)vs.over=performance.now();news();$('#scene').style.transform='';STAR=STARS[clamp(S.n,1,6)-1];const n=STAR.filter(v=>S.score>=v).length;$('#endT').textContent=n===3?'Best kitchen in town!':n?'Service over!':'The wedding is late!';
- $('#endP').textContent=`${S.cakes} ${S.cakes===1?'cake':'cakes'} delivered, ${S.score} points. ${S.tossed?S.tossed+(S.tossed===1?' batch':' batches')+' thrown out.':'Nothing wasted!'}`+(n<3?` Next star at ${STAR[n]}.`:'');
+function endGame(){S.over=true;paused=true;if(vs)vs.over=performance.now();news();$('#scene').style.transform='';STAR=STARS[clamp(S.n,1,6)-1];const n=STAR.filter(v=>S.score>=v).length;$('#endT').textContent=n===3?'Best kitchen in town!':n?'Service over!':isPie()?'The pies are late!':'The wedding is late!';
+ $('#endP').textContent=`${isPie()?S.T.filter(ready1).length+(S.T.filter(ready1).length===1?' pie':' pies')+' baked':S.cakes+(S.cakes===1?' cake':' cakes')+' delivered'}, ${S.score} points. ${S.tossed?S.tossed+(S.tossed===1?' batch':' batches')+' thrown out.':'Nothing wasted!'}`+(n<3?` Next star at ${STAR[n]}.`:'');
  const g=$('#stars').getContext('2d');g.clearRect(0,0,480,150);for(let i=0;i<3;i++)poly(g,outline('star'),80+i*160,80,68,i<n?'#ffd766':'#17489a');
  const b=$('#rep'),av=(a,k)=>a.reduce((x,y)=>x+y[k],0)/(a.length||1),R=ROLES.map((r,i)=>{const a=S.grades[i],q=av(a,'q'),s=av(a,'s'),mine=a.filter(x=>x.mine).length;return{i,n:a.length,q,s,sec:av(a,'sec'),o:a.length?overall(q,s):0,who:mine&&mode==='solo'?' (you)':'',at:ORDER.filter(k=>a.some(x=>x.r===k)).map(k=>ROLES[k].tab).join(', ')}}),best=R.filter(x=>x.n>1).sort((x,y)=>y.o-x.o)[0];
  $('#star').textContent=best?`Star baker: ${crew[best.i].name}${best.who}`:'';b.textContent='';
  for(const x of ORDER.map(i=>R[i]).filter(x=>x.n||at[x.i]>=0)){const r=ROLES[x.i],d=document.createElement('div'),L=x.n?letter(x.o):'-',m=(k,v)=>`<div class="mt"><span>${k}</span><i><b style="width:${Math.round(v*100)}%;background:${r.c}"></b></i><span>${x.n?Math.round(v*100):'-'}</span></div>`;d.className='wk';
   d.innerHTML=`<div class="av" style="border-color:${r.c}"></div><div><strong></strong>${m('Quality',x.q)}${m('Speed',x.s)}<small>${x.n?`${x.n} ${x.n===1?'task':'tasks'}: ${x.at}`:'No tasks finished'}</small></div><div class="gr lil" style="background:${GC[L]||'#8fa3c4'}">${L}</div>`;
   d.querySelector('strong').textContent=crew[x.i].name+x.who;const f=mk(FS);chefs?chefs.portrait(x.i,f):f.getContext('2d').drawImage(crew[x.i].face,0,0);d.querySelector('.av').append(f);b.append(d)}
- $('#end').hidden=false;$('#end').scrollTop=0;$('#rival').hidden=true;vsEnd();cakeShow();if(!vs)n?(happy(),K.clap(2.6,.3)):sad()}
-$('#go').onclick=start;$('#again').onclick=start;$('#back').onclick=()=>{const solo=mode==='solo';toMenu();if(solo)menuGo('who')};for(const[b,k]of[['#startB','mode'],['#modeX','title'],['#soloB','who'],['#whoX','mode']])$(b).onclick=()=>{audio();beep(500,.06);menuGo(k)};$('#quit').onclick=toMenu;$('#pauseB').onclick=()=>{if(vs){vs.mine=true;return holdUI()}paused=true;$('#pause').hidden=false;news()};$('#resume').onclick=()=>{if(vs){vs.mine=false;return holdUI()}paused=false;$('#pause').hidden=true;news()};
+ $('#end').hidden=false;$('#end').scrollTop=0;$('#rival').hidden=true;vsEnd();cakeShow();starSave(n);if(!vs)n?(happy(),K.clap(2.6,.3)):sad()}
+$('#go').onclick=tryStart;$('#again').onclick=start;$('#back').onclick=()=>{const solo=mode==='solo';toMenu();if(solo)menuGo('who')};for(const[b,k]of[['#startB','mode'],['#modeX','title'],['#soloB','dish'],['#dishX','mode'],['#whoX','dish']])$(b).onclick=()=>{audio();beep(500,.06);menuGo(k)};$('#quit').onclick=toMenu;$('#pauseB').onclick=()=>{if(vs){vs.mine=true;return holdUI()}paused=true;$('#pause').hidden=false;news()};$('#resume').onclick=()=>{if(vs){vs.mine=false;return holdUI()}paused=false;$('#pause').hidden=true;news()};
 $('#mute').onclick=()=>{muted=!muted;$('#mute').textContent='Sound: '+(muted?'off':'on')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&!paused&&mode!=='pad')$('#pauseB').click()});
 /* face photos */
@@ -923,8 +1059,8 @@ const pack=p=>{let o='';for(let i=0;i<p.length;i+=2)for(const v of p[i]){const n
 const unpack=s=>{if(typeof s!=='string'||s.length!==NP*2||/[^\w-]/.test(s))return null;const o=[],n=i=>(A64.indexOf(s[i])*64+A64.indexOf(s[i+1]))/1023-2;for(let i=0;i<s.length;i+=4)o.push([n(i),n(i+2)]);return o};
 const num=(v,a,b,d=a)=>Number.isFinite(+v)?clamp(+v,a,b):d,tidy=s=>String(s||'').replace(/[^\p{L}\p{N} ._'-]/gu,'').trim().slice(0,10);
 let net=null,home=null,visit=0;
-const enter=m=>{$('#jBack').textContent=m==='pad'?'Leave':'Back to menu';if(!home)home={me,staff,lim,ok:1};mode=m;$('#game').className=m};
-function leave(){$('#jBack').textContent='Back to menu';visit++;vsDrop();delete document.body.dataset.team;if(net)net.close();net=null;clearInterval(tick);seats.clear();mode='solo';$('#game').className='';$('#hold').hidden=true;if(home){me=home.me;staff=home.staff;lim=home.lim;crew.forEach((c,i)=>c.name=base(i));home=null}S=null;G=null;paused=true;for(const s of['party','join','end','pause'])$('#'+s).hidden=true;cooksUI();menuGo('mode');$('#menu').hidden=false}
+const enter=m=>{$('#jBack').textContent=m==='pad'?'Leave':'Back to menu';if(!home)home={me,staff,lim,dish,ok:1};mode=m;$('#game').className=m};
+function leave(){$('#jBack').textContent='Back to menu';visit++;vsDrop();delete document.body.dataset.team;if(net)net.close();net=null;clearInterval(tick);seats.clear();mode='solo';$('#game').className='';$('#hold').hidden=true;if(home){me=home.me;staff=home.staff;lim=home.lim;setDish(home.dish);crew.forEach((c,i)=>c.name=base(i));home=null}S=null;G=null;paused=true;for(const s of['party','join','end','pause'])$('#'+s).hidden=true;cooksUI();menuGo('mode');$('#menu').hidden=false}
 
 /* ---------- team against team ----------
  Each team's screen runs its own kitchen exactly as before. The two screens swap the same short description that phones already get,
@@ -939,13 +1075,13 @@ function waitPicks(){const W=waiters(),live=new Set(W.map(p=>p.id));for(const id
 /* faces taken on the other screen, leaving out the one this same phone had there before it moved */
 const theirPairs=()=>rivalUp()&&Array.isArray(vs.d.v.pi)?vs.d.v.pi.filter(Array.isArray).slice(0,6):[],theirPicks=id=>theirPairs().filter(x=>x[0]!==id).map(x=>x[1]);
 const theirName=()=>TEAM[1-vs.team];
-function vsWord(){const t=S&&S.T||[];return{len:LEN,code,pl:[...seats.values()].filter(x=>x.p>=0).map(x=>[x.name||(x.k>=0?PARTY[x.k].name:''),x.k]),n:vs.n,lim,staff,at:at.slice(),ks:crew.map(c=>c.k),pk:picks(),pi:[...seats].filter(x=>x[1].k>=0).map(([id,x])=>[id,x.k]),np:players(),pz:vs.mine?1:0,rid:vs.rid||'',bz:S?ROLES.reduce((a,_,i)=>a|(working(i)?1<<i:0),0):0,jk:t.filter(x=>x.base==='junk'||x.fond==='junk').map(x=>[x.k,x.js??-1,x.fs??-1,x.jk??0])}}
+function vsWord(){const t=S&&S.T||[];return{len:LEN,ds:dish,code,pl:[...seats.values()].filter(x=>x.p>=0).map(x=>[x.name||(x.k>=0?PARTY[x.k].name:''),x.k]),n:vs.n,lim,staff,at:at.slice(),ks:crew.map(c=>c.k),pk:picks(),pi:[...seats].filter(x=>x[1].k>=0).map(([id,x])=>[id,x.k]),np:players(),pz:vs.mine?1:0,rid:vs.rid||'',bz:S?ROLES.reduce((a,_,i)=>a|(working(i)?1<<i:0),0):0,jk:t.filter(x=>x.base==='junk'||x.fond==='junk').map(x=>[x.k,x.js??-1,x.fs??-1,x.jk??0])}}
 function rivalHeard(d,id){if(!vs||!d||!d.v||typeof d.v!=='object')return;const v=d.v;
  if(vs.team===0){if(vs.rid&&vs.rid!==id&&rivalUp())return;vs.rid=id}
  else if(v.rid&&v.rid!==PhoneLink.me){if(phase==='lobby')$('#pNote').textContent='Another screen is already playing as the Red team.';return}
  const first=!vs.d;vs.d=d;vs.at=performance.now();const n=num(v.n,0,1e6,0)|0;
- if(vs.team===1){if(LIMITS[v.lim]&&phase==='lobby'&&(lim!==v.lim||staff!==v.staff||LEN!==v.len)){lim=v.lim;lenSet(v.len);staff=num(v.staff,1,6,6)|0;staffUI()}
-  if(first)vs.n=n;/* a match already under way is not joined halfway */else if(n>vs.n){vs.n=n;lenSet(v.len);if(LIMITS[v.lim])lim=v.lim;staff=num(v.staff,1,6,6)|0;start()}
+ if(vs.team===1){if(LIMITS[v.lim]&&phase==='lobby'&&(lim!==v.lim||staff!==v.staff||LEN!==v.len||DISHES[v.ds]&&v.ds!==dish)){lim=v.lim;pickDish(v.ds);lenSet(v.len);staff=num(v.staff,1,6,6)|0;staffUI()}
+  if(first)vs.n=n;/* a match already under way is not joined halfway */else if(n>vs.n){vs.n=n;pickDish(v.ds);lenSet(v.len);if(LIMITS[v.lim])lim=v.lim;staff=num(v.staff,1,6,6)|0;start()}
   else if(d.ph==='lobby'&&S&&S.over)tvLobby()}
  theirPause(!!v.pz&&d.ph!=='lobby'&&d.ph!=='end');
  if(Array.isArray(d.T)&&d.ph!=='lobby'&&n===vs.n)rivalKitchen(d);
@@ -956,7 +1092,7 @@ function holdUI(){const p=!!(vs&&(vs.mine||vs.theirs));if(!S||S.over)return;paus
 function rivalKitchen(d){const v=d.v;let k=vs.K;if(!k||k.no!==vs.n){k=vs.K={no:vs.n,T:[],orders:[],jobs:ROLES.map(()=>null),fx:[],fly:[],ph:ROLES.map(()=>0),bots:[],H:new Map(),n:6,ready:0,over:false,cakes:0,score:0,at:[],fire:false,t:LEN,cur:0,out:0}}
  k.t=num(d.t,0,999);k.score=d.sc|0;k.out=num(d.out,0,9);k.cur=num(d.cur,0,999)|0;for(let o=0;o<k.cur+2;o++)k.orders[o]=k.orders[o]||{i0:o*TIERS,n:TIERS,done:false};putT(k.T,d.T);
  const J=new Map((Array.isArray(v.jk)?v.jk:[]).map(a=>[a[0],a]));k.T.forEach(t=>{const a=J.get(t.k);t.js=a?a[1]:-1;t.fs=a?a[2]:-1;if(a)t.jk=num(a[3],0,5)|0});
- const q=k.T.slice(k.cur*TIERS,k.cur*TIERS+TIERS);k.orders[k.cur].done=q.length===TIERS&&q.every(t=>t&&t.fond==='done');
+ const q=k.T.slice(k.cur*TIERS,k.cur*TIERS+TIERS);k.orders[k.cur].done=allDone(q);
  k.jobs=ROLES.map((_,r)=>{const j=Array.isArray(d.j)&&d.j[r];return j&&k.T[j[1]]?{r,id:j[0],t:k.T[j[1]],trash:j[2]===2,at:0,dur:1}:null});
  k.at=ROLES.map((_,i)=>num((v.at||[])[i],-1,5,-1)|0);k.ks=ROLES.map((_,i)=>num((v.ks||[])[i],0,PARTY.length-1,i)|0);k.bz=v.bz|0;
  const c=d.ck|0,f=k.T.some(t=>t.base==='junk'&&t.js===5&&t.jk===4),live=S&&!S.over&&!paused;if(live&&c>k.cakes){tvSay(`${theirName()} delivered a cake!`,'pop');tone(0,.13,392,.2,'triangle',370);tone(0,.13,311,.35,'triangle',280,.2)}else if(live&&f&&!k.fire)tvSay('Their oven is on fire!','shake');k.cakes=c;k.fire=f}
@@ -1004,7 +1140,7 @@ const heldK=(k,me,id)=>[...seats.values()].some(x=>x!==me&&x.k===k)||!!vs&&(thei
 const manned=r=>{const p=phoneOf(r);return !!p&&p.quiet<AWAY};
 function tag(g,i,x,y,w,r){const p=phoneOf(i),on=p&&p.quiet<AWAY,s=nameAt(i)||(p?'No signal':ROLES[i].tab),z=clamp(w*.016,12,24);g.font=`${z}px "Lilita One",system-ui`;const m=g.measureText(s).width+z*1.4;box(g,x-m/2,y-2,m,z*1.45,z*.7,on?'#ffd766':'#0e1f45');text(g,s,x,y+z*.76,z,on?'#0e1f45':nameAt(i)?'#fff':'#9db8e6');
  const j=S.jobs[i];if(j){const q=Math.min(1,j.at/j.dur);box(g,x-r,y+z*1.75,r*2,8,4,'#0e1f45');box(g,x-r+1,y+z*1.75+1,Math.max(6,(r*2-2)*q),6,3,'#ffd766')}}
-function news(){if(mode!=='tv'||!net)return;const m={role:'host',ph:!S||phase==='lobby'?'lobby':S.over?'end':paused?'pause':'play',who:{},nm:ROLES.map((_,i)=>nameAt(i)),need:S&&!S.over?ORDER.filter(needs):[]};
+function news(){if(mode!=='tv'||!net)return;const m={role:'host',ds:dish,ph:!S||phase==='lobby'?'lobby':S.over?'end':paused?'pause':'play',who:{},nm:ROLES.map((_,i)=>nameAt(i)),need:S&&!S.over?ORDER.filter(needs):[]};
  m.ck={};for(const[id,s]of seats){m.who[id]=s.r;if(s.k>=0)m.ck[id]=s.k}
  if(S&&m.ph!=='lobby'){const r2=v=>Math.round(v*100)/100,o=S.orders[S.cur],i0=o?o.i0:0;Object.assign(m,{t:r2(S.t),sc:S.score,ck:S.cakes,rd:r2(Math.max(0,S.ready)),out:r2(S.out),cur:S.cur,j:S.jobs.map(j=>j&&[j.id,j.t.k,j.trash?2:j.redo?1:0,j.trash?j.t.jk:0]),lf:ROLES.map((_,i)=>needs(i)?left(i):-1),lm:Math.round(limit()),lv:LEVELS.indexOf(lim),pn:folk(),
   T:S.T.slice(i0,i0+TIERS*2).map(t=>[t.k,BASE.indexOf(t.base),FOND.indexOf(t.fond),r2(t.fresh),t.clock?1:0,r2(t.x),t.fond!=='none'&&t.pts!==outline(t.shape)?pack(t.pts):0,t.fond==='done'&&t.crook?t.crook.map(v=>Math.round((v||0)*100)):0,r2(t.bk||0)])})}
@@ -1018,7 +1154,7 @@ function worst(mine){let b=null;ROLES.forEach((R,r)=>{const J=junkAt(r),j=S.jobs
   else if(t&&(r===5||r===1)&&(!j||!at.includes(r))){v=1+t.age/limit();if(t.age<limit()*.25)v=.4;say=r===5?'Batter is waiting!':'A cake is waiting!'}
   else if(t&&t.clock&&(r===3||r===2)){v=t.fresh>.7?.4:2-t.fresh;say=t.fresh>.6?'Fondant is waiting!':'The fondant is drying!'}
   else if(needs(r)){v=.3;say='Nobody is there!'}
-  if(r===mine)v-=.9;if(v>.2&&(!b||v>b.v))b={v,r,say}});return b}
+  if(r===mine)v-=.9;if(v>.2&&(!b||v>b.v))b={v,r,say:isPie()&&r===5&&say==='Batter is waiting!'?'A pie is waiting!':isPie()&&r===1&&say==='A cake is waiting!'?'Filling is waiting!':word(say)}});return b}
 function callOut(id,s){const now=performance.now();if(paused||S.ready>0||now-shoutAt<2500)return;shoutAt=now;const w=worst(s.r),p=w&&phoneOf(w.r),o=p&&p.id!==id?p.id:'';
  shoutM=[++shoutN,id,s.p,crew[s.p].k,crew[s.p].name,w?w.r:-1,w?w.say:'Pay attention, everyone!',o,o?nameAt(w.r):''];K.help(PAN(s.r));shoutUI(shoutM);news()}
 /* the shout itself, on the big screen and on every other phone */
@@ -1053,8 +1189,8 @@ async function tvHost(){audio();enter('tv');try{staff=clamp(+localStorage.getIte
  tick=setInterval(()=>{news();seatsUI();sleepUI();if(vs){if(vs.theirs&&!rivalUp())theirPause(false);if(S&&S.over)vsEnd()}},250);seatsUI()}
 /* say plainly whether this screen will stay on by itself */
 function sleepUI(){const e=$('#pSleep'),on=PhoneLink.awake;e.hidden=phase!=='lobby';e.textContent=on?'This screen will stay on while you play.':'This screen may go to sleep. Turn off sleep or Auto-Lock in its settings.';e.style.cssText=on?'':'background:#ffd766;color:#0e1f45;border-radius:14px;padding:8px 14px;font-weight:900'}
-function tvLobby(){phase='lobby';if(vs){vs.K=null;vs.told=false;vs.st='phones';vs.theirs=vs.mine=false;$('#rival').hidden=true;$('#vsEnd').hidden=true}paused=true;S=null;for(const s of['end','pause'])$('#'+s).hidden=true;$('#party').hidden=false;news();seatsUI()}
-$('#hostB').onclick=()=>tvHost();$('#vsB').onclick=vsScreen;$('#vBack').onclick=()=>{visit++;delete document.body.dataset.team;$('#versus').hidden=true;menuGo('mode');$('#menu').hidden=false};$('#vBlue').onclick=()=>{vsMake(0);tvHost()};$('#vRed').onclick=()=>{$('#vCodeB').hidden=false;$('#vCode').focus()};$('#vGo').onclick=vsJoin;$('#vCode').oninput=()=>$('#vNote').textContent='';$('#vCode').onkeydown=e=>{if(e.key==='Enter')vsJoin()};$('#pBack').onclick=leave;$('#pGo').onclick=()=>{if(vs&&vs.team===0&&!rivalUp()){vs.st='link';vsUI();$('#party').scrollTop=0;return}start()};$('#pPh').onclick=()=>{if(vs){vs.st='phones';vsUI()}};
+function tvLobby(){phase='lobby';if(vs){vs.K=null;vs.told=false;vs.st='phones';vs.theirs=vs.mine=false;$('#rival').hidden=true;$('#vsEnd').hidden=true}paused=true;S=null;for(const s of['end','pause'])$('#'+s).hidden=true;$('#party').hidden=false;dishUI();news();seatsUI()}
+$('#hostB').onclick=()=>tvHost();$('#vsB').onclick=vsScreen;$('#vBack').onclick=()=>{visit++;delete document.body.dataset.team;$('#versus').hidden=true;menuGo('mode');$('#menu').hidden=false};$('#vBlue').onclick=()=>{vsMake(0);tvHost()};$('#vRed').onclick=()=>{$('#vCodeB').hidden=false;$('#vCode').focus()};$('#vGo').onclick=vsJoin;$('#vCode').oninput=()=>$('#vNote').textContent='';$('#vCode').onkeydown=e=>{if(e.key==='Enter')vsJoin()};$('#pBack').onclick=leave;$('#pGo').onclick=()=>{if(vs&&vs.team===0&&!rivalUp()){vs.st='link';vsUI();$('#party').scrollTop=0;return}tryStart()};$('#pPh').onclick=()=>{if(vs){vs.st='phones';vsUI()}};
 
 /* a phone */
 let myT=-1,hopping=false,hopAt=0,lostAt=0,homeC='',hpN=0,extId=0,pickK=-1,stn=[],want=-1,rep=null,mist={},last1=null,cur=0,doneId=0;
@@ -1073,20 +1209,20 @@ async function hop(c){if(hopping||performance.now()<hopAt)return;hopping=true;co
 function padWatch(){if(!net||hopping)return;if(net.ok){lostAt=0;return}lostAt=lostAt||performance.now();if(last1&&last1.tm===1&&homeC&&performance.now()-lostAt>6000)hop(homeC)}
 /* tiers and fondant as they arrive from a big screen */
 function putT(T,L,own){
-  for(const a of L){if(!Array.isArray(a))continue;const k=num(a[0],0,9999)|0,i=k%TIERS;let t=T[k];if(!t)t=T[k]={k,o:k/TIERS|0,i,shape:'fin'+i,hue:IVORY,coat:IVORY,base:'none',fond:'none',fresh:1,clock:false,pts:outline('fin'+i),x:0,q:{}};
+  for(const a of L){if(!Array.isArray(a))continue;const k=num(a[0],0,9999)|0,i=k%TIERS;let t=T[k];if(!t)t=T[k]={k,o:k/TIERS|0,i,shape:'fin'+i,hue:isPie()?'#f2d6a2':IVORY,coat:IVORY,base:'none',fond:'none',fresh:1,clock:false,pts:outline('fin'+i),x:0,q:{}};
    t.base=BASE[a[1]]||'none';t.fond=FOND[a[2]]||'none';if(t===own&&me===4)continue;   /* our own dough: this phone knows best until it is sent on */
    t.fresh=num(a[3],.02,1);t.clock=!!a[4];if(!(t===own&&me===1))t.x=num(a[5],-3,3);t.bk=num(a[8],-1,1,0);
    const key=a[6]||'';if(key!==t.pk){t.pk=key;t.pts=unpack(key)||outline(t.shape)}if(Array.isArray(a[7])&&!t.crook)t.crook=a[7].slice(0,13).map(v=>num(v,-99,99,0)/100);else if(t.fond==='none')t.crook=null}}
-function padHear(d){if(mode!=='pad'||d.role!=='host')return;last1=d;if(d.tm===1&&myT<0)setTeam(1);if(d.tm===0||d.tm===1)document.body.dataset.team=myT===1?'red':'blue';else delete document.body.dataset.team;if(d.tm===1&&/^[A-Z]{4}$/.test(d.bc||''))homeC=d.bc;
+function padHear(d){if(mode!=='pad'||d.role!=='host')return;last1=d;{const k=DISHES[d.ds]?d.ds:'cake';if(k!==dish){setDish(k);S=null;G=null;cur=0;rep=null;sayK='';uiK=''}}if(d.tm===1&&myT<0)setTeam(1);if(d.tm===0||d.tm===1)document.body.dataset.team=myT===1?'red':'blue';else delete document.body.dataset.team;if(d.tm===1&&/^[A-Z]{4}$/.test(d.bc||''))homeC=d.bc;
  if(d.tm===0&&myT===1&&/^[A-Z]{4}$/.test(d.rc||''))hop(d.rc);else if(d.tm===1&&myT===0&&homeC)hop(homeC);if(Array.isArray(d.hp)&&d.hp[0]!==hpN){const h=d.hp;hpN=h[0];if(d.ph==='play')shoutUI([h[0],String(h[1]),0,num(h[3],0,PARTY.length-1,0)|0,tidy(h[4]),num(h[5],-1,5,-1)|0,String(h[6]).slice(0,40),String(h[7]),tidy(h[8])])}const mine=d.who&&d.who[PhoneLink.me],r=Number.isInteger(mine)?mine:-1;
  if(r!==me){me=r;G=null;cur=0;sayK='';if(r>=0)want=r}
  if(Array.isArray(d.nm))stn=d.nm.slice(0,6).map(tidy);
  if(d.ph==='lobby'||!Array.isArray(d.T)||d.tm===0&&myT!==0){S=null;G=null;rep=null;mist={};doneId=0}
  else{if(!S||d.t>S.t+5){S={T:[],orders:[],jobs:ROLES.map(()=>null),fx:[],t:d.t,ready:0};G=null;cur=0;sayK='';rep=null;mist={}}
-  S.t=num(d.t,0,999);S.score=d.sc|0;if((d.ck|0)>S.cakes&&d.ph==='play'){happy();feel('good');setTimeout(()=>pop('Cake done! Bravo!'),500);K.clap(1.6,.2,.5)}S.cakes=d.ck|0;S.ready=num(d.rd,0,9);S.out=num(d.out,0,9);S.cur=num(d.cur,0,999)|0;for(let o=0;o<S.cur+2;o++)S.orders[o]=S.orders[o]||{i0:o*TIERS,n:TIERS,done:false};
+  S.t=num(d.t,0,999);S.score=d.sc|0;if((d.ck|0)>S.cakes&&d.ph==='play'){happy();feel('good');setTimeout(()=>pop(isPie()?'Pies done! Bravo!':'Cake done! Bravo!'),500);K.clap(1.6,.2,.5)}S.cakes=d.ck|0;S.ready=num(d.rd,0,9);S.out=num(d.out,0,9);S.cur=num(d.cur,0,999)|0;for(let o=0;o<S.cur+2;o++)S.orders[o]=S.orders[o]||{i0:o*TIERS,n:TIERS,done:false};
   const own=me>=0&&S.jobs[me]&&S.jobs[me].t;
   putT(S.T,d.T,own);
-  const q=S.T.slice(S.cur*TIERS,S.cur*TIERS+TIERS);S.orders[S.cur].done=q.length===TIERS&&q.every(t=>t&&t.fond==='done');
+  const q=S.T.slice(S.cur*TIERS,S.cur*TIERS+TIERS);S.orders[S.cur].done=allDone(q);
   const j=me>=0&&Array.isArray(d.j)&&d.j[me];
   if(!j||j[0]!==cur){const had=me>=0&&S.jobs[me];if(me>=0)S.jobs[me]=null;if(had&&G&&!G.idle&&!(G.end>0)){G=null;if(!j||j[2]===2){feel('bad');pop(me===2||me===3?'It dried out!':'Too late!');sad()}}cur=0}
   if(j&&j[0]!==cur&&j[0]!==doneId&&S.T[j[1]]){cur=j[0];rep=null;S.jobs[me]={r:me,t:S.T[j[1]],id:j[0],at:0,dur:1,redo:j[2]===1,trash:j[2]===2,hum:0};if(j[2]===2)S.T[j[1]].jk=num(j[3],0,5)|0;else if(me===4)S.T[j[1]].clock=false}}
@@ -1094,7 +1230,7 @@ function padHear(d){if(mode!=='pad'||d.role!=='host')return;last1=d;if(d.tm===1&
 function padStep(dt){if(S.ready>0){const b=Math.ceil(S.ready);S.ready-=dt;if(Math.ceil(S.ready)!==b)beep(S.ready>0?440:880,.15);return}S.t=Math.max(0,S.t-dt);
  for(const t of S.T)if(t&&t.clock)t.fresh=Math.max(.02,t.fresh-dt/200);
  {const j=S.jobs[me],t=j&&!j.trash&&(me===2||me===3)?j.t:null;if(t&&t.clock&&t.fresh<=.3){if(!t.felt){t.felt=1;feel('dry')}}else if(t)t.felt=0}
- const j=S.jobs[me];if(!G||G.idle){if(j)G=j.trash?trashG(j):GAMES[me](j);else if(!G)G=waiting()}
+ const j=S.jobs[me];if(!G||G.idle){if(j)G=j.trash?trashG(j):play(me,j);else if(!G)G=waiting()}
  if(G.end>0){G.end-=dt;if(G.end<=0)G=null}else{if(j&&!G.idle)j.hum+=dt;G.up&&G.up(dt)}}
 let uiK='';
 function padUI(){if(mode!=='pad'||!net)return;const d=last1||{},ok=net.ok,play=d.ph==='play'||d.ph==='pause',sig=!ok?'Reconnecting…':(net.direct?'Direct':'Through Claude')+(net.rtt!=null?`, ${Math.round(net.rtt)} ms`:''),taken=Object.entries(d.who||{}).filter(x=>x[0]!==PhoneLink.me).map(x=>x[1]);
@@ -1102,11 +1238,11 @@ function padUI(){if(mode!=='pad'||!net)return;const d=last1||{},ok=net.ok,play=d
  if(tutOn&&play&&me>=0){tutFrom=null;tutShut();return}/* cooking has started */$('#join').hidden=play&&me>=0;const pick=d.tm===0&&myT<0,wait=d.tm===0&&myT===1,tm=d.tm===0||d.tm===1?TEAM[wait?1:d.tm]:'';$('#jT').textContent=d.ph==='end'?(typeof d.win==='string'&&d.win?d.win.slice(0,20):'Time\'s up!'):pick?'Which team are you on?':tm||'You\'re in!';
  const cn=Array.isArray(d.tc)?d.tc:[0,0];$('#jTeam').hidden=!pick;$('#jWho').hidden=pick;$('#jSt').hidden=$('#jQ').hidden=pick||wait;$('#jSwap').hidden=pick||!tm||play||hopping;{const f=num(cn[myT===1?0:1],0,99,0)>=6;$('#jSwap').disabled=f;$('#jSwap').textContent=f?'Other team is full':'Change team'}
  document.querySelectorAll('#jTeam button').forEach((b,i)=>{const n=num(cn[i],0,99,0);b.disabled=n>=6;b.querySelector('span').textContent=n>=6?'This team is full':n?`${n} ${n===1?'player':'players'} so far`:'Be the first'});
- $('#jNote').textContent=!ok?'Lost the big screen. Reconnecting…':pick?'Tap your team.':wait?(hopping||d.rc?'Moving to the Red team\'s screen…':'Pick your face. We are waiting for the Red team\'s screen to connect.'):d.ph==='end'?`${d.ck|0} ${d.ck===1?'cake':'cakes'} delivered, ${d.sc|0} points${tm?' for the '+tm:''}. The grades are on the big screen.`:me<0?'All six stations are taken. You can pick one when it opens up.':`Tap your face, then a station. Look up when it starts.  ${sig}.`;
+ $('#jNote').textContent=!ok?'Lost the big screen. Reconnecting…':pick?'Tap your team.':wait?(hopping||d.rc?'Moving to the Red team\'s screen…':'Pick your face. We are waiting for the Red team\'s screen to connect.'):d.ph==='end'?`${d.ck|0} ${isPie()?(d.ck===1?'pie stand':'pie stands'):d.ck===1?'cake':'cakes'} delivered, ${d.sc|0} points${tm?' for the '+tm:''}. The grades are on the big screen.`:me<0?'All six stations are taken. You can pick one when it opens up.':`Tap your face, then a station. Look up when it starts.  ${sig}.`;
  $('#padT').textContent=me>=0&&S?`${ROLES[me].job}  ${Math.ceil(S.t)/60|0}:${String(Math.ceil(S.t)%60).padStart(2,'0')}`:'';$('#padS').textContent=!ok?sig:S?S.score+' pts':sig;
  $('#hold').hidden=!(d.ph==='pause'||!ok);$('#hold').textContent=!ok?'Reconnecting…':'Paused on the big screen';
  const ck=d.ck&&typeof d.ck==='object'?d.ck:{},offK=Object.entries(ck).filter(x=>x[0]!==PhoneLink.me).map(x=>+x[1]).concat(Array.isArray(d.xk)?d.xk.filter(x=>Array.isArray(x)&&x[0]!==PhoneLink.me).map(x=>+x[1]):[]),mineK=Number.isInteger(ck[PhoneLink.me])?ck[PhoneLink.me]:-1;if(offK.includes(pickK))pickK=mineK;
- const k=me+'|'+taken+'|'+hand+'|'+offK+'|'+pickK;if(k===uiK&&$('#jSt').children.length)return;uiK=k;tabsUI();document.querySelectorAll('#tabs button').forEach((b,i)=>b.disabled=taken.includes(ORDER[i]));
+ const k=dish+'|'+me+'|'+taken+'|'+hand+'|'+offK+'|'+pickK;if(k===uiK&&$('#jSt').children.length)return;uiK=k;$('#tutK').hidden=!NEW[dish];tabsUI();document.querySelectorAll('#tabs button').forEach((b,i)=>b.disabled=taken.includes(ORDER[i]));
  whoGrid($('#jWho .who'),pickK,offK,k=>{pickK=k;try{sessionStorage.setItem('mkitchen_who',k)}catch(e){}beep(500,.06);tell();padUI()});
  const b=$('#jSt');b.textContent='';inOrder((r,i)=>{const x=document.createElement('button'),a=document.createElement('strong'),c=document.createElement('small');x.style.setProperty('--c',r.c);x.className=i===me?'on':'';x.disabled=taken.includes(i);a.textContent=r.job;c.textContent=taken.includes(i)?'Taken by '+nameAt(i):r.how;x.append(a,c);x.onclick=()=>padWant(i);b.append(x)});
  const h=document.createElement('div');h.className='seg';h.style.justifySelf='center';for(const[v,t]of[[1,'Right-handed'],[-1,'Left-handed']]){const x=document.createElement('button');x.textContent=t;x.className=hand===v?'on':'';x.style.cssText='border:0;text-align:center';if(hand!==v)x.style.color='#fff',x.style.background='none';x.onclick=()=>{hand=v;try{localStorage.setItem('mkitchen_hand',v)}catch(e){}padUI()};h.append(x)}b.append(h)}
@@ -1163,6 +1299,19 @@ const TUT_LIE=!!HARD.mare,TUT={
   ['Comida echada a perder',['Arrástrala a la basura'],'La comida se echa a perder si espera demasiado, así que pásala rápido.'],
   ['Fondant seco',['Toca el fondant para rociarle agua'],'Puedes hacerlo mientras tu estación está en espera.']]}};
 const TUT_I=['🥣','🔥','🏗️','💪','🔪','🖌️','👆','🏃','🚒','🗑️','💧'],TUT_C=['#e2632b','#d9487d','#0d6470','#2f66c4','#d59a0b','#8a3fa0','#1f5fc4','#2f9e57','#e0344f','#6b4a26','#2f8fb8'];
+/* one short page for each thing that is new in a dessert */
+const NEW={pie:{icons:['🍒','🥐','🧺','🥧'],colors:['#c2263a','#d59a0b','#8a3fa0','#d9487d'],
+ en:{t:'What\'s new',back:'Back',next:'Next',end:'Let\'s bake!',tip:'Tip: ',p:[
+  ['Fill',['Hold your finger down to pour the fruit','Slide side to side to spread it evenly','Let go at the green line'],'If you pour in one place, it piles up and runs over the edge.'],
+  ['Cut',['Swipe down each blue line to cut 6 strips','Swipe up to pass them to Weave'],'Stay on the line. If the wheel slips off, start that line again where you stopped.'],
+  ['Weave',['Grab the end of the strip and pull it across','Go OVER one and UNDER the next'],'Go the wrong way and the strip tangles. There are 4 strips for each pie.'],
+  ['The oven comes last',['Slide the finished pie in and let go','Take it out when the arrow is on green'],'An order is 4 pies: cherry, blueberry, apple and peach.']]},
+ es:{t:'Lo nuevo',back:'Atrás',next:'Siguiente',end:'¡A hornear!',tip:'Consejo: ',p:[
+  ['Fill (Rellenar)',['Mantén el dedo para verter la fruta','Muévelo a los lados para repartirla','Suelta en la línea verde'],'Si viertes en un solo lugar, se amontona y se derrama.'],
+  ['Cut (Cortar)',['Desliza hacia abajo por cada línea azul para cortar 6 tiras','Desliza hacia arriba: van a Weave'],'No te salgas de la línea. Si la rueda se sale, sigue donde te quedaste.'],
+  ['Weave (Tejer)',['Toma la punta de la tira y jálala al otro lado','Pasa por ENCIMA (OVER) de una y por DEBAJO (UNDER) de la siguiente'],'Si vas al revés, la tira se enreda. Cada pay lleva 4 tiras.'],
+  ['El horno va al final',['Mete el pay terminado y suéltalo','Sácalo cuando la flecha esté en verde'],'Cada pedido lleva 4 pays: cereza, mora azul, manzana y durazno.']]}}};
+let book='how',tutDone=null,tutAuto=false;const bookT=()=>book==='new'?NEW[dish][tutL]:TUT[tutL],bookShow=()=>book==='new'?NEWSHOW[dish]:SHOW;
 let tutI=0,tutPh=0,tutDt=0,tut=null,tutL=/^es/i.test(navigator.language||'')?'es':'en';try{const s=localStorage.getItem('mkitchen_tut');if(TUT[s])tutL=s}catch(e){}
 /* the scripted finger: same calls, in the same order, as a real one */
 const fDown=()=>{ptr.d=true;ptr.sx=ptr.x;ptr.sy=ptr.y;ptr.g=G;if(G&&!(G.end>0)&&G.press)G.press()},fUp=()=>{if(G&&!(G.end>0)&&G.drop&&ptr.g===G)G.drop();ptr.d=false};
@@ -1185,31 +1334,37 @@ const SHOW=[
  function*(){me=5;const t=S.T[0];Object.assign(t,{base:'junk',js:5,jk:4});const g=G=trashG(tutJob(5,t,{trash:true}));yield*fWait(.6);yield*fTo(-85,5,.5);fDown();for(let k=0;G===g&&k<12;k++)yield*fTo(k%2?-85:85,5,1.2);ptr.d=false;tutPh=1;yield*fWait(.4);yield*fDrag(0,100,0,-35,.8);yield*fWait(1.1)},
  function*(){me=5;const t=S.T[0];Object.assign(t,{base:'junk',js:5,jk:0});G=trashG(tutJob(5,t,{trash:true}));yield*fWait(.7);yield*fDrag(0,100,0,-35,.9);yield*fWait(1.2)},
  function*(){me=3;for(const[i,f]of[[0,.32],[1,.5]])Object.assign(S.T[i],{fond:'sheet',clock:true,fresh:f});G=waiting();yield*fWait(.6);for(const x of[-56,56]){yield*fTo(x,16,.4);for(let k=0;k<9;k++){fDown();yield*fWait(.1);fUp();yield*fWait(.14)}}yield*fWait(1)}];
+const NEWSHOW={pie:[
+ function*(){me=1;const g=G=fillG(tutJob(1,S.T[0]));yield*fTo(-90,-45,.6);fDown();let a=0;while(G===g&&g.low<g.LO&&a<40){a+=tutDt*2.6;tutPh=a>2.2?1:0;fMove(-Math.cos(a)*(a>6?104:96),-45);yield}tutPh=2;fUp();yield*fWait(2)},
+ function*(){me=3;const t=S.T[0];t.clock=true;const g=G=stripG(tutJob(3,t));for(const x of[-78,-39,0,39,78])yield*fDrag(x,-116,x+1,126,.55);yield*fWait(.7);yield*fPass(1)},
+ function*(){me=2;const t=S.T[1];t.base='stacked';t.clock=true;const g=G=weaveG(tutJob(2,t));for(let q=0;q<4&&G===g;q++){tutPh=q?1:0;yield*fTo(...g.tip,.35);fDown();yield*fWait(.12);const p=g.tip;let k=0;while(G===g&&g.r===q&&!(g.end>0)&&k<1.02){k+=tutDt*.62;const e=g.demo(Math.min(1,k));fMove(e[0]+(k>=1?Math.sign(e[0])*4:0),e[1]);yield}fUp();yield*fWait(.18)}yield*fWait(1.2)},
+ function*(){me=5;const t=S.T[3];Object.assign(t,{base:'stacked',fond:'done'});const g=G=ovenG(tutJob(5,t));yield*fDrag(0,126,0,18,.8);yield*fTo(60,60,.6);while(G===g&&!g.msg.startsWith('Now!'))yield;tutPh=1;yield*fTo(20,20,.2);fDown();yield*fWait(.05);fUp();yield*fPass(1)}]};
 const TX=r=>-150+60*POS[r];
 function tutStage(g,w,h,tm){g.fillStyle='#fff6e6';g.fillRect(0,0,w,h);const z=Math.min(w/360,h/350);
- if(tutI===7){const b=62*z;scene(g,w,h-b,tm);g.save();g.translate(w/2,h/2);const y=h/2-b;g.fillStyle='#12306b';g.fillRect(-w/2,y,w,b);const f=w/360;ORDER.forEach(r=>{const x=TX(r)*f;box(g,x-28*f,y+7*z,56*f,b-14*z,10,r===me?'#ffd766':'#2d5cad');text(g,ROLES[r].tab,x,y+b/2+1,15*z,r===me?'#0e1f45':'#fff')});hand2(g,ptr.x*f,y+b*.55-(148-ptr.y)*z,ptr.d);g.restore();return}
+ if(book==='how'&&tutI===7){const b=62*z;scene(g,w,h-b,tm);g.save();g.translate(w/2,h/2);const y=h/2-b;g.fillStyle='#12306b';g.fillRect(-w/2,y,w,b);const f=w/360;ORDER.forEach(r=>{const x=TX(r)*f;box(g,x-28*f,y+7*z,56*f,b-14*z,10,r===me?'#ffd766':'#2d5cad');text(g,ROLES[r].tab,x,y+b/2+1,15*z,r===me?'#0e1f45':'#fff')});hand2(g,ptr.x*f,y+b*.55-(148-ptr.y)*z,ptr.d);g.restore();return}
  g.save();g.translate(w/2,h/2-10*z);g.scale(z,z);if(G)G.draw(g,tm);if(G&&!(G.end>0))hand2(g,ptr.x,ptr.y,ptr.d);g.restore()}
-function tutStep(dt,tm){const c=$('#tutS'),[g,w,h]=fit(c);if(!w)return;tutDt=dt;const was=[S,G,me,at,lim,ptr,mode],T0=taught.slice(),ph=tutPh;
- try{lim='normal';mode='solo';if(!tut){at=ROLES.map((_,i)=>i);newGame();S.ready=0;G=null;ptr={d:false,x:110,y:150,px:0,py:0};tutPh=0;tut={run:SHOW[tutI]()}}else({S,G,me,at,ptr}=tut);
-  const end=tut.run.next().done;if(G){if(G.end>0){G.end-=dt;if(G.end<=0)G=null}else if(G.up)G.up(dt)}tutStage(g,w,h,tm);Object.assign(tut,{S,G,me,at,ptr});if(end)tut=null}
- catch(e){console.warn(e);tut=null}finally{[S,G,me,at,lim,ptr,mode]=was;T0.forEach((v,i)=>taught[i]=v)}if(tutPh!==ph)tutNow()}
+function tutStep(dt,tm){const c=$('#tutS'),[g,w,h]=fit(c);if(!w)return;tutDt=dt;const was=[S,G,me,at,lim,ptr,mode],wd=dish,T0=taught.slice(),ph=tutPh;
+ try{if(book==='how')setDish('cake');lim='normal';mode='solo';if(!tut){at=ROLES.map((_,i)=>i);newGame();S.ready=0;G=null;ptr={d:false,x:110,y:150,px:0,py:0};tutPh=0;tut={run:bookShow()[tutI]()}}else({S,G,me,at,ptr}=tut);
+  const end=tut.run.next().done;if(G){if(G.end>0){G.end-=dt;if(G.end<=0)G=null}else if(G.up)G.up(dt)}tutStage(g,w,h,tm);Object.assign(tut,{S,G,me,at,ptr});if(end){tut=null;if(tutAuto)setTimeout(()=>{if(tutOn&&tutAuto)$('#tutX').click()},0)}}
+ catch(e){console.warn(e);tut=null}finally{[S,G,me,at,lim,ptr,mode]=was;setDish(wd);T0.forEach((v,i)=>taught[i]=v)}if(tutPh!==ph)tutNow()}
 function tutNow(){document.querySelectorAll('#tutD li').forEach((x,i)=>x.classList.toggle('now',i===tutPh))}
-function tutUI(){const T=TUT[tutL],p=T.p[tutI],last=tutI===T.p.length-1,D=$('#tutD');$('#tut').lang=tutL;$('#tutT').textContent=T.t;$('#tutS').setAttribute('aria-label',p[0]+': '+p[1].join('. '));D.style.setProperty('--c',TUT_C[tutI]);D.querySelector('h2').textContent=p[0];
+function tutUI(){const T=bookT(),p=T.p[tutI],last=tutI===T.p.length-1,D=$('#tutD');$('#tut').lang=tutL;$('#tutT').textContent=T.t;$('#tutS').setAttribute('aria-label',p[0]+': '+p[1].join('. '));D.style.setProperty('--c',(book==='new'?NEW[dish].colors:TUT_C)[tutI]);D.querySelector('h2').textContent=p[0];
  const o=D.querySelector('ol'),q=D.querySelector('p'),b=document.createElement('strong');o.textContent='';p[1].forEach((s,i)=>{const x=document.createElement('li');x.textContent=(p[1].length>1?i+1+'. ':'')+s;o.append(x)});b.textContent=T.tip;q.textContent='';q.append(b,p[2]);tutNow();
- $('#tutP').textContent=T.back;$('#tutP').disabled=!tutI;$('#tutX').textContent=last?T.end:T.next;
- const n=$('#tutN');n.textContent='';T.p.forEach((x,i)=>{const e=document.createElement('button');e.textContent=TUT_I[i];e.setAttribute('aria-label',x[0]);e.setAttribute('aria-pressed',i===tutI);e.className=i===tutI?'on':'';e.onclick=()=>tutGo(i);n.append(e)});
+ $('#tutP').textContent=T.back;$('#tutP').disabled=!tutI;$('#tutX').textContent=last?(book==='new'&&!tutDone?TUT[tutL].end:T.end):T.next;
+ const n=$('#tutN');n.textContent='';T.p.forEach((x,i)=>{const e=document.createElement('button');e.textContent=(book==='new'?NEW[dish].icons:TUT_I)[i];e.setAttribute('aria-label',x[0]);e.setAttribute('aria-pressed',i===tutI);e.className=i===tutI?'on':'';e.onclick=()=>tutGo(i);n.append(e)});
  document.querySelectorAll('#tutL button').forEach(x=>{const on=x.dataset.l===tutL;x.className=on?'on':'';x.setAttribute('aria-pressed',on)})}
 function tutGo(i){tutI=i;tutPh=0;tut=null;tutUI()}
 let tutFrom=null;
-function tutShut(){tutOn=false;tut=null;$('#tut').hidden=true;sayK='';if(mode==='pad'){uiK='';padUI()}else tabsUI();if(tutFrom)tutFrom.focus()}
-$('#tutB').onclick=$('#tutJ').onclick=e=>{tutFrom=e.currentTarget;tutOn=true;$('#tut').hidden=false;$('#tut').scrollTop=0;tutGo(0)};$('#tutC').onclick=tutShut;$('#tutP').onclick=()=>tutGo(Math.max(0,tutI-1));$('#tutX').onclick=()=>tutI<SHOW.length-1?tutGo(tutI+1):tutShut();
+function tutShut(){tutOn=false;tut=null;$('#tut').hidden=true;sayK='';if(mode==='pad'){uiK='';padUI()}else tabsUI();if(tutFrom)tutFrom.focus();const f=tutDone;tutDone=null;tutAuto=false;if(f)f()}
+function openTut(k,from,then){book=k;tutFrom=from;tutDone=then||null;tutAuto=!!then&&mode==='tv';tutOn=true;$('#tut').hidden=false;$('#tut').scrollTop=0;tutGo(0)}
+$('#tutB').onclick=$('#tutJ').onclick=e=>openTut('how',e.currentTarget);$('#tutK').onclick=$('#newB').onclick=e=>openTut('new',e.currentTarget);$('#tutC').onclick=tutShut;$('#tutP').onclick=()=>tutGo(Math.max(0,tutI-1));$('#tutX').onclick=()=>tutI<bookShow().length-1?tutGo(tutI+1):tutShut();
 document.querySelectorAll('#tutL button').forEach(x=>x.onclick=()=>{tutL=x.dataset.l;try{localStorage.setItem('mkitchen_tut',tutL)}catch(e){}tutUI()});
 
-newGame();S.orders.length=1;demoS=S;S=null;cooksUI();if(chefs.is3D)chefs.ready.then(()=>{if(mode==='solo'&&!$('#menu').hidden)cooksUI();uiK='';if(mode==='tv')seatsUI()});requestAnimationFrame(loop);
+newGame();S.orders.length=1;demoS=S;S=null;if(openDish(lastDish))setDish(lastDish);cooksUI();dishUI();if(chefs.is3D)chefs.ready.then(()=>{if(mode==='solo'&&!$('#menu').hidden)cooksUI();uiK='';if(mode==='tv')seatsUI()});requestAnimationFrame(loop);
 /* the bar fills while the bakers and lettering arrive; a slow network never holds the game back for long */
 {const wait=n=>new Promise(r=>setTimeout(r,n)),fonts=document.fonts?document.fonts.ready:0;
  Promise.race([Promise.allSettled([chefs.is3D?chefs.ready:0,fonts,wait(900)]),wait(8000)]).then(()=>{$('#load').className='lil full';return wait(350)}).then(()=>{$('#load').hidden=true;$('#startB').hidden=$('#tutB').hidden=false})}
 {const get=k=>{try{return(new URLSearchParams(location.search).get(k)||'').toUpperCase().replace(/[^A-Z]/g,'')}catch(e){return''}},c=get('code'),d=get('red');if(c.length===4)joinScreen(c);else if(d.length===4)vsScreen(d)}
-window.__k={hard,folk,get vs(){return vs},rivalUp,get lod(){return lod},working,doing,crew,seats,get chefs(){return chefs},K,crisis,cues,beat,limit,left,rush,find,needs,get S(){return S},get at(){return at},get G(){return G},get me(){return me},get mode(){return mode},get net(){return net},get doneId(){return doneId},finish,set me(v){me=v},step,newGame,view,setPaused(v){paused=v}};
+window.__k={hard,folk,get vs(){return vs},rivalUp,get lod(){return lod},working,doing,crew,seats,get chefs(){return chefs},K,crisis,cues,beat,limit,left,rush,find,needs,get S(){return S},get at(){return at},get G(){return G},get me(){return me},get mode(){return mode},get net(){return net},get doneId(){return doneId},finish,get dish(){return dish},pickDish,ready1,set me(v){me=v},step,newGame,view,setPaused(v){paused=v}};
 }
 </script></body></html>

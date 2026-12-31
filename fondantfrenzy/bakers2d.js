@@ -92,13 +92,18 @@ window.makeChefs=function(roles){
  const cyl=(x,y,w,h,e,side,top)=>{poly([[x-w,y-h],[x-w,y],[x-w,y+e,x,y+e],[x+w,y+e,x+w,y],[x+w,y-h]]);ink(side);oval(x,y-h,w,e);ink(top)};
  const spongy=(x,y,w,h)=>{cyl(x,y,w,h,w*.2,'#f0b254','#f7cc7c');q.save();poly([[x-w,y-h*.62],[x,y-h*.62+w*.36,x+w,y-h*.62],[x+w,y-h*.32],[x,y-h*.32+w*.36,x-w,y-h*.32]]);ink('#fff3df',2.6);q.restore()};
  const fin=(x,y,s,c='#fff3df')=>{poly([[x,y-15*s],[x+9*s,y-15*s],[x-1*s,y],[x+9*s,y+15*s],[x,y+15*s],[x-11*s,y]]);ink(c,3)};
- const G=[
+ let G=[
   {back(){},front(t,b,h){poly([[-54,-40],[-50,-2,-22,8],[22,8],[50,-2,54,-40]]);ink('#b3aaa1');poly([[-38,-30],[-34,-8,-16,2],[-6,2],[-22,-10,-22,-30]]);ink('#d3cbc2',0);oval(0,-40,54,13);ink('#8d857d');oval(0,-37,45,9);ink('#f8d58a',2.6);line([[-22,-37],[0,-32,20,-38]],'#dca951',3)},tool(x,y,t){q.save();q.translate(x,y);q.rotate(.12);poly([[-4,-14],[4,-14],[5,40],[-5,40]]);ink('#e98f35',3.8);q.restore()}},
   {back(){},front(){oval(0,4,60,10);ink('#e9ded0');spongy(0,0,46,26)},tool(x,y){spongy(x,y+13,42,24);oval(x,y-14,11,10);ink('#e6383f',3.4)}},
   {back(){},front(){oval(-6,6,54,9);ink('#e9ded0');cyl(-6,2,40,46,9,'#fff3df','#fffaf0');for(let i=0;i<5;i++)fin(-36+i*15,-12+(i===0||i===4?-3:2),.86)},tool(x,y,t){q.save();q.translate(x,y);q.rotate(.72);poly([[-5,44],[-20,8,-19,-12],[0,-24,19,-12],[20,8,5,44]]);ink('#fde3a4');poly([[-6,-16],[-24,-34,-14,-44],[-4,-46,0,-38],[8,-48,18,-42],[22,-30,6,-16]]);ink('#fde3a4');poly([[-6,42],[6,42],[3,58],[-3,58]]);ink('#a9a19a',3.6);q.restore()}},
   {back(){},front(){poly([[-60,-4],[60,-4],[64,10],[-64,10]]);ink('#3f9d9b');poly([[-46,-14],[-6,-20,44,-13],[52,-7,42,-3],[0,1,-44,-3],[-54,-8,-46,-14]]);ink('#fff3df');fin(-16,-22,.95)},tool(x,y,t){q.save();q.translate(x,y);q.rotate(-.5);poly([[-7,6],[7,6],[7,46],[2,56,-7,42]]);ink('#d8dde0');poly([[-8,-26],[0,-32,8,-26],[8,8],[-8,8]]);ink('#e98f35');q.restore()}},
   {back(){},front(){poly([[-58,4],[-60,-18,-22,-20],[6,-26,30,-18],[62,-16,56,4],[0,14,-58,4]]);ink('#fdebd2');line([[-34,-8],[-18,-14,-4,-10]],SHADE)},tool(x,y){poly([[x-70,y-6],[x-46,y-6],[x-46,y+6],[x-70,y+6],[x-78,y,x-70,y-6]]);ink('#d97c26');poly([[x+70,y-6],[x+46,y-6],[x+46,y+6],[x+70,y+6],[x+78,y,x+70,y-6]]);ink('#d97c26');q.beginPath();q.roundRect(x-48,y-15,96,30,10);ink('#f2a044');line([[x-36,y-6],[x+36,y-6]],'#f9bf74',4)}},
   {back(){},front(){},tool(x,y){for(const s of[-1,1])spongy(x+s*24,y-6,20,16);spongy(x,y-2,22,18);poly([[x-68,y-2],[x+68,y-2],[x+56,y+13],[x-56,y+13]]);ink('#6b625c')}}];
+ const pie2=(x,y,w,c,woven)=>{poly([[x-w,y-14],[x-w*.76,y+4],[x,y+12,x+w*.76,y+4],[x+w,y-14]]);ink('#3ba6b4');oval(x,y-14,w,w*.3);ink(c);oval(x,y-14,w*.82,w*.22);ink('#c2263a',2.6);if(woven){q.save();q.beginPath();q.ellipse(x,y-14,w*.82,w*.22,0,0,TAU);q.clip();for(const k of[-.5,0,.5]){line([[x+k*w-8,y-32],[x+k*w+8,y+4]],INK,10);line([[x+k*w-8,y-32],[x+k*w+8,y+4]],c,7);line([[x-w,y-14+k*w*.3],[x+w,y-14+k*w*.3]],INK,8);line([[x-w,y-14+k*w*.3],[x+w,y-14+k*w*.3]],c,5.5)}q.restore()}};
+ const GC=G,GP=G.map((o,r)=>r===1?{back(){},front(){pie2(0,4,54,'#f4dcae',false)},tool(x,y){poly([[x-44,y-10],[x-30,y+18,x,y+18],[x+30,y+18,x+44,y-10]]);ink('#4aa3c7');oval(x,y-10,44,10);ink('#d2304a')}}
+  :r===2?{back(){},front(){pie2(-6,2,54,'#f4dcae',true)},tool(x,y){q.save();q.translate(x,y);q.rotate(.6);q.beginPath();q.roundRect(-7,-38,14,80,4);ink('#f4dcae');q.restore()}}
+  :r===3?{back(){},front(){poly([[-60,-4],[60,-4],[64,10],[-64,10]]);ink('#3f9d9b');for(let i=0;i<5;i++){poly([[-46+i*19,-18],[-34+i*19,-18],[-33+i*19,0],[-47+i*19,0]]);ink('#f4dcae',3)}},tool(x,y){q.save();q.translate(x,y);q.rotate(-.4);q.beginPath();q.roundRect(-6,-28,12,44,6);ink('#d9487d');oval(0,28,17,17);ink('#dfe5e8');q.restore()}}
+  :r===5?{back(){},front(){},tool(x,y){pie2(x,y-6,46,'#dd9a45',true);poly([[x-68,y-2],[x+68,y-2],[x+56,y+13],[x-56,y+13]]);ink('#6b625c')}}:o);
  const REST=[[24,-66],[0,-46],[44,-44],[40,-14],[0,-36],[0,-14]];
  const YC=100;/* the counter edge, measured down from the chin */
  function motion(i,r,t,b,c,cheer){const p=t*7+i*1.3,s=Math.sin(p),o=Math.cos(p),E={};
@@ -120,7 +125,7 @@ window.makeChefs=function(roles){
  const walk_=[],spot_=[];let lt=0;
  return{canvas:cv,walk:walk_,spot:spot_,cast:PARTY,pics,wear(i,k){sit[i]=k},
   ready:Promise.all(pics.map(i=>i.decode().catch(()=>0))),
-  draw(w,h,d,t,st){const dt=Math.min(.1,Math.max(0,t-lt));lt=t;const W=Math.round(w*d),H=Math.round(h*d);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}q=g;q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,W,H);q.imageSmoothingQuality='high';
+  draw(w,h,d,t,st){const dt=Math.min(.1,Math.max(0,t-lt));lt=t;G=st.dish==='pie'?GP:GC;const W=Math.round(w*d),H=Math.round(h*d);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}q=g;q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,W,H);q.imageSmoothingQuality='high';
    const n=C.length,edge=h*.6,slot=w/n,S=Math.min(slot/196,edge*.93/318),sx=f=>w*f,K=1-Math.exp(-dt*9);
    const go=C.map((c,p)=>{const r=st.at[p];if(!(r>=0)){walk_[p]=false;c.f=null;return null}const to=(st.pos[r]+.5)/n;if(c.f==null)c.f=to;const gap=to-c.f;c.f+=Math.sign(gap)*Math.min(Math.abs(gap),dt*.55);const wk=Math.abs(gap)>.004;walk_[p]=wk;spot_[p]=c.f;c.busy+=((st.busy[r]&&!wk?1:0)-c.busy)*K;c.cheer+=((st.cheer&&!wk?1:0)-c.cheer)*K;c.m=person(p,r,t);return{p,r,wk,gap}});
    const base=(f,y=0)=>q.setTransform(d*S,0,0,d*S,d*sx(f),d*(edge+y));
