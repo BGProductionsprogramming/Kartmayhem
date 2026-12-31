@@ -240,6 +240,8 @@ body[data-team] #game.tv #pts{margin-right:auto}body[data-team=red] #party #pGo{
   <div id="tutD"><h2></h2><ol></ol><p></p></div>
   <div id="tutF"><button class="plain" id="tutP"></button><button class="big" id="tutX"></button></div>
 </div><button class="xb" id="tutC" aria-label="Close / Cerrar">✕</button></div>
+<script src="vendor/howler.min.js"></script>
+<script src="sounds.js"></script>
 <script src="bakers2d.js?v=10"></script>
 <script src="vendor/three.min.js"></script>
 <script src="bakers3d.js?v=5"></script>
@@ -324,13 +326,29 @@ function save(){if(mode!=='solo')return;try{localStorage.setItem('mkitchen_v2',J
 try{const s=JSON.parse(localStorage.getItem('mkitchen_v2')||localStorage.getItem('mkitchen_v1'));if(s){me=myP=clamp(s.me|0,0,5);myK=clamp(s.who|0,0,PARTY.length-1);staff=clamp(s.staff|0||6,1,6);if(LIMITS[s.lim])lim=s.lim;speed=+s.speed||1;hand=s.hand===-1?-1:1}}catch(e){}/* the dessert last played alone, if it is still open */const lastDish=(()=>{try{return localStorage.getItem('mkitchen_dish')||'cake'}catch(e){return'cake'}})();if(!may(myK))myK=open0;
 
 /* ---------- sound ---------- */
-let ac;function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();warmCrowd()}catch(e){}}
+/* howler.js (MIT, github.com/goldfire/howler.js) plays the recordings in sounds.js and owns the one audio context. The tunes,
+   sirens and boos that are still made in code go through it too, so one limiter and one mute switch cover everything */
+let ac,deck=null,main=null;
+function audio(){try{if(!ac){const H=window.Howler;if(H&&window.Howl){H.autoSuspend=false;H._mobileUnloaded=true;/* never swap the context once it is shared */H.volume(1);if(H.usingWebAudio&&H.ctx)ac=H.ctx}
+  if(ac){main=ac.createDynamicsCompressor();main.threshold.value=-14;main.ratio.value=6;main.attack.value=.004;main.release.value=.18;H.masterGain.disconnect();H.masterGain.connect(main);const lim=ac.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;main.connect(lim);const trim=ac.createGain();trim.gain.value=.86;lim.connect(trim);trim.connect(ac.destination);
+   if(window.SOUNDS)deck=new Howl({src:[SOUNDS.src],format:['mp3'],sprite:SOUNDS.map,pool:28,onloaderror(){deck=null;crowd.t=0;warmCrowd()}})}
+  else ac=new(window.AudioContext||window.webkitAudioContext)()}ac.resume();warmCrowd()}catch(e){}}
+const speaker=()=>main?Howler.masterGain:ac.destination,lastOf={},lastAt={};
+/* play one recording: k its name, p left to right, v how loud, x how fast (and high), wob how much each play varies. False if it cannot */
+function snd(k,p=0,v=1,x=1,wob=.05){if(!deck||muted||tutOn||ac.state!=='running'||deck.state()!=='loaded'||!SOUNDS.n[k])return false;Howler.state='running';
+ const n=SOUNDS.n[k];let i=Math.random()*n|0;if(n>1&&i===lastOf[k])i=(i+1)%n;lastOf[k]=i;const id=deck.play(k+i);if(id==null)return false;deck.volume(clamp(v*(1+rnd(-wob,wob)),0,1),id);deck.rate(clamp(x*(1+rnd(-wob,wob)),.5,4),id);if(Math.abs(p)>.05||deck.stereo(id))deck.stereo(clamp(p,-1,1),id);return id}
+const sndIn=(t,...q)=>t?setTimeout(()=>snd(...q),t*1000):snd(...q);
+/* the sound of the player's own hands, at most once every gap seconds */
+function own(k,v,gap=0,x=1){if(!deck||deck.state()!=='loaded')return false;const t=performance.now()/1000;if(t-(lastAt[k]||0)<gap)return true;lastAt[k]=t;snd(k,0,v,x,.08);return true}
+/* a pot simmers quietly while the kitchen is open */
+let simId=0,simAt=0;function simmer(){simAt=performance.now();if(!simId&&deck&&deck.state()==='loaded'&&(simId=snd('simmer',0,.001,1,0)||0))deck.fade(.001,.09,1200,simId)}
+setInterval(()=>{if(simId&&(muted||performance.now()-simAt>500)){const i=simId;simId=0;deck.fade(deck.volume(i),0,300,i);setTimeout(()=>deck.stop(i),340)}},250);
 /* tablets can silence a page after a call, an alarm or a locked screen: any touch wakes the sound again */
 addEventListener('pointerup',()=>{if(ac&&ac.state!=='running')try{ac.resume()}catch(e){}},{passive:true});
-function beep(f,d=.1,type='triangle',v=.12,to){if(!ac||muted||tutOn)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start();o.stop(t+d)}
+function beep(f,d=.1,type='triangle',v=.12,to){if(!ac||muted||tutOn)return;/* tunes on a wooden mallet, buttons as a soft tap */if(type==='triangle'&&!to&&(d<=.06?snd('tap',0,v*3,clamp(f/500,.7,2),0):f>=220&&f<=1760&&snd('note',0,Math.min(1,v*4.5),f/440,0)))return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(speaker());o.start();o.stop(t+d)}
 /* kitchen sounds. Each comes from where it happens: pan is -1 (left) to 1 (right) */
 let bus=null,grit=null;
-function out(pan,v){if(!ac||muted||tutOn)return null;if(!bus){bus=ac.createDynamicsCompressor();bus.connect(ac.destination);grit=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=grit.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}const g=ac.createGain();g.gain.value=v;if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=clamp(pan||0,-1,1);g.connect(p).connect(bus)}else g.connect(bus);return g}
+function out(pan,v){if(!ac||muted||tutOn)return null;if(!bus){bus=ac.createDynamicsCompressor();bus.connect(speaker());grit=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=grit.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}const g=ac.createGain();g.gain.value=v;if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=clamp(pan||0,-1,1);g.connect(p).connect(bus)}else g.connect(bus);return g}
 function env(g,t,d,a=.004){g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(1,t+a);g.gain.exponentialRampToValueAtTime(.001,t+d)}
 function tone(pan,v,f,d,type='sine',to=0,at=0){const o=out(pan,v);if(!o)return;const t=ac.currentTime+at,q=ac.createOscillator(),g=ac.createGain();q.type=type;q.frequency.setValueAtTime(f,t);if(to)q.frequency.exponentialRampToValueAtTime(to,t+d);env(g,t,d);q.connect(g).connect(o);q.start(t);q.stop(t+d+.02)}
 function hiss(pan,v,f,d,type='bandpass',q=1,to=0,at=0,a=.004){const o=out(pan,v);if(!o)return;const t=ac.currentTime+at,n=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();n.buffer=grit;n.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(to)b.frequency.exponentialRampToValueAtTime(to,t+d);env(g,t,d,a);n.connect(b).connect(g).connect(o);n.start(t,Math.random()*.8);n.stop(t+d+.02)}
@@ -343,7 +361,7 @@ function makeClap(){const d=new Float32Array(RATE*4.2);for(let p=0;p<34;p++){con
 /* booing: voices singing an open "boo", heavy between 400 and 1000 Hz where tablets and phones are strong */
 function makeBoo(done){/* one voice at a time, so the game never waits for it */const L=2.1,d=new Float32Array(RATE*L);let p=0;const voice=()=>{const f0=p%3?rnd(125,190):rnd(210,300),st=rnd(0,.3),len=rnd(1.2,1.65),wv=rnd(4,6),n0=st*RATE|0,n=len*RATE|0,F=[rnd(420,520),rnd(800,980)];let ph=rnd(0,TAU);const H=[];for(let h=1;h*f0<2600;h++){const f=h*f0*.9;H.push([h,Math.exp(-(((f-F[0])/170)**2))+.8*Math.exp(-(((f-F[1])/210)**2))+.12*Math.exp(-(((f-2300)/400)**2))+.03])}
   for(let i=0;i<n&&n0+i<d.length;i++){const k=i/n,f=f0*(1.06-.3*k*k)*(1+.012*Math.sin(TAU*wv*i/RATE));ph+=TAU*f/RATE;let y=0;for(const[h,a]of H)y+=a*Math.sin(ph*h);d[n0+i]+=y*Math.min(1,i/(RATE*.09))*Math.min(1,(1-k)*3.2)}if(++p<13)setTimeout(voice,40);else done(level(d,.3))};voice()}
-function warmCrowd(){if(!ac||crowd.t)return;crowd.t=1;const put=(k,d)=>{const b=ac.createBuffer(1,d.length,RATE);b.getChannelData(0).set(d);crowd[k]=b};setTimeout(()=>put('clap',makeClap()),250);setTimeout(()=>makeBoo(d=>put('boo',d)),500)}
+function warmCrowd(){if(!ac||crowd.t)return;crowd.t=1;const put=(k,d)=>{const b=ac.createBuffer(1,d.length,RATE);b.getChannelData(0).set(d);crowd[k]=b};if(!deck)setTimeout(()=>put('clap',makeClap()),250);setTimeout(()=>makeBoo(d=>put('boo',d)),500)}
 function roar(k,v,at=0,len=0){if(!crowd[k])return warmCrowd();const o=out(0,v);if(!o)return;const t=ac.currentTime+at,n=ac.createBufferSource();n.buffer=crowd[k];if(len&&len<4){o.gain.setValueAtTime(v,t+Math.max(.1,len-.7));o.gain.linearRampToValueAtTime(.0001,t+len)}n.connect(o);n.start(t);if(len)n.stop(t+Math.min(4.2,len+.1))}
 const bell=(p,v,f,at=0)=>[[1,1,1.5],[2.01,.45,1],[2.99,.3,.7],[4.2,.15,.4]].forEach(a=>tone(p,v*a[1],f*a[0],a[2],'sine',0,at));
 const K={
@@ -382,6 +400,15 @@ const K={
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.75,t+.05);g.gain.setValueAtTime(.75,t+.2);g.gain.linearRampToValueAtTime(.45,t+.27);g.gain.linearRampToValueAtTime(1,t+.4);g.gain.setValueAtTime(1,t+.85);g.gain.exponentialRampToValueAtTime(.001,t+D);f.connect(tr).connect(g).connect(o);lfo.start(t);lfo.stop(t+D)},
  warn:p=>{tone(p,.13,1250,.09,'square');tone(p,.13,1250,.09,'square',0,.15)},
  cutlery:p=>[0,.07,.19].forEach(a=>tone(p,.045,rnd(2300,4300),.18,'sine',0,a))};
+/* the recordings take over from the sounds above; those still play if a recording cannot */
+{const swap=(k,f)=>{const was=K[k];K[k]=(...q)=>deck&&deck.state()==='loaded'?f(...q):was(...q)};
+ for(const[k,v]of Object.entries({whisk:.34,knead:.6,chop:.36,squish:.28,clink:.32,door:.95,fire:.85,spray:.8,burn:.4,plop:.75,thud:1,chime:.52,trash:.85,pot:.17,cutlery:.14}))swap(k,p=>snd(k,p,v));
+ swap('step',(p,k)=>snd('step',p,.28,k?1.06:.96));swap('tick',(p,k)=>snd('tick',p,.26,k?1.15:.95,0));swap('ding',p=>{snd('ding',p,.85,1,0);sndIn(.32,'ding',p,.85,1,0)});
+ swap('crack',(p,big)=>{for(let i=0;i<(big?3:1);i++)sndIn(i*.11,'crack',p,big?.7:.42)});
+ const slip=K.slip;K.slip=p=>{slip(p);sndIn(.4,'splat',p,.7)};
+ swap('order',()=>{snd('bell',0,.85,1,0);sndIn(.2,'bell',0,.85,1,0);K.clap(3.4,.35)});
+ swap('help',p=>{[0,.13,.26].forEach(a=>sndIn(a,'bell',p,1,1,0));[.42,.78].forEach((a,i)=>{tone(p,.34,i?660:494,.3,'sawtooth',i?700:520,a);tone(p,.22,i?1320:988,.3,'square',0,a)})});
+ swap('clap',(len=3.4,at=0,loud=1)=>{setTimeout(()=>{const i=snd('clap',0,loud,1,0);if(i&&len<4)setTimeout(()=>deck.fade(loud,0,700,i),Math.max(.1,len-.7)*1000)},at*1000)})}
 const PAN=r=>(AT(r)-.5)*1.5,DOING=[['whisk',.24,.36],['clink',1.1,2.2],['squish',.5,.85],['chop',.3,.5],['knead',.55,.75],null],DONE=['plop','thud','chime','plop','plop','door'];
 /* a cue made on a phone is also heard on the big screen, at that player's station */
 const cues={},CUES=['door','ding','burn','slip','buzz','spray','help'];
@@ -390,7 +417,7 @@ const FEEL={tap:14,good:28,buzz:[170,170,170],slip:90,burn:[260,90,260],ding:45,
 function feel(k){if(tutOn)return;try{if(navigator.vibrate){navigator.vibrate(FEEL[k]);return}if(!('switch' in HTMLInputElement.prototype))return;if(!flip){flip=document.createElement('label');flip.style.display='none';flip.setAttribute('aria-hidden','true');const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;flip.append(i);document.body.append(flip)}flip.click()}catch(e){}}
 function cue(k){K[k](0);if(FEEL[k]&&k!=='help')feel(k);if(k==='help')feel('good');if(mode==='pad'){cues[k]=(cues[k]||0)+1;tell()}}
 const beat={t:ROLES.map(()=>0),k:0,job:0,step:[],near:4,at:null};
-function kitchenSound(dt){if(!ac||muted)return;
+function kitchenSound(dt){if(!ac||muted)return;simmer();
  ROLES.forEach((_,r)=>{const j=S.jobs[r];if(!j||j.trash||!at.includes(r)||mode==='solo'&&r===me)return;if(r!==5&&!working(r))return;if((beat.t[r]-=dt)>0)return;
   if(r===5){if(beat.job!==j.id){beat.job=j.id;if(!(mode==='tv'&&manned(5)))K.door(PAN(5))}K.tick(PAN(5),beat.k^=1);beat.t[r]=.5;return}
   const d=DOING[r];K[d[0]](PAN(r));beat.t[r]=rnd(d[1],d[2])});
@@ -523,7 +550,7 @@ function win(j,q){pop(grade(q));q>=.72?happy():beep(330,.2);finish(j,q);G.end=.5
 /* finished item: flick it up to the next cook */
 function send(j,q,to,art){let y=0,go=0,sent=false;const fin=()=>{if(!sent){sent=true;finish(j,q)}};pop(grade(q));q>=.72?happy():beep(330,.2);
  G={leave:fin,get msg(){return to<0?'Slide it up to the pie stand':`Slide it up to ${nameAt(to)||'the '+ROLES[to].tab+' station'}`},demo:k=>[0,70-120*k],sub:j.r===0||j.r===5||j.r===4&&isTorte()?'Or just tap it':'Or just tap it. The fondant is hardening!',
-  move(){if(!go)y=Math.min(0,ptr.y-ptr.sy)},drop(){if(y<-35||Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy)<12&&ptr.g===G){go=1;beep(500,.2,'sine',.1,1200)}else y=0},
+  move(){if(!go)y=Math.min(0,ptr.y-ptr.sy)},drop(){if(y<-35||Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy)<12&&ptr.g===G){go=1;own('whoosh',.4)||beep(500,.2,'sine',.1,1200)}else y=0},
   up(dt){if(go){y-=dt*1100;if(y<-420){fin();G=null;return}}},
   draw(g,t){const b=go?0:Math.sin(t*5)*6;g.save();g.translate(0,20+y+b);art(g);g.restore();if(!go){g.globalAlpha=.5+.5*Math.sin(t*6);for(let i=0;i<3;i++){g.strokeStyle='#1f5fc4';g.lineWidth=9;g.lineCap='round';g.beginPath();g.moveTo(-22,-112+i*17);g.lineTo(0,-128+i*17);g.lineTo(22,-112+i*17);g.stroke()}g.globalAlpha=1}}}}
 /* shows the gesture until the player starts: at once on their first few turns, later only if they pause */
@@ -549,7 +576,7 @@ const MESS=10;
 function mixG(j){const SPLASH=hard().splash;let a=null,turn=0,sp=0,over=0,rest=0,n=0,lx=0,ly=0,acc=0,ang=-.8,drops=[];const need=56;
  return{get msg(){return rest>.4?'Too fast!':sp>SPLASH*.8?'Slow down! It will splash':'Stir round and round'},demo:k=>{const a=k*TAU*1.5-.8;return[Math.cos(a)*70,25+Math.sin(a)*70]},get sub(){return n?`${n} ${n===1?'splash':'splashes'}, -${n*MESS} points`:'Fast is good, but too fast makes a mess'},
   press(){a=Math.atan2(ptr.y-25,ptr.x);lx=ptr.x;ly=ptr.y},move(){const b=Math.atan2(ptr.y-25,ptr.x);if(a!=null){let d=b-a;d=Math.atan2(Math.sin(d),Math.cos(d));const far=Math.hypot(ptr.x-lx,ptr.y-ly)/72;acc+=Math.max(Math.min(Math.abs(d),far*1.6),far)}lx=ptr.x;ly=ptr.y;a=b;ang=b},
-  up(dt){sp=lerp(sp,acc/dt,1-Math.exp(-dt*6));acc=0;rest=Math.max(0,rest-dt);if(sp>1){turn+=Math.max(sp,4)*dt*(rest>0?.55:1);if(Math.random()<dt*sp*.5)beep(150+sp*7,.05,'sine',.08)}
+  up(dt){sp=lerp(sp,acc/dt,1-Math.exp(-dt*6));acc=0;rest=Math.max(0,rest-dt);if(sp>1){turn+=Math.max(sp,4)*dt*(rest>0?.55:1);if(Math.random()<dt*sp*.5)own('whisk',.34,.2,.85+sp*.012)||beep(150+sp*7,.05,'sine',.08)}
    drops=drops.filter(d=>{d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=900*dt;return d.y<260});
    over=sp>SPLASH?over+dt:Math.max(0,over-dt*2);
    if(over>.09&&rest<=0){n++;over=0;rest=1.7;sp*=.5;for(let i=0;i<22;i++){const q=rnd(0,TAU);drops.push({x:Math.cos(q)*80,y:25+Math.sin(q)*70,vx:Math.cos(q)*rnd(120,320),vy:-rnd(160,420),r:rnd(4,11)})}messy()}
@@ -617,7 +644,7 @@ function kneadG(j){const t=j.t;let soft=j.redo?.5:0,dir=0,lie=false,sq=0,n=0,goo
     const o=((tm*1.6)%1)*34;g.save();g.translate(0,20);g.rotate(lie?a+Math.PI:a);g.fillStyle=lie?'#e3152d':'#fff';g.strokeStyle=lie?'#fff':'#12306b';g.lineWidth=5;g.lineJoin='round';g.beginPath();g.moveTo(-42+o,-12);g.lineTo(16+o,-12);g.lineTo(16+o,-32);g.lineTo(58+o,0);g.lineTo(16+o,32);g.lineTo(16+o,12);g.lineTo(-42+o,12);g.closePath();g.stroke();g.fill();g.restore();bar(g,soft,155,GOLD,'Softness')}};
  function roll(q1){const B=[0,0,0,0,0,0];let y=-90;return{msg:'Roll up and down',sub:'Keep going until the whole sheet is flat',demo:k=>[0,Math.sin(k*TAU*1.5)*95],
   press(){y=clamp(ptr.y,-108,120)},
-  move(){const ny=clamp(ptr.y,-108,120),d=Math.abs(ny-y);if(d){for(let k=0;k<B.length;k++){const c=-85+k*38;if(Math.abs((y+ny)/2-c)<20+d/2)B[k]+=Math.min(d,38)/38*.3}if(Math.random()<.12)beep(130,.05,'sine',.1)}y=ny;
+  move(){const ny=clamp(ptr.y,-108,120),d=Math.abs(ny-y);if(d){for(let k=0;k<B.length;k++){const c=-85+k*38;if(Math.abs((y+ny)/2-c)<20+d/2)B[k]+=Math.min(d,38)/38*.3}if(Math.random()<.12)own('knead',.45,.24)||beep(130,.05,'sine',.1)}y=ny;
    if(B.every(v=>v>=1)){const mx=Math.max(...B),q=clamp(1.18-(mx-1)*.28,.3,1);t.fresh=1;t.clock=true;send(j,q1*.45+q*.55,3,g=>{box(g,-108,-80,216,170,24,mix(t.hue,'#7a5a2c',.38));box(g,-108,-88,216,170,24,hardC(t))})}},
   draw(g){box(g,-165,-115,330,262,26,'#d99a5b');B.forEach((v,k)=>{const w=70+Math.min(v,1)*62,c=v>1.7?mix(t.hue,'#ffffff',.45):mix(mix(t.hue,'#7a5a2c',.38),t.hue,Math.min(v,1));box(g,-w,-104+k*38,w*2,40,k===0||k===5?16:4,c)});
    box(g,-160,y-6,320,12,6,'#6e3d18');box(g,-128,y-17,256,34,15,'#a8682f');box(g,-122,y-13,244,9,5,'#cf9354');bar(g,B.reduce((a,v)=>a+Math.min(v,1),0)/6,155,GOLD,'Rolled out')}}}}
@@ -630,7 +657,7 @@ function cutG(j){const t=j.t,D=hand,R=102,CX=-62*D,CY=2,HX=90*D,HY=16,tg=outline
   demo:k=>{const f=warn?(warn.i+Math.round(k*warn.n))%NP:(seen>4?gap().i+Math.round(k*12):Math.round(k*26))%NP,p=tg[f];return[p[0]+HX,p[1]+HY]},
   up(dt){const n=hit.filter(Boolean).length;if(n!==seen){seen=n;quiet=0}else quiet+=dt;if(warn){warn=gap();return}if(n>=NP*.5&&quiet>(ptr.d?1.1:.35)){warn=gap();beep(300,.18,'triangle',.14);setTimeout(()=>beep(300,.18,'triangle',.14),220)}},
   press(){/* after a warning the knife goes to the start of the missed part by itself */if(warn&&!ptr.cont){const w=gap(),p=tg[(w.i+NP-1)%NP];kx=p[0];ky=p[1];trail.push(null,[kx,ky])}/* the knife moves with the finger from wherever it was, so nothing jumps */ox=kx-ptr.x;oy=ky-ptr.y;if(!trail.length){trail.push([kx,ky]);mark(kx,ky)}},
-  move(){const k=t.fresh<.42?.45:1,nx=lerp(kx,ptr.x+ox,k),ny=lerp(ky,ptr.y+oy,k),l=Math.hypot(nx-kx,ny-ky),n=Math.max(1,Math.ceil(l/4));if(l<1)return;for(let i=1;i<=n;i++)mark(lerp(kx,nx,i/n),lerp(ky,ny,i/n));kx=nx;ky=ny;trail.push([kx,ky]);if(Math.random()<.15)beep(rnd(700,900),.03,'square',.02);
+  move(){const k=t.fresh<.42?.45:1,nx=lerp(kx,ptr.x+ox,k),ny=lerp(ky,ptr.y+oy,k),l=Math.hypot(nx-kx,ny-ky),n=Math.max(1,Math.ceil(l/4));if(l<1)return;for(let i=1;i<=n;i++)mark(lerp(kx,nx,i/n),lerp(ky,ny,i/n));kx=nx;ky=ny;trail.push([kx,ky]);if(Math.random()<.15)(own('chop',.3,.2)||beep(rnd(700,900),.03,'square',.02));
    if(hit.filter(Boolean).length>=NP-3){const raw=hit.map((h,i)=>h?[(h.x-CX)/R,(h.y-CY)/R]:[(tg[i][0]-CX)/R,(tg[i][1]-CY)/R]),ideal=outline(t.shape);
     /* the kitchen trims it: mostly the clean shape, with a hint of the player's own cut */
     const pts=ideal.map((p,i)=>{let x=0,y=0;for(let o=-3;o<=3;o++){const k=(i+o+NP)%NP;x+=raw[k][0]-ideal[k][0];y+=raw[k][1]-ideal[k][1]}return[p[0]+x/7*.22,p[1]+y/7*.22]}),t0=performance.now();t.pts=pts;const e=er.reduce((a,v)=>a+v,0)/er.length;const q=1-Math.max(0,e-3)/24-stray*.004;send(j,clamp(q,.2,1),2,g=>{const k=clamp((performance.now()-t0-150)/450,0,1),e=k*k*(3-2*k);finPiece(g,k<1?raw.map((p,i)=>[lerp(p[0],pts[i][0],e),lerp(p[1],pts[i][1],e)]):pts,0,0,R,hardC(t),dryOf(t));const a=(performance.now()-t0-450)/700;if(a>0&&a<1)for(let i=0;i<7;i++){const q=pts[i*11],z=Math.sin(a*Math.PI)*(7+i%3*4);g.save();g.translate(q[0]*R*1.08,q[1]*R*1.08);g.rotate(a*1.5+i);g.fillStyle='#ffd766';g.beginPath();for(let c=0;c<8;c++)g.lineTo(Math.cos(c*TAU/8)*(c%2?z*.35:z*1.5),Math.sin(c*TAU/8)*(c%2?z*.35:z*1.5));g.fill();g.restore()}})}},
@@ -668,7 +695,7 @@ function glueG(j){const t=j.t,C=7,Rw=4,A=Array(C*Rw).fill(0);let lx,ly;const px=
  const dab=(x,y)=>{for(let i=0;i<A.length;i++)if(Math.hypot(px(i)-x,py(i)-y)<25)A[i]+=.34};
  const body=(g)=>{g.save();g.translate(0,20);tierArt(g,300*BARE,150,t,true);g.restore()};
  return{msg:'Rub glue on every purple dot',sub:'Slide your finger back and forth',demo:k=>[Math.sin(k*TAU*1.5)*84,-28+k*90],
-  press(){lx=ptr.x;ly=ptr.y;dab(lx,ly)},move(){const l=Math.hypot(ptr.x-lx,ptr.y-ly);if(l>9){const n=Math.ceil(l/14);for(let i=1;i<=n;i++)dab(lerp(lx,ptr.x,i/n),lerp(ly,ptr.y,i/n));lx=ptr.x;ly=ptr.y;if(Math.random()<.2)beep(rnd(260,330),.05,'sine',.05)}
+  press(){lx=ptr.x;ly=ptr.y;dab(lx,ly)},move(){const l=Math.hypot(ptr.x-lx,ptr.y-ly);if(l>9){const n=Math.ceil(l/14);for(let i=1;i<=n;i++)dab(lerp(lx,ptr.x,i/n),lerp(ly,ptr.y,i/n));lx=ptr.x;ly=ptr.y;if(Math.random()<.2)own('squish',.26,.2)||beep(rnd(260,330),.05,'sine',.05)}
    if(A.every(v=>v>=.34)){const av=A.reduce((a,v)=>a+v,0)/A.length;G=place(clamp(1.2-Math.max(0,av-1.2)*.16,.3,1))}},
   draw(g){body(g);A.forEach((v,i)=>{if(v>0)disc(g,px(i),py(i),17+Math.min(v,2)*4,'rgba(255,255,255,.75)')});A.forEach((v,i)=>{if(v<=0)disc(g,px(i),py(i),7,'#8a3fa0')});
    const x=ptr.d?ptr.x:120,y=ptr.d?ptr.y:-60;g.save();g.translate(x,y);g.rotate(.6);box(g,-13,-22,26,28,6,'#f5e0b8');box(g,-14,-36,28,16,3,'#9ba3a8');box(g,-8,-100,16,66,8,'#8a3fa0');g.restore()}};
@@ -776,7 +803,7 @@ function fillG(j){const t=j.t,f=fruit(t),N=24,X=i=>-114+i*(228/(N-1)),Y=v=>122-v
  return{get low(){return low()},LO,get msg(){return low()>=LO?(ptr.d?'Stop! Let go now':'Lovely!'):over>.02&&told>0?'It ran over the edge!':ptr.d&&top()>.88?'Too high there! Move along':'Hold to pour the fruit'},get sub(){return low()>=LO?'It is full':'Slide side to side to fill it evenly, up to the green line'},demo:k=>[Math.sin(k*TAU)*86,-40],
   press(){bx=clamp(ptr.x,-104,104)},
   up(dt){tm+=dt;told=Math.max(0,told-dt);if(ptr.d){const nx=clamp(ptr.x+Math.sin(tm*5.3)*sway*13,-104,104);if(Math.abs(nx-bx)>.6)face=Math.sign(nx-bx);bx=lerp(bx,nx,1-Math.exp(-dt*16))}tilt=lerp(tilt,ptr.d?1:0,1-Math.exp(-dt*11));
-   if(ptr.d&&tilt>.55){acc+=dt;ran+=dt;while(acc>.02){acc-=.02;air.push({x:bx+rnd(-9,9),y:by+34,v:120,r:rnd(6,11),a:rate*.02*N})}if(Math.random()<dt*9)beep(rnd(170,260),.06,'sine',.07,120)}
+   if(ptr.d&&tilt>.55){acc+=dt;ran+=dt;while(acc>.02){acc-=.02;air.push({x:bx+rnd(-9,9),y:by+34,v:120,r:rnd(6,11),a:rate*.02*N})}if(Math.random()<dt*9)own('squish',.34,.17,.85)||beep(rnd(170,260),.06,'sine',.07,120)}
    air=air.filter(d=>{d.v+=900*dt;d.y+=d.v*dt;const i=clamp(Math.round((d.x+114)/(228/(N-1))),0,N-1);if(d.y<Y(H[i])-4)return true;let w=0;const G2=H.map((_,k)=>{const e=Math.exp(-((k-i)**2)/9);w+=e;return e});H.forEach((v,k)=>H[k]=v+d.a*G2[k]/w);return false});
    /* it settles slowly, and anything above the rim runs off */
    const D=Math.min(.9,dt*22);for(let q=0;q<3;q++){const o=H.slice();for(let i=0;i<N;i++)H[i]+=D*((o[Math.max(0,i-1)]+o[Math.min(N-1,i+1)])/2-o[i])}
@@ -797,7 +824,7 @@ function fillG(j){const t=j.t,f=fruit(t),N=24,X=i=>-114+i*(228/(N-1)),Y=v=>122-v
 
 /* CUT: one swipe along each blue line with the pastry wheel */
 function stripG(j){const t=j.t,L=[-78,-39,0,39,78],T0=-108,T1=118,M=14,CS=(T1-T0)/M,cut=L.map(()=>Array(M).fill(null)),dev=[];let on=-1,kx=0,ky=0,ang=0,stray=0,lost=0,lx=0,ly=0;const full=i=>cut[i].every(v=>v!==null),nextL=()=>L.findIndex((_,i)=>!full(i));
- function mark(x,y){const d=x-L[on];if(Math.abs(d)>27){on=-1;stray++;lost=1.4;cue('buzz');return false}const k=Math.floor((y-T0)/CS);if(k>=0&&k<M&&cut[on][k]===null){cut[on][k]=d;dev.push(Math.abs(d));if(Math.random()<.4)beep(rnd(700,900),.03,'square',.02);if(full(on)){beep(520+L.filter((_,i)=>full(i)).length*90,.1,'triangle',.13);feel('good');on=-1;if(nextL()<0){fin();return false}return false}}return true}
+ function mark(x,y){const d=x-L[on];if(Math.abs(d)>27){on=-1;stray++;lost=1.4;cue('buzz');return false}const k=Math.floor((y-T0)/CS);if(k>=0&&k<M&&cut[on][k]===null){cut[on][k]=d;dev.push(Math.abs(d));if(Math.random()<.4)(own('chop',.3,.2)||beep(rnd(700,900),.03,'square',.02));if(full(on)){beep(520+L.filter((_,i)=>full(i)).length*90,.1,'triangle',.13);feel('good');on=-1;if(nextL()<0){fin();return false}return false}}return true}
  function fin(){const e=dev.reduce((a,v)=>a+v,0)/dev.length,t0=performance.now();send(j,clamp(1.03-Math.max(0,e-3)/20-stray*.06,.2,1),2,g=>{const k=clamp((performance.now()-t0-100)/420,0,1);strips(g,0,0,104,t,k*k*(3-2*k))})}
  return{get msg(){return lost>0?'Stay on the line!':on>=0?'Keep going!':nextL()===0&&!dev.length?'Swipe down each blue line':`${L.filter((_,i)=>!full(i)).length} more to cut`},get sub(){return t.fresh<.42?'It is getting hard, so the wheel drags':'Straight strips make a neat pie'},
   demo:k=>{const i=Math.max(0,nextL());return[L[i],lerp(T0-6,T1+6,k)]},
@@ -854,7 +881,7 @@ function chocoBowl(g,s=1,v=0,k=1){g.save();g.scale(s,s);ell(g,0,32,58,10,'rgba(3
 function meltG(j){const t=j.t,hd=hard(),sway=hd.sway||0,ZH=clamp(.2-(hd.aim?.05:0)-(hd.heat?.03:0),.12,.2);let T=.12,vT=0,m=j.redo?.5:0,scorch=0,hot=0,tm=0,zc=.6,flameK=0,said3=0,bub=0;const ok=()=>Math.abs(T-zc)<=ZH/2+.012;
  return{get T(){return T},get zone(){return zc},get msg(){return said3>0?'Scorched! It lost some':T>zc+ZH/2?'Too hot! Let go':ok()?'Just right. Keep it there':'Hold to turn up the heat'},get sub(){return j.redo?'Warm the chocolate until it runs again':'Hold and let go to keep the arrow in the green'},demo:k=>[0,96],
   up(dt){tm+=dt;said3=Math.max(0,said3-dt);const on=ptr.d;flameK=lerp(flameK,on?1:.16,1-Math.exp(-dt*9));zc=.6+(.05+sway*.045)*Math.sin(tm*(.9+sway*.25));vT=lerp(vT,on?.62:-.42,1-Math.exp(-dt*5));T=clamp(T+vT*dt,.04,1);if(T<=.04||T>=1)vT=0;
-   if(ok()){m+=dt/3.500;if((bub-=dt)<=0){bub=rnd(.16,.3);beep(rnd(190,280),.05,'sine',.05,120)}}else if(T<zc)m+=dt/16*(T/zc);
+   if(ok()){m+=dt/3.500;if((bub-=dt)<=0){bub=rnd(.16,.3);own('pot',.3,.28)||beep(rnd(190,280),.05,'sine',.05,120)}}else if(T<zc)m+=dt/16*(T/zc);
    if(T>zc+ZH/2+.1){hot+=dt;scorch+=dt*.16;if(hot>.75){hot=0;m=Math.max(0,m-.14);scorch+=.08;said3=1.2;cue('buzz');redFlash()}}else hot=0;
    if(m>=1){t.fresh=1;t.clock=true;const q=clamp(1.02-scorch,.25,1);send(j,q,3,g=>chocoBowl(g,1.25))}},
   draw(g){/* hob, flame, pan */box(g,-150,104,236,44,14,'#2c3648');box(g,-142,98,220,14,7,'#4d5b70');for(let i=0;i<5;i++)flame(g,-86+i*28,106,(.5+flameK*1.05)*(.85+.15*Math.sin(tm*9+i*2)),tm,i*1.7);
@@ -870,7 +897,7 @@ function dripG(j){const t=j.t,N=7,W=304,HT=152,TOP=-52,RX=W/2*.86,RY=20,X=i=>Mat
  return{want,L,X,get on(){return on},get msg(){return told>0?'It ran onto the plate!':on>=0?(L[on]+V[on]/6.5>want[on]-tol?'Let go!':'Pouring…'):open()<0?'Dripping lovely!':L.every(v=>v===0)?'Hold over a dotted drip':`${L.filter((_,i)=>short(i)).length} more to pour`},get sub(){return t.fresh<.42?'It is setting, so it runs slowly':'Let go early. It keeps running for a moment'},demo:k=>{const i=Math.max(0,open());return[X(i),-88]},
   press(){if(ptr.cont)return;jx=ptr.x;on=near(ptr.x);if(on>=0&&!st[on]){st[on]=1;V[on]=.16}},move(){jx=ptr.x;if(on>=0&&Math.abs(X(on)-ptr.x)>30)on=-1},drop(){on=-1},
   up(dt){tm+=dt;told=Math.max(0,told-dt);const th=t.fresh<.42?.6:1;for(let i=0;i<N;i++){if(i===on)V[i]=Math.min(1.25,V[i]+dt*(1.5+sway*.6))*1;else V[i]*=Math.exp(-dt*6.5);const was=L[i];L[i]=Math.min(1.12,L[i]+V[i]*th*dt);if(L[i]>=1&&was<1){puddle++;told=1.3;cue('slip');redFlash();if(on===i)on=-1;V[i]=0}else if(i!==on&&st[i]&&V[i]<.02&&V[i]>0){V[i]=0;if(!short(i)){const e=Math.abs(L[i]-want[i]);beep(e<=tol?660:380,.1,'triangle',.13);feel(e<=tol?'good':'tap')}}}
-   if(on>=0&&Math.random()<dt*8)beep(rnd(150,220),.06,'sine',.06,110);
+   if(on>=0&&Math.random()<dt*8)own('pot',.34,.2,.8)||beep(rnd(150,220),.06,'sine',.06,110);
    if(!end&&on<0&&L.every((v,i)=>!short(i))&&V.every(v=>v<.03)){end=true;const e=L.reduce((a,v,i)=>a+Math.max(0,Math.abs(v-want[i])-tol),0)/N;t.pts=packDrips(L);const T1={...t,fond:'piece'};send(j,clamp(1.02-e*3.200-puddle*.1,.2,1),2,g=>{g.save();g.translate(0,10);dripTier(g,290,120,T1);g.restore()})}},
   draw(g){ell(g,0,128,168,22,'#0d6470');ell(g,0,121,168,22,'#2b98a6');const c=FROST[t.i%4],q=g.createLinearGradient(-RX,0,RX,0);q.addColorStop(0,mix(c,'#6a2a40',.16));q.addColorStop(.3,mix(c,'#ffffff',.4));q.addColorStop(.62,c);q.addColorStop(1,mix(c,'#6a2a40',.26));g.fillStyle=q;g.fillRect(-RX,TOP,RX*2,HT);g.beginPath();g.ellipse(0,TOP+HT,RX,RY,0,0,Math.PI);g.fill();
    /* targets */for(let i=0;i<N;i++){if(!short(i)&&V[i]<.03)continue;const x=X(i),y=Y0(i),e=want[i]*HT,k=13,hot=i===on||on<0&&i===open();g.beginPath();g.moveTo(x-k,y);g.lineTo(x-k,y+e-k);g.arc(x,y+e-k,k,Math.PI,0,true);g.lineTo(x+k,y);g.fillStyle=hot?'rgba(255,255,255,.6)':'rgba(255,255,255,.35)';g.fill();g.setLineDash([6,6]);g.lineWidth=hot?4:3;g.strokeStyle='#1f5fc4';g.stroke();g.setLineDash([])}
@@ -880,7 +907,7 @@ function dripG(j){const t=j.t,N=7,W=304,HT=152,TOP=-52,RX=W/2*.86,RY=20,X=i=>Mat
 
 /* SHAKE: only a real shake drops sprinkles. Cover every bare spot, without heaping them */
 function shakeG(j){const t=j.t,R=122,C=[[0,0]];for(let i=0;i<6;i++)C.push([Math.cos(i/6*TAU)*51,Math.sin(i/6*TAU)*51]);for(let i=0;i<11;i++)C.push([Math.cos(i/11*TAU+.2)*98,Math.sin(i/11*TAU+.2)*98]);const A=C.map(()=>0),P=[];let lx=0,ly=0,dx=0,dy=0,run=0,idle=0,tilt=0,tm=0,bursts=0,off=0;
- function burst(x,y){bursts++;if(Math.hypot(x,y)>R+16)off++;const k=t.fresh<.42?.4:.62;C.forEach((c,i)=>{const d=Math.hypot(c[0]-x,c[1]-y);if(d<48)A[i]+=k*(d<26?1.25:.8)});for(let i=0;i<11;i++){const a=rnd(0,TAU),r=Math.sqrt(Math.random())*40;P.push({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,h:1,a:rnd(0,TAU),c:SPR[Math.random()*6|0]})}if(P.length>620)P.splice(0,P.length-620);hiss(0,.12,rnd(4200,5600),.05,'bandpass',1.2);feel('tap')}
+ function burst(x,y){bursts++;if(Math.hypot(x,y)>R+16)off++;const k=t.fresh<.42?.4:.62;C.forEach((c,i)=>{const d=Math.hypot(c[0]-x,c[1]-y);if(d<48)A[i]+=k*(d<26?1.25:.8)});for(let i=0;i<11;i++){const a=rnd(0,TAU),r=Math.sqrt(Math.random())*40;P.push({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,h:1,a:rnd(0,TAU),c:SPR[Math.random()*6|0]})}if(P.length>620)P.splice(0,P.length-620);own('shake',.5,.05)||hiss(0,.12,rnd(4200,5600),.05,'bandpass',1.2);feel('tap')}
  return{C,A,get msg(){const n=A.filter(v=>v<1).length;return idle>.7&&ptr.d?'Shake it!':n>C.length-1?'Shake the sprinkles':n?`${n} bare ${n===1?'spot':'spots'}`:'Covered!'},get sub(){return t.fresh<.42?'It is setting! Sprinkles are bouncing off':'Wiggle your finger fast, over every ring'},demo:k=>{const i=Math.max(0,A.findIndex(v=>v<1));return[C[i][0]+Math.sin(k*TAU*4)*26,C[i][1]]},
   press(){lx=ptr.x;ly=ptr.y;dx=dy=0;run=0;idle=0},
   move(){const x=ptr.x-lx,y=ptr.y-ly,l=Math.hypot(x,y);if(l<2.500)return;lx=ptr.x;ly=ptr.y;run+=l;tilt=clamp(x/22,-1,1);if(x*dx+y*dy<0&&run>11){run=0;idle=0;burst(ptr.x,ptr.y)}dx=lerp(dx,x/l,.6);dy=lerp(dy,y/l,.6);
@@ -1153,7 +1180,7 @@ function endGame(){S.over=true;paused=true;if(vs)vs.over=performance.now();news(
   d.querySelector('strong').textContent=crew[x.i].name+x.who;const f=mk(FS);chefs?chefs.portrait(x.i,f):f.getContext('2d').drawImage(crew[x.i].face,0,0);d.querySelector('.av').append(f);b.append(d)}
  $('#end').hidden=false;$('#end').scrollTop=0;$('#rival').hidden=true;vsEnd();cakeShow();starSave(n);if(!vs)n?(happy(),K.clap(2.6,.3)):sad()}
 $('#go').onclick=tryStart;$('#again').onclick=start;$('#back').onclick=()=>{const solo=mode==='solo';toMenu();if(solo)menuGo('who')};for(const[b,k]of[['#startB','mode'],['#modeX','title'],['#soloB','dish'],['#dishX','mode'],['#whoX','dish']])$(b).onclick=()=>{audio();beep(500,.06);menuGo(k)};$('#quit').onclick=toMenu;$('#pauseB').onclick=()=>{if(vs){vs.mine=true;return holdUI()}paused=true;$('#pause').hidden=false;news()};$('#resume').onclick=()=>{if(vs){vs.mine=false;return holdUI()}paused=false;$('#pause').hidden=true;news()};
-$('#mute').onclick=()=>{muted=!muted;$('#mute').textContent='Sound: '+(muted?'off':'on')};
+$('#mute').onclick=()=>{muted=!muted;if(main)Howler.mute(muted);$('#mute').textContent='Sound: '+(muted?'off':'on')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&!paused&&mode!=='pad')$('#pauseB').click()});
 /* face photos */
 let slot=0,ci=null,fc=null,V=null,job=0;const cc=$('#cropC'),OV={x:.36,y:.445};
