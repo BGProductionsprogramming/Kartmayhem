@@ -1,0 +1,35 @@
+SOUND
+
+howler.js 2.2.4 - github.com/goldfire/howler.js
+Copyright (c) 2013-2020 James Simpson and GoldFire Studios, Inc. MIT License (same text as below).
+
+engine.js - github.com/Antonio-R1/engine-sound-generator
+MIT License
+
+Copyright (c) 2021-2022 Antonio-R1
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+sounds.js - recordings are CC0 (public domain): Kenney (kenney.nl) and authors on OpenGameArt and Freesound, by way of github.com/ChrisWu132/game-sfx.
+
+PICTURES (gfx/gfx.js)
+
+Sky and reflections - photographs "Blouberg Sunrise 2" and "Monochrome Studio 02" from Poly Haven (polyhaven.com), CC0, by way of github.com/mrdoob/three.js.
+Smoke, dirt, fire and sparks - Kenney's Particle Pack (kenney.nl), CC0, by way of github.com/ETdoFresh/kenney.nl.
