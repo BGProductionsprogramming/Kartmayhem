@@ -336,7 +336,7 @@ function audio(){try{if(!ac){const H=window.Howler;if(H&&window.Howl){H.autoSusp
 const speaker=()=>main?Howler.masterGain:ac.destination,lastOf={},lastAt={};
 /* play one recording: k its name, p left to right, v how loud, x how fast (and high), wob how much each play varies. False if it cannot */
 function snd(k,p=0,v=1,x=1,wob=.05){if(!deck||muted||tutOn||ac.state!=='running'||deck.state()!=='loaded'||!SOUNDS.n[k])return false;Howler.state='running';
- const n=SOUNDS.n[k];let i=Math.random()*n|0;if(n>1&&i===lastOf[k])i=(i+1)%n;lastOf[k]=i;const id=deck.play(k+i);if(id==null)return false;deck.volume(clamp(v*(1+rnd(-wob,wob)),0,1),id);deck.rate(clamp(x*(1+rnd(-wob,wob)),.5,4),id);if(Math.abs(p)>.05||deck.stereo(id))deck.stereo(clamp(p,-1,1),id);return id}
+ const n=SOUNDS.n[k];let i=Math.random()*n|0;if(n>1&&i===lastOf[k])i=(i+1)%n;lastOf[k]=i;const id=deck.play(k+i);if(id==null)return false;deck.volume(clamp(v*(1+rnd(-wob,wob)),0,1),id);deck.rate(clamp(x*(1+rnd(-wob,wob)),.5,4),id);deck.stereo(clamp(p||0,-1,1),id);return id}
 const sndIn=(t,...q)=>t?setTimeout(()=>snd(...q),t*1000):snd(...q);
 /* the sound of the player's own hands, at most once every gap seconds */
 function own(k,v,gap=0,x=1){if(!deck||deck.state()!=='loaded')return false;const t=performance.now()/1000;if(t-(lastAt[k]||0)<gap)return true;lastAt[k]=t;snd(k,0,v,x,.08);return true}
