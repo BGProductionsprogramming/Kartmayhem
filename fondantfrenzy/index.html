@@ -336,7 +336,7 @@ function audio(){try{if(!ac){const H=window.Howler;if(H&&window.Howl){H.autoSusp
 const speaker=()=>main?Howler.masterGain:ac.destination,lastOf={},lastAt={};
 /* play one recording: k its name, p left to right, v how loud, x how fast (and high), wob how much each play varies. False if it cannot */
 function snd(k,p=0,v=1,x=1,wob=.05){if(!deck||muted||tutOn||ac.state!=='running'||deck.state()!=='loaded'||!SOUNDS.n[k])return false;Howler.state='running';
- const n=SOUNDS.n[k];let i=Math.random()*n|0;if(n>1&&i===lastOf[k])i=(i+1)%n;lastOf[k]=i;const id=deck.play(k+i);if(id==null)return false;deck.volume(clamp(v*(1+rnd(-wob,wob)),0,1),id);deck.rate(clamp(x*(1+rnd(-wob,wob)),.5,4),id);if(Math.abs(p)>.05||deck.stereo(id))deck.stereo(clamp(p,-1,1),id);return id}
+ const n=SOUNDS.n[k];let i=Math.random()*n|0;if(n>1&&i===lastOf[k])i=(i+1)%n;lastOf[k]=i;const id=deck.play(k+i);if(id==null)return false;deck.volume(clamp(v*(1+rnd(-wob,wob)),0,1),id);deck.rate(clamp(x*(1+rnd(-wob,wob)),.5,4),id);deck.stereo(clamp(p||0,-1,1),id);return id}
 const sndIn=(t,...q)=>t?setTimeout(()=>snd(...q),t*1000):snd(...q);
 /* the sound of the player's own hands, at most once every gap seconds */
 function own(k,v,gap=0,x=1){if(!deck||deck.state()!=='loaded')return false;const t=performance.now()/1000;if(t-(lastAt[k]||0)<gap)return true;lastAt[k]=t;snd(k,0,v,x,.08);return true}
@@ -648,12 +648,12 @@ function kneadG(j){const t=j.t;let soft=j.redo?.5:0,dir=0,lie=false,sq=0,n=0,goo
     const dough=new Path2D();g.fillStyle=c;for(let i=0;i<=40;i++){const b=i/40*TAU,r=92+Math.sin(b*3+1)*7*(1-soft)+Math.sin(b*7)*6*(1-soft);dough.lineTo(Math.cos(b)*r*1.08,Math.sin(b)*r*.9)}g.fill(dough);ell(g,-26,-28,40,18,mix(c,'#ffffff',.35));
     g.clip(dough);g.rotate(-a);cracks(g,0,0,88,78,clamp(1-soft,0,1)*.9,hurt);g.restore();
     const o=((tm*1.6)%1)*34;g.save();g.translate(0,20);g.rotate(lie?a+Math.PI:a);g.fillStyle=lie?'#e3152d':'#fff';g.strokeStyle=lie?'#fff':'#12306b';g.lineWidth=5;g.lineJoin='round';g.beginPath();g.moveTo(-42+o,-12);g.lineTo(16+o,-12);g.lineTo(16+o,-32);g.lineTo(58+o,0);g.lineTo(16+o,32);g.lineTo(16+o,12);g.lineTo(-42+o,12);g.closePath();g.stroke();g.fill();/* and again beyond the dough, clear of the finger */for(let i=0;i<2;i++){const e=104+i*19+Math.sin(tm*7-i)*3;g.beginPath();g.moveTo(e-7,-20);g.lineTo(e+9,0);g.lineTo(e-7,20);g.lineCap='round';g.lineWidth=15;g.strokeStyle='#0e1f45';g.stroke();g.lineWidth=8;g.strokeStyle=lie?'#ff5a5a':'#ffd766';g.stroke()}g.restore();bar(g,soft,155,GOLD,'Softness')}};
- function roll(q1){const B=[0,0,0,0,0,0];let y=-60,on=false,dy=0;return{get msg(){return on?'Roll up and down':'Hold a red handle'},sub:'Roll until the whole sheet is flat',demo:k=>[146*hand,Math.sin(k*TAU*1.5)*95],
-  press(){on=!ptr.cont&&Math.abs(ptr.x)>86;if(on)y=clamp(ptr.y,-108,120);else if(!ptr.cont)missed()},drop(){on=false},
-  move(){if(!on)return;const ny=clamp(ptr.y,-108,120),d=Math.abs(ny-y);if(d){for(let k=0;k<B.length;k++){const c=-85+k*38;if(Math.abs((y+ny)/2-c)<20+d/2)B[k]+=Math.min(d,38)/38*.3}if(Math.random()<.12)own('knead',.45,.24)||beep(130,.05,'sine',.1)}y=ny;
+ function roll(q1){const B=[0,0,0,0,0,0];let y=-90;return{msg:'Roll up and down',sub:'Keep going until the whole sheet is flat',demo:k=>[0,Math.sin(k*TAU*1.5)*95],
+  press(){y=clamp(ptr.y,-108,120)},
+  move(){const ny=clamp(ptr.y,-108,120),d=Math.abs(ny-y);if(d){for(let k=0;k<B.length;k++){const c=-85+k*38;if(Math.abs((y+ny)/2-c)<20+d/2)B[k]+=Math.min(d,38)/38*.3}if(Math.random()<.12)own('knead',.45,.24)||beep(130,.05,'sine',.1)}y=ny;
    if(B.every(v=>v>=1)){const mx=Math.max(...B),q=clamp(1.18-(mx-1)*.28,.3,1);t.fresh=1;t.clock=true;send(j,q1*.45+q*.55,3,g=>{box(g,-108,-80,216,170,24,mix(t.hue,'#7a5a2c',.38));box(g,-108,-88,216,170,24,hardC(t))})}},
   draw(g){box(g,-165,-115,330,262,26,'#d99a5b');B.forEach((v,k)=>{const w=70+Math.min(v,1)*62,c=v>1.7?mix(t.hue,'#ffffff',.45):mix(mix(t.hue,'#7a5a2c',.38),t.hue,Math.min(v,1));box(g,-w,-104+k*38,w*2,40,k===0||k===5?16:4,c)});
-   for(const s of[-1,1]){box(g,s*146-29,y-17,58,34,16,'#0e1f45');box(g,s*146-25,y-13,50,26,12,'#c23a63');box(g,s*146-17,y-9,30,6,3,'rgba(255,255,255,.4)')}box(g,-119,y-17,238,34,13,'#a8682f');box(g,-113,y-13,226,9,5,'#cf9354');if(!on&&!tutOn)for(const s of[-1,1])gripRing(g,s*146,y,performance.now()/1000);bar(g,B.reduce((a,v)=>a+Math.min(v,1),0)/6,155,GOLD,'Rolled out')}}}}
+   box(g,-160,y-6,320,12,6,'#6e3d18');box(g,-128,y-17,256,34,15,'#a8682f');box(g,-122,y-13,244,9,5,'#cf9354');bar(g,B.reduce((a,v)=>a+Math.min(v,1),0)/6,155,GOLD,'Rolled out')}}}}
 
 function cutG(j){const t=j.t,D=hand,R=102,CX=-62*D,CY=2,HX=90*D,HY=16,tg=outline(t.shape).map(p=>[p[0]*R+CX,p[1]*R+CY]),hit=Array(NP).fill(null),er=[],trail=[];let stray=0,ox=0,oy=0,[kx,ky]=tg[0],quiet=0,seen=0,warn=null,mv=false;
  /* the longest stretch not cut yet */
@@ -842,26 +842,28 @@ function stripG(j){const t=j.t,L=[-78,-39,0,39,78],T0=-108,T1=118,M=14,CS=(T1-T0
    const wx=ptr.d&&!(G&&G.end)?kx:L[Math.max(0,nx)],wy=ptr.d&&!(G&&G.end)?ky:T0-12;g.save();g.translate(wx,wy);haft(g,6*hand,7,56*hand,60);g.rotate(ang);disc(g,0,0,23,'#0e1f45');disc(g,0,0,19.5,'#dbe5ea');g.strokeStyle='#93a4ad';g.lineWidth=3;for(let i=0;i<3;i++){g.beginPath();g.moveTo(Math.cos(i*1.05)*15,Math.sin(i*1.05)*15);g.lineTo(-Math.cos(i*1.05)*15,-Math.sin(i*1.05)*15);g.stroke()}disc(g,0,0,5,'#d9487d');g.restore()}}}
 
 /* WEAVE: pull each strip across, over one and under the next */
-function weaveG(j){const t=j.t,f=fruit(t),C=[-62,0,62],RY=[-75,-25,25,75],R=126,A=24,W=26,end=r=>Math.sqrt(R*R-RY[r]*RY[r])+16,isOver=(r,c)=>(r+c)%2===0,bad=[0,0,0,0];let r=0,dir=1,x=-end(0),y=RY[0],held=false,wob=0,said2=0;
+function weaveG(j){const t=j.t,f=fruit(t),C=[-62,0,62],RY=[-75,-25,25,75],R=126,A=24,W=26,end=r=>Math.sqrt(R*R-RY[r]*RY[r])+16,isOver=(r,c)=>(r+c)%2===0,bad=[0,0,0,0];let r=0,dir=1,x=-end(0),y=RY[0],held=false,wob=0,said2=0,stop=0,fined=false,sh=45*.6,vy=y;const top=q=>-RY[q]*.6-12;sh=top(0);
  const nextC=()=>{const L=dir>0?C:[2,1,0].map(i=>C[i]);const i=L.findIndex(c=>(c-x)*dir>0);return i<0?-1:dir>0?i:2-i},goal=()=>{const c=nextC();return c<0?[dir*end(r),RY[r]]:[C[c],RY[r]+(isOver(r,c)?-A:A)]};
- function row(){beep(420+r*110,.12,'triangle',.14);feel('good');held=false;if(++r>3){const n=bad.reduce((a,v)=>a+v,0);t.crook=Array.from({length:13},(_,i)=>clamp(bad[Math.min(3,i/3|0)]*.55*(i%2?1:-1),-1,1));r=3;win(j,clamp(1-n*.075-(t.fresh<.3?.08:0),.25,1));return}dir*=-1;x=-dir*end(r);y=RY[r]}
- function to(nx,ny){if((nx-x)*dir<=0){y=clamp(ny,RY[r]-46,RY[r]+46);return}const c=nextC();if(c>=0&&(nx-C[c])*dir>=0){const k=(C[c]-x)/((nx-x)||1),cy=lerp(y,ny,k),up=cy<RY[r];if(up!==isOver(r,c)){bad[r]++;wob=1;said2=1.3;held=false;x=C[c]-dir*17;cue('buzz');redFlash();return}feel('tap');beep(up?620:380,.05,'triangle',.1)}x=nx;y=clamp(ny,RY[r]-46,RY[r]+46);if((x-dir*end(r))*dir>=0)row()}
- return{strict:true,near:58,grip:[54*hand,66],zoom:.85,get goal(){return goal()},get tip(){return[x,y]},get r(){return r},get msg(){if(this.end>0)return'All woven!';if(said2>0)return'Tangled! Other way';const c=nextC();return !held?(x===-dir*end(r)?(r?'Now the next strip':'Pull the strip across'):'Pick up the strip again'):c<0?'All the way out!':isOver(r,c)?'Over!':'Under!'},get sub(){return t.fresh<.42?'It is getting stiff. Hurry!':'Follow the blue wave: over one, under the next'},
-  demo:k=>{const X=lerp(-dir*end(r),dir*end(r),k),c=C.reduce((b,v,i)=>Math.abs(v-X)<Math.abs(C[b]-X)?i:b,0),e=Math.max(0,1-Math.abs(C[c]-X)/31);return[X,RY[r]+(isOver(r,c)?-1:1)*A*e]},
-  press(){if(ptr.cont)return;if(Math.hypot(ptr.x-x,ptr.y-y)<62){held=true;beep(420,.05)}},
-  move(){if(!held)return;const n=Math.max(1,Math.ceil(Math.hypot(ptr.x-x,ptr.y-y)/8)),x0=x,y0=y,q=r;for(let i=1;i<=n&&held&&r===q;i++)to(lerp(x0,ptr.x,i/n),lerp(y0,ptr.y,i/n))},
-  drop(){held=false},up(dt){wob=Math.max(0,wob-dt*2);said2=Math.max(0,said2-dt)},
+ function row(){beep(420+r*110,.12,'triangle',.14);feel('good');stop=0;fined=false;if(++r>3){held=false;const n=bad.reduce((a,v)=>a+v,0);t.crook=Array.from({length:13},(_,i)=>clamp(bad[Math.min(3,i/3|0)]*.55*(i%2?1:-1),-1,1));r=3;win(j,clamp(1-n*.075-(t.fresh<.3?.08:0),.25,1));return}/* the same touch carries straight on with the next strip */dir*=-1;x=-dir*end(r);y=held?clamp(ptr.y-top(r),RY[r]-40,RY[r]+40):RY[r]}
+ function to(nx,ny){y=clamp(ny,RY[r]-40,RY[r]+40);if((nx-x)*dir<=0)return;const c=nextC();if(c>=0&&(nx-C[c]+dir*15)*dir>=0){const up=isOver(r,c),off=(y-RY[r])*(up?-1:1);
+   if(off<8){/* wait here. Only a hard push on the wrong side tangles it, once for each crossing */x=C[c]-dir*15;stop=.25;if(off<-12&&(nx-C[c])*dir>46&&!fined){fined=true;bad[r]++;wob=1;said2=1.1;cue('buzz');redFlash()}return}
+   fined=false;stop=0;feel('tap');beep(up?620:380,.05,'triangle',.1);x=C[c]+dir*.5;return to(nx,ny)}x=nx;if((x-dir*end(r))*dir>=0)row()}
+ return{strict:true,near:64,grip:[12*hand,74],zoom:.84,get goal(){const q=goal();return[q[0],q[1]+top(r)]},get tip(){return[x,y+top(r)]},get bad(){return bad},get r(){return r},get msg(){if(this.end>0)return'All woven!';if(said2>0)return'Tangled! Other way';const c=nextC();return !held?(x===-dir*end(r)?(r?'Now the next strip':'Pull the strip across'):'Pick up the strip again'):c<0?'All the way out!':isOver(r,c)?'Over! Slide up':'Under! Slide down'},get sub(){return t.fresh<.42?'It is getting stiff. Hurry!':'Zigzag across. No need to lift'},
+  demo:k=>{const p=this_demo(k);return[p[0],p[1]+top(r)]},
+  press(){if(ptr.cont)return;if(Math.hypot(ptr.x-x,ptr.y-y-top(r))<66){held=true;beep(420,.05)}},
+  move(){if(!held)return;const X=ptr.x,Y=ptr.y-top(r),n=Math.max(1,Math.ceil(Math.hypot(X-x,Y-y)/8)),x0=x,y0=y,q=r;for(let i=1;i<=n&&held&&r===q;i++)to(lerp(x0,X,i/n),lerp(y0,Y,i/n))},
+  drop(){held=false},up(dt){wob=Math.max(0,wob-dt*2);said2=Math.max(0,said2-dt);stop=Math.max(0,stop-dt);sh=lerp(sh,top(r),1-Math.exp(-dt*11));vy=lerp(vy,y,1-Math.exp(-dt*26))},
   draw(g,tm){const c=hardC(t),dk=mix(c,'#7a4a1c',.45),lt=mix(c,'#ffffff',.4),done=!!(G&&G.end),V=i=>[C[i]-W/2,-Math.sqrt(R*R-C[i]*C[i])-4,W,2*Math.sqrt(R*R-C[i]*C[i])+8];
-   ell(g,5,12,R+22,R+22,'rgba(18,48,107,.18)');disc(g,0,0,R+24,'#2b98a6');disc(g,0,0,R+17,mix(RAWD,'#8a5a26',.3));disc(g,0,-2,R+16,RAWD);for(let i=0;i<30;i++){const a=i/30*TAU;disc(g,Math.cos(a)*(R+9),Math.sin(a)*(R+9)-2,9,mix(RAWD,i%2?'#ffffff':'#c98f45',.22))}fruitTop(g,f,R,R,t.i);
+   g.save();g.translate(0,sh);ell(g,5,12,R+22,R+22,'rgba(18,48,107,.18)');disc(g,0,0,R+24,'#2b98a6');disc(g,0,0,R+17,mix(RAWD,'#8a5a26',.3));disc(g,0,-2,R+16,RAWD);for(let i=0;i<30;i++){const a=i/30*TAU;disc(g,Math.cos(a)*(R+9),Math.sin(a)*(R+9)-2,9,mix(RAWD,i%2?'#ffffff':'#c98f45',.22))}fruitTop(g,f,R,R,t.i);
    const strip=(a,b,yy,s=0)=>{if(b<=a)return;g.save();if(s){g.translate((a+b)/2,yy);g.rotate(s);g.translate(-(a+b)/2,-yy)}g.fillStyle=dk;g.fillRect(a,yy-W/2-1.5,b-a,W+4.5);g.fillStyle=c;g.fillRect(a,yy-W/2,b-a,W);g.fillStyle=lt;g.fillRect(a,yy-W/2+4,b-a,4);g.restore()},post=i=>{const[X,Y,w,h]=V(i);g.fillStyle=dk;g.fillRect(X-1.5,Y,w+4.5,h);g.fillStyle=c;g.fillRect(X,Y,w,h);g.fillStyle=lt;g.fillRect(X+4,Y,4,h)};
    const span=q=>{const e=end(q)-8;if(q<r||done)return[-e,e];if(q>r)return[0,0];return dir>0?[-e,Math.min(e,x)]:[Math.max(-e,x),e]},sl=q=>bad[q]?.035*(q%2?1:-1)*Math.min(2,bad[q]):0;
    for(let q=0;q<4;q++)strip(...span(q),RY[q],q<r?sl(q):0);for(let i=0;i<3;i++)post(i);
    for(let q=0;q<4;q++)for(let i=0;i<3;i++)if(isOver(q,i)){const[a,b]=span(q);strip(Math.max(a,C[i]-W/2-6),Math.min(b,C[i]+W/2+6),RY[q],q<r?sl(q)*.3:0)}
-   if(done)return;
+   if(done)return g.restore();
    /* the wave to follow, and which way the next crossing goes */
    g.lineCap='round';g.lineJoin='round';const wave=()=>{g.beginPath();for(let k=0;k<=40;k++){const p=this_demo(k/40);if((p[0]-x)*dir>=0||k===40)g.lineTo(...p)}};g.setLineDash([]);g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=9;wave();g.stroke();g.setLineDash([9,9]);g.strokeStyle='#1f5fc4';g.lineWidth=5;wave();g.stroke();g.setLineDash([]);
    const n=nextC();C.forEach((X,i)=>{if((X-x)*dir<=0)return;const o=isOver(r,i),yy=RY[r]+(o?-A:A),hot=i===n,z=hot?1.12+.1*Math.sin(tm*8):.9;g.save();g.translate(X,yy);g.scale(z,z);box(g,-31,-13,62,26,13,'#fff');box(g,-28,-10.500,56,21,10.500,o?'#2f9e57':'#8a3fa0');text(g,o?'OVER':'UNDER',0,1,15,'#fff');g.restore()});
-   const wy=y+Math.sin(tm*40)*wob*5;g.save();g.translate(x,wy);box(g,-17,-W/2-1,34,W+5,7,dk);box(g,-17,-W/2-1,34,W+1,7,c);haft(g,4*hand,8,54*hand,66);box(g,-9,-10,18,20,6,'#0e1f45');box(g,-6,-7,12,14,4,'#d9487d');g.restore()}};
+   const wy=vy+Math.sin(tm*40)*wob*5;g.save();g.translate(x,wy);box(g,-17,-W/2-1,34,W+5,7,dk);box(g,-17,-W/2-1,34,W+1,7,c);if(held)haft(g,hand,9,ptr.x+12*hand-x,ptr.y+74-sh-wy);else haft(g,hand,9,12*hand,74);box(g,-9,-10,18,20,6,'#0e1f45');box(g,-6,-7,12,14,4,'#d9487d');g.restore();g.restore()}};
  function this_demo(k){const X=lerp(-dir*end(r),dir*end(r),k),c=C.reduce((b,v,i)=>Math.abs(v-X)<Math.abs(C[b]-X)?i:b,0),e=Math.max(0,1-Math.abs(C[c]-X)/31);return[X,RY[r]+(isOver(r,c)?-1:1)*A*e]}}
 
 /* ================= CHOCOLATE DRIP CAKE =================
@@ -1471,7 +1473,7 @@ const TUT_LIE=!!HARD.mare,TUT={
   ['Mix',['Stir round and round','Swipe up to pass it to Oven'],'Go fast, but stay out of the red. Each splash costs 10 points.'],
   ['Oven',['Slide the pan in and let go','Tap when the arrow is on green','Swipe up to pass it to Stack'],'The arrow speeds up on green. Wait too long and the cake catches fire!'],
   ['Stack',['Slide the knob to stay between the lines'],'Drag down to drop it faster, but it wobbles more.'],
-  ['Knead',['Push the way the arrow points, then lift','Roll by a red handle until flat','Swipe up to pass it to Cut'],TUT_LIE?'In Nightmare and Impossible, a red arrow lies. Push the opposite way!':'A push the wrong way sets you back.'],
+  ['Knead',['Push the way the arrow points, then lift','Roll up and down until it is flat','Swipe up to pass it to Cut'],TUT_LIE?'In Nightmare and Impossible, a red arrow lies. Push the opposite way!':'A push the wrong way sets you back.'],
   ['Cut',['Hold the red handle and follow the blue line','Swipe up to pass it to Glue'],'If you miss a bit, a red arrow shows you where.'],
   ['Glue',['Brush glue on every purple dot','Drag the 5 pieces onto the cake'],'Let go when the outline turns green. You can pick up a crooked piece again.'],
   ['Pass it on',['Swipe up to send it to the next station','Or just tap it'],'You do this after Mix, Oven, Knead and Cut. Stack and Glue finish by themselves.'],
@@ -1483,7 +1485,7 @@ const TUT_LIE=!!HARD.mare,TUT={
   ['Mix (Mezclar)',['Bate en círculos','Desliza hacia arriba para pasarlo a Oven'],'Ve rápido, pero sin llegar al rojo. Cada salpicadura quita 10 puntos.'],
   ['Oven (Hornear)',['Mete el molde y suéltalo','Toca cuando la flecha esté en verde','Desliza hacia arriba para pasarlo a Stack'],'La flecha se acelera en el verde. Si esperas demasiado, ¡el pastel se incendia!'],
   ['Stack (Apilar)',['Desliza la perilla para quedar entre las líneas'],'Arrastra hacia abajo para que baje más rápido, pero se tambalea más.'],
-  ['Knead (Amasar)',['Empuja hacia la flecha y levanta el dedo','Toma un mango rojo y aplana la masa','Desliza hacia arriba: va a Cut'],TUT_LIE?'En Nightmare e Impossible, la flecha roja miente. ¡Empuja al lado contrario!':'Si empujas al lado equivocado, pierdes avance.'],
+  ['Knead (Amasar)',['Empuja hacia la flecha y levanta el dedo','Pasa el rodillo hasta aplanarla','Desliza hacia arriba: va a Cut'],TUT_LIE?'En Nightmare e Impossible, la flecha roja miente. ¡Empuja al lado contrario!':'Si empujas al lado equivocado, pierdes avance.'],
   ['Cut (Cortar)',['Sostén el mango rojo y sigue la línea azul','Desliza hacia arriba para pasarlo a Glue'],'Si te falta un pedazo, una flecha roja te lo señala.'],
   ['Glue (Pegar)',['Pon pegamento en todos los puntos morados','Arrastra las 5 piezas al pastel'],'Suelta cuando el contorno esté verde. Si queda chueca, puedes levantarla otra vez.'],
   ['Pásalo',['Desliza hacia arriba para mandarlo a la siguiente estación','O solo tócalo'],'Se hace después de Mix, Oven, Knead y Cut. Stack y Glue terminan solos.'],
@@ -1497,12 +1499,12 @@ const NEW={pie:{icons:['🍒','🥐','🧺','🥧'],colors:['#c2263a','#d59a0b',
  en:{t:'What\'s new',back:'Back',next:'Next',end:'Let\'s bake!',tip:'Tip: ',p:[
   ['Fill',['Hold the bowl by its handle to pour','Slide side to side to spread it evenly','Let go at the green line'],'If you pour in one place, it piles up and runs over the edge.'],
   ['Cut',['Roll the wheel down each blue line to cut 6 strips','Swipe up to pass them to Weave'],'Stay on the line. If the wheel slips off, start that line again where you stopped.'],
-  ['Weave',['Hold the clip and pull the strip across','Go OVER one and UNDER the next'],'Go the wrong way and the strip tangles. There are 4 strips for each pie.'],
+  ['Weave',['Hold the clip and pull the strip across','Slide up to go OVER, down to go UNDER'],'Keep zigzagging for all 4 strips. You do not need to lift your finger.'],
   ['The oven comes last',['Slide the finished pie in and let go','Take it out when the arrow is on green'],'An order is 4 pies: cherry, blueberry, apple and peach.']]},
  es:{t:'Lo nuevo',back:'Atrás',next:'Siguiente',end:'¡A hornear!',tip:'Consejo: ',p:[
   ['Fill (Rellenar)',['Sostén el tazón por el mango para verter la fruta','Muévelo a los lados para repartirla','Suelta en la línea verde'],'Si viertes en un solo lugar, se amontona y se derrama.'],
   ['Cut (Cortar)',['Pasa la rueda por cada línea azul para cortar 6 tiras','Desliza hacia arriba: van a Weave'],'No te salgas de la línea. Si la rueda se sale, sigue donde te quedaste.'],
-  ['Weave (Tejer)',['Toma la pinza y jala la tira al otro lado','Pasa por ENCIMA (OVER) de una y por DEBAJO (UNDER) de la siguiente'],'Si vas al revés, la tira se enreda. Cada pay lleva 4 tiras.'],
+  ['Weave (Tejer)',['Toma la pinza y jala la tira al otro lado','Sube para pasar por ENCIMA (OVER) y baja para pasar por DEBAJO (UNDER)'],'Sigue en zigzag con las 4 tiras. No hace falta levantar el dedo.'],
   ['El horno va al final',['Mete el pay terminado y suéltalo','Sácalo cuando la flecha esté en verde'],'Cada pedido lleva 4 pays: cereza, mora azul, manzana y durazno.']]}},
  drip:{icons:['🍫','💧','🎉'],colors:['#9a5a37','#d59a0b','#e0508a'],
  en:{t:'What\'s new',back:'Back',next:'Next',end:'Let\'s bake!',tip:'Tip: ',p:[
@@ -1536,7 +1538,7 @@ const SHOW=[
  function*(){const g=G=mixG(tutJob(0,S.T[0]));me=0;yield*fTo(70,25,.6);fDown();let a=0,v=3;while(G===g){v=Math.min(11,v+tutDt*9);a+=v*tutDt;fMove(Math.cos(a)*70,25+Math.sin(a)*70);yield}ptr.d=false;yield*fPass(1)},
  function*(){const g=G=ovenG(tutJob(5,S.T[0]));me=5;yield*fDrag(0,126,0,18,.8);tutPh=1;yield*fTo(60*hand,150,.6);while(G===g&&!g.msg.startsWith('Now!'))yield;yield*fTo(10,128,.2);fDown();yield*fWait(.05);fUp();yield*fPass(2)},
  function*(){me=1;S.T[0].base=S.T[1].base='stacked';const g=G=stackG(tutJob(1,S.T[2]));yield*fTo(0,170,.4);fDown();const x0=g.x;let q=0;while(G===g&&!(g.end>0)){q=lerp(q,clamp(-x0/1.15-g.x*.9,-120,120),1-Math.exp(-tutDt*7));fMove(q,170);yield}ptr.d=false;yield*fWait(1.3)},
- function*(){me=4;const g=G=kneadG(tutJob(4,S.T[0]));while(G===g){const e=g.demo(1);yield*fTo(0,20,.2);fDown();yield*fTo(e[0],e[1],.32);fUp();yield*fWait(.05)}tutPh=1;const r=G;yield*fTo(146*hand,-60,.4);fDown();for(let k=0;G===r&&k<30;k++)yield*fTo(146*hand,k%2?-105:118,.6);ptr.d=false;yield*fPass(2)},
+ function*(){me=4;const g=G=kneadG(tutJob(4,S.T[0]));while(G===g){const e=g.demo(1);yield*fTo(0,20,.2);fDown();yield*fTo(e[0],e[1],.32);fUp();yield*fWait(.05)}tutPh=1;const r=G;yield*fTo(0,-100,.4);fDown();for(let k=0;G===r&&k<30;k++)yield*fTo(0,k%2?-105:118,.6);ptr.d=false;yield*fPass(2)},
  function*(){me=3;const t=S.T[0];t.clock=true;const g=G=cutG(tutJob(3,t)),D=hand,P=outline(t.shape).map(p=>[p[0]*102-62*D,p[1]*102+2]);yield*fTo(P[0][0],P[0][1],.6);fDown();let k=0;while(G===g&&k<NP*1.3){k+=tutDt*14;const i=Math.floor(k)%NP,n=(i+1)%NP,f=k%1;fMove(lerp(P[i][0],P[n][0],f),lerp(P[i][1],P[n][1],f));yield}ptr.d=false;yield*fPass(1)},
  function*(){me=2;const t=S.T[0];t.base='stacked';t.clock=true;const g=G=glueG(tutJob(2,t));yield*fTo(-88,-28,.5);fDown();for(let r=0;r<4&&G===g;r++){yield*fTo(r%2?-88:88,-28+r*30,.6);if(G===g&&r<3)yield*fTo(r%2?-88:88,2+r*30,.15)}ptr.d=false;tutPh=1;yield*fWait(.3);
   for(const i of[2,1,3,0,4])yield*fDrag(0,142,Math.sin((-1+2*(i+.5)/5)*1.5)*132,86,.6);yield*fWait(1.3)},
