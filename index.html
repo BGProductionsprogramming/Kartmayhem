@@ -32,10 +32,10 @@ h2{margin:0;font-weight:900;font-style:italic;font-size:clamp(30px,7vw,52px);tex
 .vehSel button.on{background:var(--c);border-color:#fff}
 .card .rec{font-size:11px;font-weight:800;opacity:.85;font-variant-numeric:tabular-nums;min-height:14px}
 body.trial .rivalsOnly{display:none}
-body:not(.cupmode) #cupVehSeg,body.cupon #cupVehSeg,body:not(.pcup) #pCupVeh,body.pcupon #pCupVeh,body.cupmode #racers .vehSel,body.cupveh #jVeh,body.pvp.pcup #jVeh,body:not(.cupveh) #jCup,body.cupmode #trackSeg,body.cupon #lapsSeg,body.cupon #speedSeg,body.pcupon #pSpeed,body.pcup #pTrack,body.pcupon #pLaps{display:none}
+body:not(.cupmode) #cupVehSeg,body.cupon #cupVehSeg,body:not(.pcup) #pCupVeh,body.pcupon #pCupVeh,body.cupmode #racers .vehSel,body.cupmode #meCard .vehSel,body.cupveh #jVeh,body.pvp.pcup #jVeh,body:not(.cupveh) #jCup,body.cupmode #trackSeg,body.cupon #lapsSeg,body.cupon #speedSeg,body.pcupon #pSpeed,body.pcup #pTrack,body.pcupon #pLaps{display:none}
 .cupNote{display:none;opacity:.9;font-weight:700;text-align:center;margin:0}body.cupmode #cupNote,body.pcup #pCupNote{display:block}
 .res .t small{display:block;text-align:right;color:#7bed9f;font-size:12px}
-body:not(.trial) .trialOnly,body:not(.trial) #trialRow{display:none}
+body:not(.trial) .trialOnly{display:none}
 .res .sub2{display:block;font-size:11px;opacity:.7;font-weight:700}
 .card .tag{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--c);color:#fff;font-weight:900;font-size:11px;padding:3px 10px;border-radius:99px;letter-spacing:1px;white-space:nowrap}
 .face{width:92px;height:92px;border-radius:50%;border:5px solid var(--c);overflow:hidden;position:relative;cursor:pointer;background:#222;box-shadow:0 0 0 3px #fff,0 6px 14px rgba(0,0,0,.4)}
@@ -198,11 +198,26 @@ body.padmode #jBack,body:not(.padmode) #jLeave{display:none}
 @media (max-width:700px){#menu .inner{padding-top:34px}}
 @media (orientation:landscape){body.touchctl #bClose{position:fixed;left:calc(50% - 118px);top:calc(env(safe-area-inset-top) + 12px)}}
 #hudBtns button{width:44px;height:44px;border-radius:12px;border:none;background:rgba(0,0,0,.45);color:#fff;font-size:20px;cursor:pointer}
+/* main screen: only what a race needs; the rest is under Settings */
+.main{display:flex;flex-direction:column;gap:14px;width:min(430px,100%)}.col{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;min-width:0}
+#modeSeg{width:100%;flex-wrap:nowrap;gap:4px;padding:4px;border-radius:14px;background:rgba(24,15,9,.8)}#modeSeg button{flex:1;min-width:0;padding:10px 2px;background:transparent;font-size:14px;white-space:nowrap}#modeSeg button.on{background:#ffd23f}
+#trackSeg{width:100%;flex-wrap:nowrap;gap:8px}#trackSeg button:not(.on):not(.arr){display:none}#trackSeg button.on{flex:1;background:rgba(24,15,9,.8);color:#fff;border:2px solid rgba(255,255,255,.28);font-size:20px;font-style:italic;font-weight:900;padding:10px 4px;border-radius:14px}#trackSeg .arr{width:52px;height:52px;padding:0;font-size:20px;border-radius:14px;background:rgba(74,60,50,.9)}
+#meCard{width:100%}#meCard .card{flex-direction:row;align-items:center;gap:12px;padding:12px;background:rgba(24,15,9,.8)}#meCard .face{width:84px;height:84px;flex:none}#meCard .meR{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}#meCard .vehSel button{font-size:13px!important;padding:7px 1px!important}#meCard .rec:empty{display:none}#meCard .rec{min-height:0;text-align:center}
+#go{width:100%;font-size:27px;padding:16px 10px}
+#optBtn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(24,15,9,.8);border:2px solid rgba(255,255,255,.28);border-radius:14px;color:#fff;font:800 15px/1.2 system-ui,sans-serif;padding:11px 14px;cursor:pointer}#optBtn b{white-space:nowrap}#optBtn span{opacity:.75;font-size:12px;font-weight:700;text-align:right}
+.friends{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}.friends button{background:var(--b);border:none;border-radius:14px;color:#fff;font:800 13px/1.15 system-ui,sans-serif;padding:9px 4px 10px;cursor:pointer;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}.friends b{display:block;font-size:22px;line-height:1.25}.friends small{display:block;font-size:10.5px;font-weight:600;opacity:.85;margin-top:3px}
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:12px;width:min(820px,100%)}.sets section{background:rgba(24,15,9,.8);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}.sets h3{margin:0;font-size:15px;color:#ffd23f;font-style:italic}.sets .seg{justify-content:space-between;gap:5px}.sets .lbl{flex:1 0 auto}.sets .seg button{padding:9px 11px}.sets .row{justify-content:flex-start;gap:8px}.sets .ghost{padding:9px 12px;font-size:13px}#helpBox .help{text-align:left;opacity:.85;line-height:1.5}
+#setup,#crew{background:radial-gradient(ellipse at center,rgba(25,12,4,.72),rgba(8,4,2,.92))}#setup .big,#crew .big{font-size:20px;padding:12px 44px}
+#menu h1 .tStack{width:min(400px,74vw)}
+#cupVehSeg{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}#cupVehSeg .lbl{grid-column:1/-1;text-align:center}#cupVehSeg button{padding:9px 0;font-size:12px;white-space:nowrap;background-color:rgba(24,15,9,.8)}#cupVehSeg button.on{background:#ffd23f}body.cupon #cupVehSeg{display:none}.cupNote{font-size:14px}
+@media (orientation:portrait) and (max-height:740px) and (max-width:600px){#menu .inner{gap:9px;padding-top:0!important}#menu h1{text-align:left;padding-left:4px}#menu h1 .tStack{display:none}#menu h1 .tLine{display:inline-block;width:min(300px,74vw)}.main{gap:9px}#menu .col{gap:9px}#trackSeg .arr{width:46px;height:46px}#trackSeg button.on{font-size:18px;padding:8px 4px}#meCard .card{padding:9px 10px}#meCard .face{width:72px;height:72px;border-width:4px}#meCard .meR{gap:6px}#meCard .nm{padding:5px 8px}#meCard .vehSel button{padding:5px 1px!important}#go{font-size:24px;padding:12px 8px}#optBtn{padding:9px 12px}.friends button{padding:5px 4px 8px}#menu #build{font-size:10px!important}}
+@media (orientation:landscape) and (min-width:640px){.main{flex-direction:row;align-items:center;width:min(880px,100%);gap:20px}}
+@media (orientation:landscape) and (max-height:520px){#menu .inner{gap:8px;padding-top:0!important}#menu h1 .tStack{display:none}#menu h1 .tLine{display:inline-block;width:min(360px,50vw)}#menu .col{gap:8px}#trackSeg .arr{height:44px}#trackSeg button.on{font-size:17px;padding:8px 4px}#meCard .card{padding:8px 10px}#meCard .face{width:66px;height:66px;border-width:4px}#meCard .vehSel button{padding:4px 1px!important}#meCard .meR{gap:5px}#meCard .nm{padding:4px 8px}#go{font-size:23px;padding:11px 8px}#optBtn{padding:8px 12px}#menu #build{font-size:10px!important}}
 /* Steam Deck layout (?deck=1): everything on one 1280x800 screen, made for a controller */
 .deckOnly{display:none}
 .deck .deckOnly{display:flex}.deck p.deckOnly{display:block}
-.deck .noDeck,.deck #hudBtns,.deck #joinBtn,.deck #sndSeg,.deck #menu .sub,.deck .face .cam{display:none!important}
-.deck body:not(.trial) #viewTimes,.deck body:not(.trial) #clearTimes{display:none}.deck #menu .row{align-items:center}
+.deck .noDeck,.deck #hudBtns,.deck #joinBtn,.deck #sndSeg,.deck .face .cam{display:none!important}
+.deck .main{width:900px;zoom:1.25}.deck .friends{grid-template-columns:1fr 1fr}.deck .friends button{font-size:16px}.deck .friends small,.deck #optBtn span{font-size:13px}
 .deck .inner{gap:12px;max-width:1220px}
 .deck h1{transform:rotate(-1.5deg)}.deck h1 .tStack{display:none}.deck h1 .tLine{display:inline-block;width:520px}
 .deck #racers{grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 12px}
@@ -232,32 +247,54 @@ body.padmode #jBack,body:not(.padmode) #jLeave{display:none}
     <g id="ttDom" fill-rule="evenodd"><path transform="translate(0)" d="M0 0H52L72 20V80L52 100H0ZM25 23V77H42L47 72V28L42 23Z"/><path transform="translate(81)" d="M18 0H56L74 18V82L56 100H18L0 82V18ZM25 28V72L30 77H44L49 72V28L44 23H30Z"/><path transform="translate(164)" d="M0 0H27L46 38L65 0H92V100H68V45L52 76H40L24 45V100H0Z"/><path transform="translate(265)" d="M0 0H66L60 23H25V39H56L51 61H25V77H64L58 100H0Z"/><path transform="translate(338)" d="M18 0H70L64 23H30L25 28V34L30 39H54L70 55V82L52 100H0L6 77H40L45 72V66L40 61H16L0 45V18Z"/><path transform="translate(417)" d="M0 0H74L68 23H50V100H25V23H0Z"/><path transform="translate(500)" d="M0 0H25V100H0Z"/><path transform="translate(534)" d="M18 0H68L62 23H30L25 28V72L30 77H66L60 100H18L0 82V18Z"/></g><g id="ttDri" fill-rule="evenodd"><path transform="translate(0)" d="M0 0H52L72 20V80L52 100H0ZM25 23V77H42L47 72V28L42 23Z"/><path transform="translate(81)" d="M0 0H52L70 18V46L58 58L74 100H47L34 64H25V100H0ZM25 23V43H40L45 38V28L40 23Z"/><path transform="translate(163)" d="M0 0H25V100H0Z"/><path transform="translate(197)" d="M0 0H68L62 23H25V41H56L50 63H25V100H0Z"/><path transform="translate(272)" d="M0 0H74L68 23H50V100H25V23H0Z"/></g></defs></svg>
     <svg class="tStack" viewBox="0 0 700 282" aria-hidden="true"><path d="M0 162.5L150 158H158L155 167H150Z" fill="url(#ttStreak)"/><path d="M40 193.0L140 186H148L144 200H140Z" fill="url(#ttStreak)"/><path d="M10 219.5L128 216H136L134 223H128Z" fill="url(#ttStreak)"/><path d="M66 245.5L122 240H130L127 251H122Z" fill="url(#ttStreak)"/><use href="#ttDom" transform="translate(3.0 8.0) translate(55 16) skewX(-16) scale(1.0)" fill="#000" stroke="#000" stroke-width="13" stroke-linejoin="round" opacity=".55"/><use href="#ttDom" transform="translate(55 16) skewX(-16) scale(1.0)" fill="#0c0f14" stroke="#0c0f14" stroke-width="13" stroke-linejoin="round"/><use href="#ttDom" transform="translate(55 16) skewX(-16) scale(1.0)" fill="url(#ttChrome)"/><use href="#ttDri" transform="translate(4.3 11.4) translate(174 128) skewX(-16) scale(1.42)" fill="#000" stroke="#000" stroke-width="11" stroke-linejoin="round" opacity=".55"/><use href="#ttDri" transform="translate(174 128) skewX(-16) scale(1.42)" fill="#0c0f14" stroke="#0c0f14" stroke-width="11" stroke-linejoin="round"/><use href="#ttDri" transform="translate(174 128) skewX(-16) scale(1.42)" fill="url(#ttHot)"/></svg>
     <svg class="tLine" viewBox="0 0 1066 130" aria-hidden="true"><use href="#ttDom" transform="translate(3.0 8.0) translate(40 12) skewX(-16) scale(1)" fill="#000" stroke="#000" stroke-width="13" stroke-linejoin="round" opacity=".55"/><use href="#ttDom" transform="translate(40 12) skewX(-16) scale(1)" fill="#0c0f14" stroke="#0c0f14" stroke-width="13" stroke-linejoin="round"/><use href="#ttDom" transform="translate(40 12) skewX(-16) scale(1)" fill="url(#ttChrome)"/><use href="#ttDri" transform="translate(3.0 8.0) translate(698 12) skewX(-16) scale(1)" fill="#000" stroke="#000" stroke-width="13" stroke-linejoin="round" opacity=".55"/><use href="#ttDri" transform="translate(698 12) skewX(-16) scale(1)" fill="#0c0f14" stroke="#0c0f14" stroke-width="13" stroke-linejoin="round"/><use href="#ttDri" transform="translate(698 12) skewX(-16) scale(1)" fill="url(#ttHot)"/></svg></h1>
-  <p class="sub">Tap a face to load a photo — every racer can be you, your friends, your cat…</p>
-  <div id="racers"></div>
-  <div class="opts">
-    <div class="seg" id="modeSeg"><span class="lbl">MODE</span><button data-v="trial">⏱ Time trial</button><button data-v="race">Race vs CPU</button><button data-v="cup">🏆 Tournament</button></div>
-    <div class="seg" id="trackSeg"><span class="lbl">TRACK</span></div>
+  <div class="main">
+    <div class="col">
+      <div class="seg" id="modeSeg"><button data-v="race">🏁 Race</button><button data-v="cup">🏆 Tournament</button><button data-v="trial">⏱ Time trial</button></div>
+      <div class="seg" id="trackSeg" role="group" aria-label="Track"></div>
+      <p class="cupNote" id="cupNote"></p>
+      <div class="seg" id="cupVehSeg"><span class="lbl">EVERYONE DRIVES</span><button data-v="kart">🏎 Kart</button><button data-v="van">🚐 P Mobile</button><button data-v="jeep">🚙 Crawler</button><button data-v="bike">🏍️ Bike</button></div>
+      <div id="meCard"></div>
+    </div>
+    <div class="col">
+      <button class="big" id="go">START RACE ▶</button>
+      <button id="optBtn"><b>⚙️ Settings</b><span id="optSum"></span></button>
+      <div class="friends"><button id="vsBtn" style="--b:#d62839"><b>⚔️</b>Player vs player<small>on your own phones</small></button><button id="hostBtn" style="--b:#1f9a8f"><b>📺</b>Host party<small>this is the big screen</small></button><button id="joinBtn" style="--b:#2f6fe0"><b>📱</b>Join party<small>enter a code</small></button></div>
+      <button class="ghost tiny" id="cupReset" hidden>↺ Start a new tournament</button>
+      <button class="ghost tiny trialOnly" id="viewTimes">🏆 Best times</button>
+    </div>
+  </div>
+  <p class="sub" id="build" style="opacity:.5;font-size:12px"></p>
+</div></div>
+
+<div id="setup" class="screen hidden"><div class="inner">
+  <h2>SETTINGS</h2>
+  <div class="sets">
+    <section><h3>Race</h3>
     <div class="seg" id="speedSeg"><span class="lbl">SPEED</span><button data-v="kids">🧸 Kids</button><button data-v="normal">🏎 Normal</button><button data-v="pro">🔥 Pro</button></div>
-    <div class="seg" id="cupVehSeg"><span class="lbl">EVERYONE DRIVES</span><button data-v="kart">🏎 Kart</button><button data-v="van">🚐 P Mobile</button><button data-v="jeep">🚙 Crawler</button><button data-v="bike">🏍️ Bike</button></div>
     <div class="seg" id="lapsSeg"><span class="lbl">LAPS</span><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
     <div class="seg rivalsOnly" id="diffSeg"><span class="lbl">RIVALS</span><button data-v="0.8">Chill</button><button data-v="0.87">Normal</button><button data-v="0.95">Spicy</button></div>
-    <div class="seg" id="assistSeg"><span class="lbl">ASSIST</span><button data-v="1">On</button><button data-v="0">Off</button></div>
+    <div class="seg" id="assistSeg"><span class="lbl">STEERING HELP</span><button data-v="1">On</button><button data-v="0">Off</button></div></section>
+    <section><h3>View</h3>
     <div class="seg" id="soloView"><span class="lbl">VIEW</span><button data-v="track">🗺 Track</button><button data-v="car">🏎 Car</button><button data-v="behind">🎥 Behind car</button></div>
-    <div class="seg" id="hdSeg"><span class="lbl">CAR VIEW GRAPHICS</span><button data-v="0">Standard</button><button data-v="1">✨ HD</button></div>
-    <div class="seg" id="viewSeg"><span class="lbl">📱 PARTY PHONES</span><button data-v="1">🏎 3D view</button><button data-v="0">🎮 Controller only</button></div>
-    <div class="seg" id="musSeg"><span class="lbl">🎄🎺 MUSIC</span><button data-v="1">On</button><button data-v="0">Off</button></div>
-    <div class="seg" id="hapSeg"><span class="lbl">HAPTICS</span><button data-v="1">On</button><button data-v="0">Off</button></div>
-    <div class="seg noDeck"><button id="openLab">📳 Test haptics</button></div>
+    <div class="seg" id="hdSeg"><span class="lbl">GRAPHICS</span><button data-v="0">Standard</button><button data-v="1">✨ HD</button></div>
+    <div class="seg" id="viewSeg"><span class="lbl">PARTY PHONES</span><button data-v="1">🏎 3D view</button><button data-v="0">🎮 Controller</button></div></section>
+    <section><h3>Sound &amp; feel</h3>
+    <div class="seg" id="musSeg"><span class="lbl">MUSIC</span><button data-v="1">On</button><button data-v="0">Off</button></div>
+    <div class="seg" id="hapSeg"><span class="lbl">HAPTICS</span><button data-v="1">On</button><button data-v="0">Off</button></div></section>
+    <section><h3>More</h3>
+    <div class="row"><button class="ghost tiny" id="crewBtn">👥 All racers: names &amp; photos</button><button class="ghost tiny" id="fsBtn" hidden>⛶ Full screen</button><button class="ghost tiny" id="tvBtn">📺 Play on TV</button><button class="ghost tiny noDeck" id="openLab">📳 Test haptics</button><button class="ghost tiny" id="helpBtn">🎮 How to play</button><button class="ghost tiny" id="clearTimes">🗑 Reset best times</button></div>
+    <div id="helpBox" hidden>
+    <p class="help deckOnly">D-pad or stick: move · <b>A</b> select · <b>B</b> back · <b>L1 / R1</b> change track · <b>☰</b> start<br>Racing: <b>left stick</b> steer · <b>R2</b> gas · <b>L2</b> brake &amp; powerslide · <b>X / R1</b> nitro · <b>Y / L1</b> item · <b>☰</b> pause</p>
+    <p class="help noDeck">Keyboard: ← → steer · ↑ / W gas · ↓ / S / Space brake &amp; powerslide · P pause · M mute<br>Controller / Steam Deck: left stick steer · RT gas · LT brake · X/RB nitro · Y/LB item · Start pause · Keyboard: Shift nitro · E item<br>Touch: hold the stick to go. In track view, point it where you want to drive; in car view, push it left or right. Left thumb: brake and nitro. Hit the yellow arrows for a boost! Presents hold stars, repairs, snowballs ❄️, oil 🛢️ and shields 🛡️.</p></div></section>
   </div>
-  <p class="cupNote" id="cupNote"></p>
-  <button class="big" id="go">START RACE ▶</button>
-  <div class="row"><button class="big" id="vsBtn" style="font-size:18px;padding:12px 22px;background:linear-gradient(#ff7b7b,#d62839);box-shadow:0 6px 0 #8c1424">⚔️ PLAYER VS PLAYER</button><button class="big" id="hostBtn" style="font-size:18px;padding:12px 22px;background:linear-gradient(#7bed9f,#2ec4b6);box-shadow:0 6px 0 #1b7f74">📺 HOST PARTY</button><button class="big" id="joinBtn" style="font-size:18px;padding:12px 22px;background:linear-gradient(#a0c4ff,#3a86ff);box-shadow:0 6px 0 #1d4fae;color:#fff">📱 JOIN PARTY</button></div>
-  <div class="row"><button class="ghost" id="fsBtn" hidden style="font-size:16px;padding:10px 20px">⛶ Full screen</button><button class="ghost" id="tvBtn" style="font-size:16px;padding:10px 20px">📺 Play on TV</button></div>
-  <button class="ghost" id="cupReset" hidden style="font-size:14px;padding:8px 14px">↺ Start a new tournament</button>
-  <div class="row" id="trialRow"><button class="ghost" id="viewTimes" style="font-size:14px;padding:8px 14px">🏆 Best times</button><button class="ghost" id="clearTimes" style="font-size:14px;padding:8px 14px">🗑 Reset all times</button></div>
-  <p class="help deckOnly">D-pad or stick: move · <b>A</b> select · <b>B</b> back · <b>L1 / R1</b> change track · <b>☰</b> start<br>Racing: <b>left stick</b> steer · <b>R2</b> gas · <b>L2</b> brake &amp; powerslide · <b>X / R1</b> nitro · <b>Y / L1</b> item · <b>☰</b> pause</p>
-  <p class="help noDeck">Keyboard: ← → steer · ↑ / W gas · ↓ / S / Space brake &amp; powerslide · P pause · M mute<br>Controller / Steam Deck: left stick steer · RT gas · LT brake · X/RB nitro · Y/LB item · Start pause · Keyboard: Shift nitro · E item<br>Touch: hold the stick to go. In track view, point it where you want to drive; in car view, push it left or right. Left thumb: brake and nitro. Hit the yellow arrows for a boost! Presents hold stars, repairs, snowballs ❄️, oil 🛢️ and shields 🛡️.</p>
-  <p class="sub" id="build" style="opacity:.5;font-size:12px"></p>
+  <button class="big" id="setupOk">DONE</button>
+</div></div>
+
+<div id="crew" class="screen hidden"><div class="inner">
+  <h2>RACERS</h2>
+  <p class="sub" id="crewTip"></p>
+  <div id="racers"></div>
+  <button class="big" id="crewOk">DONE</button>
 </div></div>
 
 <div id="results" class="screen hidden"><div class="inner">
@@ -1394,6 +1431,11 @@ function buildCards(){
     const rs=c.querySelector('.rs');if(rs)rs.addEventListener('click',()=>{r.face=defaultFace(i);r.custom=false;persist(i,true);buildCards();hostSendRoster();});
     box.appendChild(c);
   });
+  {const i=opt.mode==='race'?0:driver,r=racers[i],m=$('#meCard'),h=padFocusIn(m),rec=opt.mode==='trial'&&(ghostStore()[ghostKey(opt.laps)]||{})[i];
+    m.innerHTML=`<div class="card"><div class="face"><img alt=""><div class="cam">📷</div></div><div class="meR"><input class="nm" maxlength="12" aria-label="Your name"><div class="vehSel">${Object.keys(VEH).map(v=>`<button data-v="${v}" class="${r.veh===v?'on':''}"><b>${VEH[v].label.split(' ')[0]}</b>${VEH[v].label.split(' ').slice(1).join(' ')}</button>`).join('')}</div><div class="rec">${rec?'⏱ Your best '+fmt(rec.time):''}</div></div></div>`;m.firstChild.style.setProperty('--c',r.color);m.querySelector('img').src=r.face.toDataURL('image/png');
+    const nm=m.querySelector('.nm');nm.value=r.name;nm.addEventListener('input',()=>{r.name=nm.value.trim().slice(0,12)||('Racer '+(i+1));persist(i,false);const q=box.children[i];if(q)q.querySelector('.nm').value=r.name;});m.querySelector('.face').addEventListener('click',()=>{editSlot=i;fileIn.click();});
+    m.querySelectorAll('.vehSel button').forEach(b=>b.addEventListener('click',()=>{r.veh=b.dataset.v;persist(i,false);buildCards();newRace(true);}));if(h>=0)setPadFocus(navItems(m)[h]||null);
+    $('#crewTip').textContent='Tap a face to add a photo, or type a new name.'+(opt.mode==='race'||opt.mode==='cup'&&cupLive(cup)?'':' DRIVE picks who you are.');}
   if(held>=0)setPadFocus(navItems(box)[held]||null);   // rebuilding the cards must not lose the controller's place
 }
 
@@ -1444,7 +1486,9 @@ const canVib=typeof navigator.vibrate==='function';
 const opt={track:'coffee',laps:3,speed:'normal',diff:0.87,autoGas:true,view:'track',hd:true,haptics:true,music:true,partyCpu:true,sens:1,assist:true,ctrl:'stick',mode:'trial',pmode:'race',cupVeh:'kart',phoneView:true,sound:false/* no clicks or hum from the touch controls */};
 if(DECK)Object.assign(opt,{sound:false,mode:'race'});
 try{opt.phoneView=localStorage.getItem('mkm_view')!=='0';const t=localStorage.getItem('mkm_track');if(TRACKS[t])opt.track=t;const v=localStorage.getItem('mkm_speed');if(SPEEDS[v])opt.speed=v;const cv=localStorage.getItem('mkm_cupveh');if(['kart','van','jeep','bike'].includes(cv))opt.cupVeh=cv;const w=localStorage.getItem('mkm_soloview');if(VIEWS[w])opt.view=w;opt.hd=localStorage.getItem('mkm_hd')!=='0';}catch(e){}
-const segUpd=[];   // the menu and the party lobby share options, so any click refreshes every row
+try{const o=JSON.parse(localStorage.getItem('mkm_opts')||'{}');if(['trial','race','cup'].includes(o.mode))opt.mode=o.mode;if([3,5,7].includes(o.laps))opt.laps=o.laps;if([.8,.87,.95].includes(o.diff))opt.diff=o.diff;for(const k of ['assist','music','haptics'])if(typeof o[k]==='boolean')opt[k]=o[k];}catch(e){}
+const saveOpts=()=>{try{localStorage.setItem('mkm_opts',JSON.stringify({mode:opt.mode,laps:opt.laps,diff:opt.diff,assist:opt.assist,music:opt.music,haptics:opt.haptics}));}catch(e){}};
+const segUpd=[()=>{$('#optSum').textContent=SPEEDS_SHORT[opt.speed]+' speed · '+opt.laps+' laps · '+{track:'track view',car:'car view',behind:'behind car'}[opt.view];}],SPEEDS_SHORT={kids:'Kids',normal:'Normal',pro:'Pro'};   // the menu and the party lobby share options, so any click refreshes every row
 function seg(id,key,parse){const el=$(id);const btns=[...el.querySelectorAll('button')];
   const upd=()=>btns.forEach(b=>b.classList.toggle('on',parse(b.dataset.v)===opt[key]));
   btns.forEach(b=>b.addEventListener('click',()=>{opt[key]=parse(b.dataset.v);segUpd.forEach(f=>f());}));segUpd.push(upd);upd();}
@@ -1452,10 +1496,15 @@ for(const id of ['#trackSeg','#pTrack']){$(id).insertAdjacentHTML('beforeend',Ob
   $(id).addEventListener('click',()=>setTimeout(()=>{if(opt.track===trackId)return;try{localStorage.setItem('mkm_track',opt.track)}catch(e){}buildCards();newRace(true);}));}
 for(const id of ['#speedSeg','#pSpeed']){seg(id,'speed',v=>v);$(id).addEventListener('click',()=>{try{localStorage.setItem('mkm_speed',opt.speed)}catch(e){}setTimeout(buildCards);});}for(const id of ['#cupVehSeg','#pCupVeh']){seg(id,'cupVeh',v=>v);$(id).addEventListener('click',()=>{try{localStorage.setItem('mkm_cupveh',opt.cupVeh)}catch(e){}setTimeout(()=>{syncMode();syncPartyCup();if(isHost()){hostRefresh();hostBroadcast();}});});}
 seg('#lapsSeg','laps',v=>+v);seg('#soloView','view',v=>v);$('#soloView').addEventListener('click',()=>saveView());seg('#hdSeg','hd',v=>v==='1');$('#hdSeg').addEventListener('click',saveHD);seg('#diffSeg','diff',v=>+v);seg('#hapSeg','haptics',v=>v==='1');seg('#musSeg','music',v=>v==='1');seg('#pLaps','laps',v=>+v);seg('#pCpu','partyCpu',v=>v==='1');for(const id of ['#pView','#viewSeg']){seg(id,'phoneView',v=>v==='1');$(id).addEventListener('click',()=>{try{localStorage.setItem('mkm_view',opt.phoneView?'1':'0')}catch(e){}});}$('#musSeg').addEventListener('click',()=>setTimeout(()=>{initAudio();if(opt.music)startMusic();else stopMusic();}));seg('#modeSeg','mode',v=>v);seg('#pMode','pmode',v=>v);
-function syncMode(){document.body.classList.toggle('trial',opt.mode==='trial');
+// the track picker on the main screen: one track at a time, with arrows
+{const q=$('#trackSeg'),go=d=>{const b=[...q.querySelectorAll('button[data-v]')];b[(b.findIndex(x=>x.dataset.v===opt.track)+d+b.length)%b.length].click();},arr=(t,l,d)=>{const b=document.createElement('button');b.className='arr';b.textContent=t;b.setAttribute('aria-label',l);b.addEventListener('click',()=>go(d));return b;};
+  q.prepend(arr('◀','Previous track',-1));q.append(arr('▶','Next track',1));q.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest('button.on[data-v]')&&e.target.closest('button').dataset.v===trackId)go(1);});}
+for(const id of ['#modeSeg','#setup'])$(id).addEventListener('click',()=>setTimeout(saveOpts));
+const needMenu=()=>{show('menu');segUpd.forEach(f=>f());};$('#optBtn').addEventListener('click',()=>{show('setup');$('#setup').scrollTop=0;});$('#setupOk').addEventListener('click',needMenu);$('#crewBtn').addEventListener('click',()=>{show('crew');$('#crew').scrollTop=0;});$('#crewOk').addEventListener('click',()=>{buildCards();show('setup');});$('#helpBtn').addEventListener('click',()=>{const b=$('#helpBox');b.hidden=!b.hidden;if(!b.hidden)b.scrollIntoView({block:'nearest'});});
+function syncMode(){segUpd[0]();document.body.classList.toggle('trial',opt.mode==='trial');
   document.body.classList.toggle('cupmode',opt.mode==='cup');
   const live=opt.mode==='cup'&&cupLive(cup);if(live)driver=cup.driver;
-  document.body.classList.toggle('cupon',live);$('#cupReset').hidden=!live;$('#cupNote').textContent=cupBlurb(cup);
+  document.body.classList.toggle('cupon',live);$('#cupReset').hidden=!live;$('#cupNote').textContent=live&&cup.round?(l=>racers[l.i].name+' leads with '+l.p+' points')(cupTable(cup)[0]):Object.keys(TRACKS).length+' races, one on every track. Most points wins!';
   $('#go').textContent=opt.mode==='trial'?'START TIME TRIAL ▶':opt.mode==='cup'?(live?`RACE ${cup.round+1} OF ${cup.order.length} ▶`:'START TOURNAMENT ▶'):'START RACE ▶';buildCards();}
 function syncPartyCup(){const on=opt.pmode==='cup',c=party&&party.cup,live=on&&cupLive(c);
   document.body.classList.toggle('pcup',on);document.body.classList.toggle('pcupon',!!live);$('#pCupNote').textContent=cupBlurb(c);
@@ -2614,7 +2663,7 @@ function render(dt,time){
 let last=performance.now(),clock=0;
 /* ---------------- CONTROLLER (Steam Deck / Xbox / PlayStation) ---------------- */
 const pad={on:false,gp:null,mag:0,ang:0,lx:0,gas:0,brake:0,prev:[],navT:0,edge:false,offT:0};
-const BUILD='Jan 1, 6:31 PM';   // keep build.txt the same
+const BUILD='Jan 1, 6:54 PM';   // keep build.txt the same
 let lastInput=DECK?'pad':isTouch?'touch':'keys',playing=false,padFocus=null;
 function rumble(dur,strong,weak){const gp=pad.gp;if(!gp||!opt.haptics)return;const va=gp.vibrationActuator;
   if(va&&va.playEffect){try{va.playEffect('dual-rumble',{startDelay:0,duration:dur,strongMagnitude:clamp(strong,0,1),weakMagnitude:clamp(weak,0,1)})}catch(e){}}}
@@ -2624,11 +2673,11 @@ addEventListener('gamepaddisconnected',()=>toast('🎮 Controller disconnected')
 addEventListener('touchstart',()=>{if(DECK)return initAudio();if(lastInput!=='touch'){lastInput='touch';refreshTouchUI();setPadFocus(null);}},{passive:true});
 function refreshTouchUI(){touchEl.classList.toggle('on',playing&&(isPad()||(isTouch&&!DECK&&lastInput!=='pad'&&!tv())));document.body.classList.toggle('touchctl',touchEl.classList.contains('on'));document.body.classList.toggle('stickctl',touchEl.classList.contains('on')&&opt.ctrl==='stick');}
 function padFocusIn(box){const e=box.querySelector('.padfocus');return e?navItems(box).indexOf(e):-1;}
-function openScreen(){for(const id of ['closed','ask','pause','results','lab','tv','full','party','join','menu']){const el=$('#'+id);if(!el.classList.contains('hidden'))return el;}return null;}
+function openScreen(){for(const id of ['closed','ask','pause','results','lab','tv','full','party','join','crew','setup','menu']){const el=$('#'+id);if(!el.classList.contains('hidden'))return el;}return null;}
 function setPadFocus(el){if(padFocus)padFocus.classList.remove('padfocus');padFocus=el;if(el){el.classList.add('padfocus');el.scrollIntoView({block:'nearest',inline:'nearest'});}}
 function navItems(scr){return [...scr.querySelectorAll('button,input.nm')].filter(e=>e.offsetParent!==null);}
 function navMove(dx,dy){const scr=openScreen();if(!scr)return;const items=navItems(scr);if(!items.length)return;
-  if(!padFocus||!items.includes(padFocus)){setPadFocus(scr.querySelector('#go,#again,#resume,#labBack,#tvBack')||items[0]);return;}
+  if(!padFocus||!items.includes(padFocus)){setPadFocus(scr.querySelector('#go,#setupOk,#crewOk,#again,#resume,#labBack,#tvBack')||items[0]);return;}
   const r0=padFocus.getBoundingClientRect(),cx=r0.left+r0.width/2,cy=r0.top+r0.height/2;let best=null,bs=1e9;
   for(const e of items){if(e===padFocus)continue;const r=e.getBoundingClientRect(),vx=r.left+r.width/2-cx,vy=r.top+r.height/2-cy,along=vx*dx+vy*dy;
     if(along<=4)continue;const perp=Math.abs(vx*dy-vy*dx),sc=along+perp*2.2;if(sc<bs){bs=sc;best=e;}}
@@ -2636,10 +2685,12 @@ function navMove(dx,dy){const scr=openScreen();if(!scr)return;const items=navIte
 function navBack(){if(!$('#closed').classList.contains('hidden'))return;if(!$('#ask').classList.contains('hidden'))return $('#askNo').click();
   if(!$('#pause').classList.contains('hidden'))return togglePause();
   if(!$('#results').classList.contains('hidden'))return $('#toMenu').click();
+  if(!$('#crew').classList.contains('hidden'))return $('#crewOk').click();if(!$('#setup').classList.contains('hidden'))return $('#setupOk').click();
   if(!$('#tv').classList.contains('hidden'))return $('#tvBack').click();
   if(!$('#lab').classList.contains('hidden'))return $('#labBack').click();}
 function padStart(){const scr=openScreen();
   if(scr&&scr.id==='menu')return $('#go').click();
+  if(scr&&scr.id==='setup')return $('#setupOk').click();if(scr&&scr.id==='crew')return $('#crewOk').click();
   if(scr&&scr.id==='party')return $('#pStart').click();
   if(scr&&scr.id==='results')return $('#again').click();
   if(scr&&scr.id==='lab')return $('#labBack').click();
@@ -2657,9 +2708,9 @@ function padPoll(dt){
   if(edge(9))padStart();if((edge(3)||edge(4))&&!(DECK&&openScreen()))tk.item++;
   const scr=openScreen();
   if(DECK&&scr){
-    if(!padFocus||!scr.contains(padFocus)||padFocus.offsetParent===null)setPadFocus([...scr.querySelectorAll('#go,#again,#resume,#pStart:not(:disabled)')][0]||navItems(scr)[0]||null);
+    if(!padFocus||!scr.contains(padFocus)||padFocus.offsetParent===null)setPadFocus([...scr.querySelectorAll('#go,#setupOk,#crewOk,#again,#resume,#pStart:not(:disabled)')][0]||navItems(scr)[0]||null);
     const d=edge(5)?1:edge(4)?-1:0,row=d&&$(scr.id==='menu'?'#trackSeg':'#pTrack');
-    if(row&&(scr.id==='menu'||scr.id==='party')&&row.offsetParent!==null){const b=[...row.querySelectorAll('button')];b[(b.findIndex(x=>x.classList.contains('on'))+d+b.length)%b.length].click();}
+    if(row&&(scr.id==='menu'||scr.id==='party')&&row.offsetParent!==null){const b=[...row.querySelectorAll('button[data-v]')];b[(b.findIndex(x=>x.classList.contains('on'))+d+b.length)%b.length].click();}
   }
   if(scr){pad.navT-=dt;
     let dx=0,dy=0;if(edge(14))dx=-1;else if(edge(15))dx=1;else if(edge(12))dy=-1;else if(edge(13))dy=1;
@@ -2702,7 +2753,7 @@ const partyRace=()=>isHost()&&party.phase==='race';
    pvp(): in such a party. tv(): this device is a shared big screen, so nobody on it is "me". */
 const pvp=()=>!!(party&&(isHost()?party.pvp:(party.hostState||{}).pvp)),tv=()=>isHost()&&!party.pvp,tvRace=()=>partyRace()&&!party.pvp;
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
-function show(id){for(const s of ['menu','results','pause','lab','tv','full','party','join'])$('#'+s).classList.toggle('hidden',s!==id);if(!musHere())stopMusic();}
+function show(id){for(const s of ['menu','setup','crew','results','pause','lab','tv','full','party','join'])$('#'+s).classList.toggle('hidden',s!==id);if(!musHere())stopMusic();}
 function newCode(){const L='BCDFGHJKLMNPQRSTVWXZ';let c='';for(let i=0;i<4;i++)c+=L[(Math.random()*L.length)|0];return c;}
 const cleanName=s=>String(s||'').replace(/[^\p{L}\p{N} ._'-]/gu,'').trim().slice(0,12);
 
@@ -3718,10 +3769,10 @@ $('#tvBtn').addEventListener('click',()=>{const own=defaultJoinUrl();$('#tvUrl')
   const again=()=>{for(const t of [150,500,1000])setTimeout(()=>{if(innerWidth!==CW||innerHeight!==CH)dispatchEvent(new Event('resize'));},t);};
   addEventListener('orientationchange',again);if(app)again();})();
 $('#tvBack').addEventListener('click',()=>show('menu'));$('#tvHost').addEventListener('click',hostParty);
-$('#openLab').addEventListener('click',()=>{initAudio();$('#menu').classList.add('hidden');$('#lab').classList.remove('hidden');
+$('#openLab').addEventListener('click',()=>{initAudio();show('lab');
   const m=navigator.userAgent.match(/OS (\d+)_(\d+)/);$('#vibNote').textContent=canVib?'Supported on this device':'Not supported in this browser';
   $('#labInfo').textContent=(m?'Detected iOS '+m[1]+'.'+m[2]+' · ':'')+(canVib?'Vibration API available':'No Vibration API (normal on iPhone)');});
-$('#labBack').addEventListener('click',()=>{$('#lab').classList.add('hidden');$('#menu').classList.remove('hidden');});
+$('#labBack').addEventListener('click',()=>{show('setup');});
 $('#labTrick').addEventListener('pointerdown',trick);
 $('#labVib').addEventListener('click',()=>{if(canVib)navigator.vibrate([60,40,60]);});
 $('#labSnd').addEventListener('pointerdown',()=>{const o=opt.sound;opt.sound=true;clickSound('press');opt.sound=o;});
@@ -3755,7 +3806,7 @@ $('#viewBtn').addEventListener('pointerdown',e=>{e.preventDefault();const v=Obje
     $('#askYes').textContent=isPad()?'LEAVE':'CLOSE GAME';$('#askMenu').hidden=isPad()||!party&&!racing&&!$('#menu').classList.contains('hidden');$('#askNo').textContent=racing||isPad()?'KEEP PLAYING':'STAY';
     $('#askP').textContent=isHost()?(pvp()?'Your phone runs this game, so leaving ends it for everyone.':'This is the main screen, so leaving ends the party for everyone.'):isPad()?'You will leave the party. The others can keep playing.':racing?'This race will end.':'';hide('ask',false);};
   const menu=()=>{hide('ask',true);held=false;if(party)leaveParty();else toMenu();joinNo++;$('#jGo').disabled=false;show('menu');};
-  for(const e of document.querySelectorAll('.screen'))if(!['ask','closed'].includes(e.id)){const b=document.createElement('button');b.className='xb';b.textContent='✕';b.setAttribute('aria-label','Close');b.addEventListener('click',ask);e.append(b);}
+  for(const e of document.querySelectorAll('.screen'))if(!['ask','closed'].includes(e.id)){const b=document.createElement('button');b.className='xb';b.textContent='✕';b.setAttribute('aria-label','Close');b.addEventListener('click',e.id==='setup'?()=>$('#setupOk').click():e.id==='crew'?()=>$('#crewOk').click():ask);e.append(b);}
   $('#padClose').addEventListener('click',ask);$('#bClose').addEventListener('click',ask);
   $('#askNo').addEventListener('click',()=>{hide('ask',true);if(held&&paused)togglePause();held=false;});$('#askMenu').addEventListener('click',menu);
   $('#jLeave').addEventListener('click',()=>$('#askYes').click());$('#pLeave').addEventListener('click',ask);
@@ -3765,7 +3816,7 @@ $('#viewBtn').addEventListener('pointerdown',e=>{e.preventDefault();const v=Obje
     shut();});
   $('#reopen').addEventListener('click',()=>{closed=false;hide('closed',true);_kick();});})();
 $('#bMute').addEventListener('click',toggleMute);$('#jSnd').addEventListener('click',toggleMute);$('#dMute').addEventListener('click',toggleMute);$('#dMus').addEventListener('click',()=>$('#bMus').click());
-if(DECK){$('#hostBtn').parentNode.prepend($('#go'));$('#hostBtn').parentNode.append($('#tvBtn'),...$('#trialRow').children);$('#hapSeg .lbl').textContent='RUMBLE';new MutationObserver(()=>{const l=$('#resList');l.style.setProperty('--rows',Math.ceil(l.children.length/2));}).observe($('#resList'),{childList:true});}
+if(DECK){$('#hapSeg .lbl').textContent='RUMBLE';new MutationObserver(()=>{const l=$('#resList');l.style.setProperty('--rows',Math.ceil(l.children.length/2));}).observe($('#resList'),{childList:true});}
 $('#bMus').addEventListener('click',()=>{opt.music=!opt.music;$('#bMus').style.opacity=opt.music?1:.4;document.querySelectorAll('#musSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===opt.music));if(opt.music)startMusic();else stopMusic();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='race'&&!paused)togglePause();});
 
